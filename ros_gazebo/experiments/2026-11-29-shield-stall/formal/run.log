@@ -1,0 +1,8 @@
+VERIFIED divided_rooms_71424_reset coverage=80.47% stuck=4 near=3 peer_retirements=0
+VERIFIED divided_rooms_71424_shielded coverage=66.24% stuck=6 near=2 peer_retirements=0
+VERIFIED offset_approaches_71426_shielded coverage=63.97% stuck=4 near=1 peer_retirements=0
+VERIFIED offset_approaches_71426_reset coverage=71.69% stuck=5 near=2 peer_retirements=0
+VERIFIED offset_switchback_71901_reset coverage=70.81% stuck=5 near=1 peer_retirements=0
+VERIFIED offset_switchback_71901_shielded coverage=47.03% stuck=7 near=1 peer_retirements=0
+VERIFIED offset_switchback_71902_shielded coverage=71.26% stuck=6 near=0 peer_retirements=0
+VERIFIED offset_switchback_71902_reset coverage=73.57% stuck=8 near=0 peer_retirements=0

@@ -1,0 +1,5 @@
+scene,seed,layout_group,coverage_pct_delta,path_m_delta,stuck_events_delta,near_collision_events_delta,robots_crossing_delta,interrupted_shield_stalls_delta,shield_blocked_s_delta,early_waits_delta
+divided_rooms,71424,repeated,-14.2297,-0.5531,2.0,-1.0,-2.0,0.0,-7.199,3.0
+offset_approaches,71426,repeated,-7.7206,-2.1301,-1.0,-1.0,0.0,0.0,-6.002,-2.0
+offset_switchback,71901,holdout,-23.7886,-8.7149,2.0,0.0,-1.0,0.0,-22.798,-19.0
+offset_switchback,71902,holdout,-2.3128,-4.0018,-2.0,0.0,0.0,0.0,0.0,-1.0

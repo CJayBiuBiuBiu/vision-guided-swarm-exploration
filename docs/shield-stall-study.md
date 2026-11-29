@@ -49,11 +49,74 @@ python3 scripts/run_shield_stall_study.py smoke "$ROS_PROJECT" "$ACTOR" "$RGB" "
 python3 scripts/run_shield_stall_study.py formal "$ROS_PROJECT" "$ACTOR" "$RGB" "$FORMAL_OUT"
 python3 scripts/run_shield_stall_study.py formal "$ROS_PROJECT" "$ACTOR" "$RGB" "$FORMAL_OUT" --audit-only
 python3 scripts/report_shield_stall_study.py "$FORMAL_OUT" "$ANALYSIS_OUT"
+python3 scripts/replay_shield_stall_gates.py "$ROS_PROJECT/turtlebot_ddpg" "$STUDY_OUT" "$GATES_CSV"
 ```
+
+Use `smoke/` and `formal/` under `STUDY_OUT` for the
+diagnostic replay. It aligns waypoint retirements with
+navigation samples and tests the timer on the recorded
+commands. The replay estimates trigger opportunities.
+The runtime recovery logs determine actual activations.
 
 The two smoke runs passed the launch, telemetry and
 checkpoint audits. Coverage was 86.23% with reset and
 97.62% with continuity. Both logged zero laser threshold
 events. Neither recorded an interrupted shield stall, so
 the observed coverage difference cannot establish an
-effect of the new trigger.
+effect of the new trigger. The minimum recorded front
+clearance was 0.350 m over 4,491 navigation samples.
+Each run had one early WAIT ending, both with a blocked
+or disconnected map route and front clearance above the
+laser stop threshold.
+
+## Formal results
+
+All eight runs completed the 120 s horizon and passed
+the second audit. The archive records the common model
+fingerprints and the map fingerprint for each pair.
+
+| Measure | Reset | Shielded continuity |
+| --- | ---: | ---: |
+| Mean final coverage | 74.14% | 62.12% |
+| Mean team path length | 42.03 m | 38.18 m |
+| Stuck reports | 22 | 23 |
+| Laser threshold events | 6 | 4 |
+| Shield-stopped robot-seconds | 51.30 | 15.30 |
+| Early WAIT endings | 41 | 22 |
+| Interrupted shield stall triggers | 0 | 0 |
+
+Coverage in the enabled runs was lower in all four
+pairs. The mean paired difference was −12.01 percentage
+points. No run reached 90% coverage. The extra trigger
+never activated, so the coverage and motion differences
+do not measure the effect of an interrupted-stall
+recovery. The study uses one run per arm and seed and
+one new layout. The new mode remains opt-in.
+
+### Why the detector stayed inactive
+
+In the enabled 71426 run, robot 1 had eight early WAIT
+endings due to low clearance. Of 715 navigation samples,
+36 met the fresh-scan, forward-request and shield-stop
+conditions. Samples with front readings above 0.20 m
+repeatedly broke the sequence. Replay estimated at most
+1.099 s of eligible time across a brief WAIT. In the
+enabled 71901 run, robot 3 reached 3.800 s of eligible
+time in continuous navigation, but only 0.100 s in a
+sequence with a short WAIT. The regular stuck detector
+reported recovery for that robot. Seed 71902 recorded
+no navigation sample at or below the stop threshold in
+the enabled arm.
+
+Replay of the reset runs found candidate trigger times
+of 60.799 s for robot 1 in seed 71426 and 58.701 s for
+robot 3 in seed 71901. These replay results depend on
+the recorded trajectories, which differed across paired
+runs. They estimate when the detector could raise a
+signal. Neither replay measures the motion that would
+follow a recovery. This leaves its closed-loop effect
+unmeasured.
+
+[Experiment records](../ros_gazebo/experiments/2026-11-29-shield-stall/)
+include the run manifests, per-robot trigger diagnostics,
+paired deltas, plots and artifact checksums.

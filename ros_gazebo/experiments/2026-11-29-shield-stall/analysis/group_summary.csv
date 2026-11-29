@@ -1,0 +1,7 @@
+layout_group,mode,runs,coverage_mean_pct,path_mean_m,crossing_runs,reached_90,stuck_events,near_collision_events,robots_crossing,interrupted_shield_stalls,shield_blocked_s,early_waits
+all,reset,4,74.1364,42.030575,4,0,22.0,6.0,6.0,0.0,51.29699999999998,41.0
+all,shielded,4,62.123475,38.1806,3,0,23.0,4.0,3.0,0.0,15.298000000000059,22.0
+repeated,reset,2,76.08115000000001,40.5961,2,0,9.0,5.0,4.0,0.0,19.798999999999992,18.0
+repeated,shielded,2,65.106,39.2545,2,0,10.0,3.0,2.0,0.0,6.598000000000049,19.0
+holdout,reset,2,72.19165,43.465050000000005,2,0,13.0,1.0,2.0,0.0,31.49799999999999,23.0
+holdout,shielded,2,59.140950000000004,37.106700000000004,1,0,13.0,1.0,1.0,0.0,8.70000000000001,3.0
