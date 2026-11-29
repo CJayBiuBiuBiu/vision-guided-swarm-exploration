@@ -1,0 +1,2 @@
+VERIFIED route_diagnostic_71322_ddpg coverage=65.57% stuck=8 near=1 peer_retirements=1
+VERIFIED route_diagnostic_71322_near_goal coverage=88.03% stuck=5 near=0 peer_retirements=0

@@ -1,0 +1,9 @@
+scene,seed,layout_group,coverage_pct_delta,path_m_delta,robots_crossing_delta,stuck_events_delta,near_collision_events_delta,near_goal_samples_delta,stuck_per_10m_delta,wait_endings_within_3s_delta
+staggered_partitions,71421,repeated,5.1546,-1.0896,0.0,-4.0,-2.0,711.0,-0.855261,-4.0
+staggered_partitions,71422,repeated,-0.4124,-1.0771,1.0,-1.0,-1.0,715.0,-0.20035,-2.0
+divided_rooms,71423,repeated,13.9352,-1.6942,1.0,-3.0,-3.0,885.0,-0.568589,-3.0
+divided_rooms,71424,repeated,0.9814,3.2809,1.0,-4.0,-1.0,818.0,-1.126164,6.0
+offset_approaches,71425,repeated,6.1275,3.7208,0.0,4.0,-1.0,617.0,1.193421,-9.0
+offset_approaches,71426,repeated,-13.2353,-19.0785,-1.0,-2.0,0.0,456.0,-0.110076,12.0
+offset_chicane,71801,holdout,12.6569,5.5938,1.0,-3.0,-1.0,1092.0,-0.681275,-13.0
+offset_chicane,71802,holdout,5.1255,6.9614,0.0,-4.0,-2.0,670.0,-1.257525,-17.0

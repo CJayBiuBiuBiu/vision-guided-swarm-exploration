@@ -56,3 +56,49 @@ five. The laser threshold triggered once with DDPG
 and zero times in the near-goal arm. The diagnostic
 pair checks integration. The formal schedule measures
 behavior across layouts and seeds.
+
+## Formal results
+
+All 16 runs reached 120 s and passed a second audit. The
+manifest records matching model checkpoints and maps across
+each pair. The table pools eight runs per arm.
+
+| Metric | DDPG | DDPG with near-goal tracking |
+| --- | ---: | ---: |
+| Mean final coverage | 70.14% | 73.93% |
+| Mean final coverage on the new layout | 69.40% | 78.30% |
+| Runs reaching 90% coverage | 0/8 | 2/8 |
+| Runs with at least one passage crossing | 6/8 | 5/8 |
+| Robots crossing, summed across runs | 6 | 9 |
+| Mean team distance | 41.46 m | 41.04 m |
+| Stuck reports | 49 | 32 |
+| Stuck reports per 10 m | 1.48 | 0.97 |
+| Laser near-collision threshold events | 14 | 3 |
+| Goals ending with WAIT within 3 s | 78 | 48 |
+
+Coverage improved in six of eight pairs. It rose by 3.79
+percentage points overall. Both seeds on the new offset
+chicane layout improved, by 12.66 and 5.13 points. The
+near-goal arm reached 90% at 112.006 s on seed 71423 and
+104.001 s on seed 71801. All runs finished below 97%.
+
+The near-goal tracker handled 5,964 of 17,450 navigation
+steps in its arm. Seven of eight pairs recorded fewer
+stuck reports. Seed 71425 recorded eight with near-goal
+tracking and four with DDPG. In seed 71426, coverage fell
+from 68.50% to 55.27%. The DDPG run crossed a passage
+at 68.502 s. The near-goal run had no crossing and
+recorded 19 early WAIT endings, up from seven. These
+observations identify where the combined system regressed.
+The matched experiment varies the local tracker and measures
+the resulting closed-loop behavior, including the high-level
+policy's responses.
+
+The results support the near-goal option for the tested
+three-robot configuration with scan-visible waypoints.
+The scope is four simulated layouts, two seeds per layout,
+and a 120 s budget.
+
+[Formal manifest](../ros_gazebo/experiments/2026-11-27-near-goal-swarm/formal/experiment_manifest.json)
+· [Paired results](../ros_gazebo/experiments/2026-11-27-near-goal-swarm/analysis/paired_deltas.csv)
+· [Comparison figure](../ros_gazebo/experiments/2026-11-27-near-goal-swarm/analysis/near_goal_swarm_comparison.pdf).
