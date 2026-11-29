@@ -1,0 +1,5 @@
+layout_group,mode,runs,coverage_mean_pct,path_mean_m,crossed_runs,reached_90,frontier_starved_s,frontier_release_opportunity_s,frontier_release_applied_s,frontier_release_assignments,stuck_events,near_collision_events,robots_crossing
+all,observe,1,84.4714,44.1332,1,0,0.0,0.0,0.0,0.0,9.0,1.0,1.0
+all,narrow,1,40.3084,37.4815,0,0,0.0,0.0,0.0,0.0,11.0,0.0,0.0
+diagnostic,observe,1,84.4714,44.1332,1,0,0.0,0.0,0.0,0.0,9.0,1.0,1.0
+diagnostic,narrow,1,40.3084,37.4815,0,0,0.0,0.0,0.0,0.0,11.0,0.0,0.0

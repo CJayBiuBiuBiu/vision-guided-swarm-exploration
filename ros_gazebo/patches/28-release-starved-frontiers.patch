@@ -1,0 +1,178 @@
+diff --git a/turtlebot_ddpg/launch/gazebo_research_experiment.launch b/turtlebot_ddpg/launch/gazebo_research_experiment.launch
+index 469f8ee..5e9eab2 100644
+--- a/turtlebot_ddpg/launch/gazebo_research_experiment.launch
++++ b/turtlebot_ddpg/launch/gazebo_research_experiment.launch
+@@ -81,6 +81,7 @@
+   <arg name="stuck_continuity_mode" default="reset"/>
+   <arg name="local_tracking_trace_dir" default=""/>
+   <arg name="recovery_frontier_scope" default="shared"/>
++  <arg name="frontier_release_mode" default="off"/>
+   <arg name="recovery_direction_mode" default="random"
+        doc="random baseline or clearance-guided laser recovery"/>
+   <arg name="recovery_success_distance" default="0.15"
+@@ -301,6 +302,7 @@
+     <param name="route_recovery_mode" value="$(arg route_recovery_mode)"/>
+     <param name="recovery_motion_mode" value="$(arg recovery_motion_mode)"/>
+     <param name="recovery_frontier_scope" value="$(arg recovery_frontier_scope)"/>
++    <param name="frontier_release_mode" value="$(arg frontier_release_mode)"/>
+     <param name="waypoint_visibility_mode" value="$(arg waypoint_visibility_mode)"/>
+     <param name="recovery_success_distance" value="$(arg recovery_success_distance)"/>
+     <param name="near_collision_range" value="$(arg near_collision_range)"/>
+diff --git a/turtlebot_ddpg/scripts/voronoi_exploration/exploration_coordinator.py b/turtlebot_ddpg/scripts/voronoi_exploration/exploration_coordinator.py
+index 33c4bf7..f532203 100755
+--- a/turtlebot_ddpg/scripts/voronoi_exploration/exploration_coordinator.py
++++ b/turtlebot_ddpg/scripts/voronoi_exploration/exploration_coordinator.py
+@@ -84,7 +84,8 @@ from communication_model import CommunicationModel
+ from motion_safety import recovery_succeeded
+ from policy_goal import (POLICY_IDLE_Z, RECHECK_LIMIT_S, WAIT_MODES, WAIT_RETRY_MODES,
+                          WaitRetryMemory, wait_hold_gate)
+-from recovery_memory import TimedSpatialBlacklist
++from recovery_memory import (FRONTIER_RELEASE_MODES, FRONTIER_RELEASE_RADIUS_M,
++                             FrontierReleaseGate, TimedSpatialBlacklist)
+ from safety_metrics import ClearanceTelemetry
+ from scan_mapping import (
+     bresenham_cells, clear_robot_footprints, update_grid_from_scan)
+@@ -650,6 +651,13 @@ class Coordinator(object):
+                 or rospy.get_param('~policy_wait_mode', 'legacy') == 'legacy'
+                 or not rospy.get_param('~frontier_trace_path', '')):
+             raise ValueError('Guarded route recovery requires traced scan-map execution with waypoint retirement')
++        self.frontier_release_mode = rospy.get_param('~frontier_release_mode', 'off')
++        if self.frontier_release_mode not in FRONTIER_RELEASE_MODES:
++            raise ValueError('Invalid frontier_release_mode')
++        if self.frontier_release_mode != 'off' and (
++                not self.guarded_route_recovery or self.robot_recovery_frontiers):
++            raise ValueError('Frontier release requires traced guarded recovery with shared exclusions')
++        self.frontier_release_gate = FrontierReleaseGate() if self.frontier_release_mode != 'off' else None
+         self.route_failures = RouteFailureMemory(
+             exclude_failed_positions=self.robot_recovery_frontiers)
+         self.route_recovery_events = SimpleQueue()
+@@ -968,6 +976,8 @@ class Coordinator(object):
+                 reference_mask_override=self.reference_mask_override, **cue_metadata)
+             if self.wait_retries is not None:
+                 self.frontier_trace.record('wait_retry_mode', mode=self.wait_retry_mode)
++            if self.frontier_release_gate is not None:
++                self.frontier_trace.record('frontier_release_mode', mode=self.frontier_release_mode)
+             rospy.on_shutdown(self._close_frontier_trace)
+         if self.depth_corridor_mode != 'off':
+             if self.frontier_trace is None:
+@@ -2684,18 +2694,39 @@ class Coordinator(object):
+             self._metrics_writer.writerow(row)
+             self._metrics_file.flush()
+
+-    def filter_blacklisted(self, pts):
+-        """Drop any point within STUCK_BLACKLIST_RADIUS of a reported stuck
+-        spot. Used only for goal-selection candidates -- never for the raw
+-        frontier count that drives the completion check."""
+-        active_points = self.blacklist.active_points(self._control_now())
++    def filter_blacklisted(self, pts, radius=STUCK_BLACKLIST_RADIUS, now=None):
++        """Exclude nearby failure regions from goal selection."""
++        active_points = self.blacklist.active_points(self._control_now() if now is None else now)
+         if not active_points or len(pts) == 0:
+             return pts
+         bl = np.array(active_points)
+         d = np.linalg.norm(pts[:, None, :] - bl[None, :, :], axis=2)
+-        keep = d.min(axis=1) >= STUCK_BLACKLIST_RADIUS
++        keep = d.min(axis=1) >= radius
+         return pts[keep]
+
++    def _frontier_candidates(self, raw_points):
++        if self.robot_recovery_frontiers:
++            return raw_points, self.cluster_frontier_points(raw_points)
++        now = self._control_now()
++        standard = self.filter_blacklisted(raw_points, now=now)
++        frontiers = self.cluster_frontier_points(standard)
++        if self.frontier_release_gate is None:
++            return standard, frontiers
++        starved = len(frontiers) == 0 and len(standard) < len(raw_points)
++        ready = self.frontier_release_gate.update(now, starved)
++        narrow_points = self.filter_blacklisted(raw_points, FRONTIER_RELEASE_RADIUS_M, now) if ready else standard
++        narrow_frontiers = self.cluster_frontier_points(narrow_points) if ready else frontiers
++        apply = self.frontier_release_mode == 'narrow' and ready and len(narrow_frontiers) > 0
++        elapsed, _ = self._frontier_trace_snapshot()
++        self.frontier_trace.record(
++            'frontier_pool', control_stamp=now, elapsed_sim_s=elapsed, raw_points=len(raw_points),
++            standard_points=len(standard), standard_candidates=len(frontiers),
++            narrow_points=len(narrow_points), narrow_candidates=len(narrow_frontiers), applied=apply,
++            raw_xy=raw_points.tolist() if ready else None,
++            failure_centers=self.blacklist.active_points(now) if ready else None,
++            narrow_xy=narrow_frontiers.tolist() if ready else None)
++        return (narrow_points, narrow_frontiers) if apply else (standard, frontiers)
++
+     def _safe_sleep(self, rate):
+         # rate.sleep() raises ROSTimeMovedBackwardsException if the simulated
+         # /clock ever ticks non-monotonically (observed occasionally under
+@@ -2968,9 +2999,7 @@ td, th {{ border: 1px solid #ccc; padding: 6px 14px; text-align: left; }}
+             # idle this tick rather than falsely declaring the mission done.
+             if self.depth_active:
+                 self._check_active_depth()
+-            candidate_points = (all_frontiers if self.robot_recovery_frontiers
+-                                else self.filter_blacklisted(all_frontiers))
+-            frontiers = self.cluster_frontier_points(candidate_points)
++            candidate_points, frontiers = self._frontier_candidates(all_frontiers)
+             self._write_metrics(coverage, all_frontiers, frontiers,
+                                 observed_free_area=observed_free_area,
+                                 filtered_frontier_count=len(candidate_points))
+diff --git a/turtlebot_ddpg/scripts/voronoi_exploration/recovery_memory.py b/turtlebot_ddpg/scripts/voronoi_exploration/recovery_memory.py
+index fc1e201..9c56016 100644
+--- a/turtlebot_ddpg/scripts/voronoi_exploration/recovery_memory.py
++++ b/turtlebot_ddpg/scripts/voronoi_exploration/recovery_memory.py
+@@ -35,3 +35,23 @@ class TimedSpatialBlacklist(object):
+
+     def count(self, now):
+         return len(self.active_points(now))
++
++
++FRONTIER_RELEASE_MODES = ('off', 'observe', 'narrow')
++FRONTIER_RELEASE_RADIUS_M = 0.90
++FRONTIER_RELEASE_DELAY_S = 4.0
++
++
++class FrontierReleaseGate:
++    """Detect a sustained loss of all candidates under shared filtering."""
++
++    def __init__(self):
++        self.since = None
++
++    def update(self, now, starving):
++        if not starving:
++            self.since = None
++            return False
++        if self.since is None or now < self.since:
++            self.since = now
++        return now - self.since >= FRONTIER_RELEASE_DELAY_S
+diff --git a/turtlebot_ddpg/tests/test_recovery_memory.py b/turtlebot_ddpg/tests/test_recovery_memory.py
+index d34a578..0abca35 100644
+--- a/turtlebot_ddpg/tests/test_recovery_memory.py
++++ b/turtlebot_ddpg/tests/test_recovery_memory.py
+@@ -9,7 +9,7 @@ SCRIPT_DIR = os.path.join(
+     os.path.dirname(os.path.dirname(__file__)), 'scripts', 'voronoi_exploration')
+ sys.path.insert(0, SCRIPT_DIR)
+
+-from recovery_memory import TimedSpatialBlacklist
++from recovery_memory import FrontierReleaseGate, TimedSpatialBlacklist
+
+
+ class TimedSpatialBlacklistTests(unittest.TestCase):
+@@ -39,5 +39,22 @@ class TimedSpatialBlacklistTests(unittest.TestCase):
+             TimedSpatialBlacklist(merge_radius=-1)
+
+
++
++class FrontierReleaseGateTests(unittest.TestCase):
++    def test_waits_for_sustained_candidate_starvation(self):
++        gate = FrontierReleaseGate()
++        self.assertFalse(gate.update(10.0, True))
++        self.assertFalse(gate.update(13.9, True))
++        self.assertTrue(gate.update(14.0, True))
++        self.assertFalse(gate.update(14.1, False))
++        self.assertFalse(gate.update(17.9, True))
++
++    def test_backwards_clock_starts_a_new_window(self):
++        gate = FrontierReleaseGate()
++        gate.update(10.0, True)
++        self.assertFalse(gate.update(9.0, True))
++        self.assertTrue(gate.update(13.0, True))
++
++
+ if __name__ == '__main__':
+     unittest.main()

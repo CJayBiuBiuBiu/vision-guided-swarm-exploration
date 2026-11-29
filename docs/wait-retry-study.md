@@ -38,7 +38,9 @@ each assignment and passage continuation. Coverage,
 path length, stuck reports and laser threshold events
 capture possible effects beyond the retry count.
 
-Prepare and source the ROS workspace through patch 27.
+Use project revision `011af5f` for the archived study
+fingerprints. Prepare and source the ROS workspace
+through patch 27.
 
 ```sh
 python3 scripts/run_wait_retry_study.py smoke "$ROS_PROJECT" "$ACTOR" "$RGB" "$SMOKE_OUT"

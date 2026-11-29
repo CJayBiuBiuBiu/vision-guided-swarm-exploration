@@ -1,0 +1,3 @@
+scene,seed,arm,start_s,end_s,duration_s,raw_cells,filtered_cells,coverage_at_start_pct,coverage_at_end_pct,total_crossing_robots
+offset_pocket,72001,cooldown,95.751,120.001,24.25,17,2,52.4229,52.4229,0
+offset_switchback,71901,observe,93.001,120.002,27.001,12,0,50.6608,50.6608,0
