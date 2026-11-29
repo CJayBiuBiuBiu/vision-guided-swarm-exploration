@@ -105,6 +105,8 @@ The [near-goal swarm study](near-goal-swarm-study.md) evaluates that
 tracker in a matched three-robot exploration comparison.
 The [shield-stall study](shield-stall-study.md) checks whether repeated
 WAIT decisions can interrupt detection of a sustained navigation stall.
+The [frontier cooldown study](wait-retry-study.md) checks whether a brief
+robot-local exclusion reduces rapid retries after low-clearance WAITs.
 The [RGB encoder audit](rgb-encoder-audit.md) compares the checkpoints
 and tests whether their direction scores agree with the planar scan. The [closed-loop retest](rgb-encoder-retest.md)
 checks the corrected checkpoint with matched trials and a frozen actor.

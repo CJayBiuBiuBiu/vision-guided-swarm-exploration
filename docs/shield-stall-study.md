@@ -42,7 +42,9 @@ the first 3 s after assignment. Laser threshold events
 and stuck reports are also reported. The latter include
 the new detections in the shielded arm.
 
-Prepare and source the ROS workspace through patch 26.
+Use project revision `83dd2a3` for the archived study
+fingerprints. Prepare and source the ROS workspace
+through patch 26.
 
 ```sh
 python3 scripts/run_shield_stall_study.py smoke "$ROS_PROJECT" "$ACTOR" "$RGB" "$SMOKE_OUT"

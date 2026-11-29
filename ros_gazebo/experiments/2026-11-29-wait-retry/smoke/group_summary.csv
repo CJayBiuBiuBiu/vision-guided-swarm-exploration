@@ -1,0 +1,5 @@
+layout_group,mode,runs,mean_coverage_pct,mean_path_m,reached_90,wait_retry_failures,wait_retry_cooldown_candidates,wait_retry_activations,wait_retry_quick_reassignments,stuck_events,near_collision_events,robots_crossing
+all,observe,1,99.3131,47.1222,1,0,0,0,0,5,1,2
+all,cooldown,1,82.9244,39.5872,0,4,2,2,2,8,2,1
+diagnostic,observe,1,99.3131,47.1222,1,0,0,0,0,5,1,2
+diagnostic,cooldown,1,82.9244,39.5872,0,4,2,2,2,8,2,1

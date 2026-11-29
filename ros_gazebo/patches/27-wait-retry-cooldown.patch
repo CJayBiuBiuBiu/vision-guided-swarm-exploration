@@ -1,0 +1,214 @@
+diff --git a/turtlebot_ddpg/launch/gazebo_research_experiment.launch b/turtlebot_ddpg/launch/gazebo_research_experiment.launch
+index 52998f3..469f8ee 100644
+--- a/turtlebot_ddpg/launch/gazebo_research_experiment.launch
++++ b/turtlebot_ddpg/launch/gazebo_research_experiment.launch
+@@ -128,6 +128,7 @@
+   <arg name="policy_wait_mode" default="legacy"
+        doc="legacy, cancel with waypoint retirement, or conditional goal hold"/>
+   <arg name="policy_wait_hold_s" default="4.5"/>
++  <arg name="wait_retry_mode" default="off"/>
+   <arg name="policy_wait_margin" default="0.0"
+        doc="Recheck continuation on a deterministic WAIT within this logit margin (requires cancel mode)"/>
+   <arg name="network_action_trace_path" default=""/>
+@@ -278,6 +279,7 @@
+            value="$(arg observed_area_progress_epsilon_m2)"/>
+     <param name="policy_wait_mode" value="$(arg policy_wait_mode)"/>
+     <param name="policy_wait_hold_s" value="$(arg policy_wait_hold_s)"/>
++    <param name="wait_retry_mode" value="$(arg wait_retry_mode)"/>
+     <param name="policy_wait_margin" value="$(arg policy_wait_margin)"/>
+     <param name="starts_policy_training" value="$(arg start_mappo_training)"/>
+     <param name="hybrid_fallback_stall_seconds"
+diff --git a/turtlebot_ddpg/scripts/voronoi_exploration/exploration_coordinator.py b/turtlebot_ddpg/scripts/voronoi_exploration/exploration_coordinator.py
+index e6eeb91..33c4bf7 100755
+--- a/turtlebot_ddpg/scripts/voronoi_exploration/exploration_coordinator.py
++++ b/turtlebot_ddpg/scripts/voronoi_exploration/exploration_coordinator.py
+@@ -82,7 +82,8 @@ from hybrid_fallback import (
+     validate_progress_mode)
+ from communication_model import CommunicationModel
+ from motion_safety import recovery_succeeded
+-from policy_goal import POLICY_IDLE_Z, RECHECK_LIMIT_S, WAIT_MODES, wait_hold_gate
++from policy_goal import (POLICY_IDLE_Z, RECHECK_LIMIT_S, WAIT_MODES, WAIT_RETRY_MODES,
++                         WaitRetryMemory, wait_hold_gate)
+ from recovery_memory import TimedSpatialBlacklist
+ from safety_metrics import ClearanceTelemetry
+ from scan_mapping import (
+@@ -700,6 +701,14 @@ class Coordinator(object):
+                 self.selection_mode != 'mappo' or self.mapping_mode != 'laser_scan'
+                 or self.depth_corridor_mode != 'off' or rospy.get_param('~starts_policy_training', False)):
+             raise ValueError('Explicit policy waypoint retirement requires MAPPO evaluation and laser mapping')
++        self.wait_retry_mode = rospy.get_param('~wait_retry_mode', 'off')
++        if self.wait_retry_mode not in WAIT_RETRY_MODES:
++            raise ValueError('Invalid wait_retry_mode')
++        if self.wait_retry_mode != 'off' and (
++                self.policy_wait_mode != 'cancel' or self.policy_wait_margin <= 0.0
++                or not self.guarded_route_recovery):
++            raise ValueError('WAIT retry tracking requires traced guarded MAPPO rechecks')
++        self.wait_retries = WaitRetryMemory() if self.wait_retry_mode != 'off' else None
+         self.policy_waypoints = set()
+         if trace_path and Path(trace_path).resolve() == Path(self.metrics_path).resolve():
+             raise ValueError('frontier_trace_path must differ from metrics_path')
+@@ -957,6 +966,8 @@ class Coordinator(object):
+                 policy_wait_margin=self.policy_wait_margin,
+                 depth_velocity_mode=self.depth_velocity_mode,
+                 reference_mask_override=self.reference_mask_override, **cue_metadata)
++            if self.wait_retries is not None:
++                self.frontier_trace.record('wait_retry_mode', mode=self.wait_retry_mode)
+             rospy.on_shutdown(self._close_frontier_trace)
+         if self.depth_corridor_mode != 'off':
+             if self.frontier_trace is None:
+@@ -1264,6 +1275,8 @@ class Coordinator(object):
+                                        elapsed_sim_s=elapsed, control_stamp=self._control_now(),
+                                        frontier_id=int(frontier_ids[index]), target_xy=frontiers[index].tolist())
+             return None, None
++        if not self._retry_target_available(name, frontiers[index]):
++            return None, None
+         self.policy_select_accepted += 1
+         return 'select', index
+
+@@ -1373,11 +1386,16 @@ class Coordinator(object):
+         return (not getattr(self, 'guarded_route_recovery', False) or
+                 self.route_failures.available(name, target, self._control_now()))
+
++    def _retry_target_available(self, name, target):
++        return (getattr(self, 'wait_retry_mode', 'off') != 'cooldown' or
++                self.wait_retries.available(name, target, self._control_now()))
++
+     def _route_available_indices(self, name, frontiers, indices):
+         if not getattr(self, 'guarded_route_recovery', False):
+             return indices
+         return np.asarray([index for index in indices
+-                           if self._route_target_available(name, frontiers[index])], dtype=np.int64)
++                           if self._route_target_available(name, frontiers[index])
++                           and self._retry_target_available(name, frontiers[index])], dtype=np.int64)
+
+     def _near_collision_cb(self, msg, name):
+         if msg.data:
+@@ -1782,6 +1800,14 @@ class Coordinator(object):
+                 active_frontier_id=self.current_goal_id.get(name), reason=reason)
+         if keep:
+             self.current_path[name] = [(self.xs[ix], self.ys[iy]) for ix, iy in path]
++        elif getattr(self, 'wait_retries', None) is not None and goal is not None:
++            continuation = self.passage_continuations.get(name)
++            if continuation is None or not continuation['steps']:
++                recorded, expiry = self.wait_retries.record(name, goal, now, reason, age)
++                if recorded:
++                    self.frontier_trace.record(
++                        'wait_retry_failure', robot=name, elapsed_sim_s=elapsed, control_stamp=now,
++                        goal_xy=list(goal), goal_age_s=age, clearance_m=clearance, cooldown_until=expiry)
+         return keep
+
+     def _retire_policy_waypoint(self, name):
+@@ -2139,7 +2165,8 @@ class Coordinator(object):
+                         grid, self.xs, self.ys, position, position + 0.65 * direction, score)
+                 if gain_cells is None or gain_cells >= MIN_GAIN_CELLS:
+                     target = continuation_point(grid, self.xs, self.ys, position, direction, score['clear_to_m'])
+-                if target is not None and not self._route_target_available(name, target):
++                if target is not None and (not self._route_target_available(name, target)
++                                           or not self._retry_target_available(name, target)):
+                     target = None
+                 if target is not None:
+                     path = astar_grid(grid, self._cell_index(*position), self._cell_index(*target))
+@@ -2338,6 +2365,7 @@ class Coordinator(object):
+                 token.selectable = bool(
+                     token.assigned and token.reachable and
+                     self._route_target_available(name, frontier) and
++                    self._retry_target_available(name, frontier) and
+                     (not self.guarded_route_recovery or
+                      self._control_now() >= self.route_pause_until.get(name, -math.inf)) and
+                     (active_goal_id is None or token.id == active_goal_id))
+@@ -3020,6 +3048,10 @@ td, th {{ border: 1px solid #ccc; padding: 6px 14px; text-align: left; }}
+                     if self.guarded_route_recovery:
+                         inspection_owner = owner.copy()
+                         inspection_owner[~available[i]] = -1
++                        if self.wait_retry_mode == 'cooldown':
++                            for index in np.flatnonzero(inspection_owner == i):
++                                if not self._retry_target_available(name, frontiers[index]):
++                                    inspection_owner[index] = -1
+                     waiting, inspection_choice = self._advance_passage_inspection(
+                         name, pos, frontiers, frontier_ids, inspection_owner, i)
+                     if waiting:
+@@ -3248,8 +3280,10 @@ td, th {{ border: 1px solid #ccc; padding: 6px 14px; text-align: left; }}
+                         if self.frontier_trace is not None:
+                             elapsed, area = self._frontier_trace_snapshot()
+                             clearance_details = {}
++                            if self.wait_retries is not None:
++                                clearance_details['control_stamp'] = self.goal_set_time[name]
+                             if self.clearance_mode:
+-                                clearance_details = dict(
++                                clearance_details.update(
+                                     directional_clearance=self.vision_scores.get(name),
+                                     selected_clearance_bonus=self.vision_bias(
+                                         pos, self.yaws.get(name, 0.0), best, name))
+diff --git a/turtlebot_ddpg/scripts/voronoi_exploration/policy_goal.py b/turtlebot_ddpg/scripts/voronoi_exploration/policy_goal.py
+index 2a17f42..c59555b 100644
+--- a/turtlebot_ddpg/scripts/voronoi_exploration/policy_goal.py
++++ b/turtlebot_ddpg/scripts/voronoi_exploration/policy_goal.py
+@@ -26,3 +26,38 @@ def wait_hold_gate(goal_age_s, hold_s, clearance_m, minimum_clearance_m):
+     if clearance_m <= minimum_clearance_m:
+         return 'clearance_low'
+     return 'check_route'
++
++
++WAIT_RETRY_MODES = ('off', 'observe', 'cooldown')
++EARLY_WAIT_S = 3.0
++WAIT_RETRY_RADIUS_M = 0.40
++WAIT_RETRY_WINDOW_S = 6.0
++WAIT_RETRY_COOLDOWN_S = 5.0
++
++
++class WaitRetryMemory:
++    """Temporarily exclude a target region after repeated early clearance WAITs."""
++
++    def __init__(self):
++        self._failures = {}
++        self._cooldowns = {}
++
++    def record(self, robot, target, now, reason, age):
++        if reason != 'clearance_low' or age is None or not 0 <= age <= EARLY_WAIT_S:
++            return False, None
++        target = tuple(target)
++        recent = [(xy, stamp) for xy, stamp in self._failures.get(robot, ())
++                  if 0 <= now - stamp <= WAIT_RETRY_WINDOW_S]
++        if not any(math.dist(target, xy) <= WAIT_RETRY_RADIUS_M for xy, _ in recent):
++            self._failures[robot] = [*recent, (target, now)]
++            return True, None
++        self._failures[robot] = [(xy, stamp) for xy, stamp in recent
++                                 if math.dist(target, xy) > WAIT_RETRY_RADIUS_M]
++        expiry = now + WAIT_RETRY_COOLDOWN_S
++        self._cooldowns.setdefault(robot, []).append((target, expiry))
++        return True, expiry
++
++    def available(self, robot, target, now):
++        active = [(xy, expiry) for xy, expiry in self._cooldowns.get(robot, ()) if now < expiry]
++        self._cooldowns[robot] = active
++        return all(math.dist(target, xy) > WAIT_RETRY_RADIUS_M for xy, _ in active)
+diff --git a/turtlebot_ddpg/tests/test_policy_goal.py b/turtlebot_ddpg/tests/test_policy_goal.py
+index 5c1fc42..08f7237 100644
+--- a/turtlebot_ddpg/tests/test_policy_goal.py
++++ b/turtlebot_ddpg/tests/test_policy_goal.py
+@@ -31,3 +31,25 @@ class PolicyGoalTests(unittest.TestCase):
+         self.assertEqual(telemetry.recent_clearance('robot1', 5.4), 0.4)
+         self.assertIsNone(telemetry.recent_clearance('robot1', 5.6))
+         self.assertIsNone(telemetry.recent_clearance('robot1', 4.0))
++
++
++class WaitRetryTests(unittest.TestCase):
++    def setUp(self):
++        from policy_goal import WaitRetryMemory
++        self.memory = WaitRetryMemory()
++
++    def test_second_low_clearance_wait_blocks_nearby_targets_for_one_robot(self):
++        self.assertEqual(self.memory.record('r1', (0, 0), 4.0, 'clearance_low', 1.7), (True, None))
++        self.assertTrue(self.memory.available('r1', (0, 0), 5.0))
++        self.assertEqual(self.memory.record('r1', (0.2, 0), 7.0, 'clearance_low', 1.7), (True, 12.0))
++        self.assertFalse(self.memory.available('r1', (0.4, 0.2), 11.9))
++        self.assertTrue(self.memory.available('r1', (0.8, 0), 11.9))
++        self.assertTrue(self.memory.available('r2', (0.2, 0), 11.9))
++        self.assertTrue(self.memory.available('r1', (0.2, 0), 12.0))
++
++    def test_unrelated_waits_and_old_failures_do_not_block_a_target(self):
++        for reason, age in [('blocked_or_disconnected', 2.0), ('clearance_low', 3.1)]:
++            self.assertEqual(self.memory.record('r1', (0, 0), 1.0, reason, age), (False, None))
++        self.assertEqual(self.memory.record('r1', (0, 0), 2.0, 'clearance_low', 2.0), (True, None))
++        self.assertEqual(self.memory.record('r1', (0, 0), 8.1, 'clearance_low', 2.0), (True, None))
++        self.assertTrue(self.memory.available('r1', (0, 0), 8.2))
