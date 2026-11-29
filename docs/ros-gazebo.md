@@ -103,6 +103,8 @@ The [DDPG waypoint benchmark](ddpg-waypoint-benchmark.md) compares
 the frozen local policy with geometric tracking of close goals.
 The [near-goal swarm study](near-goal-swarm-study.md) evaluates that
 tracker in a matched three-robot exploration comparison.
+The [shield-stall study](shield-stall-study.md) checks whether repeated
+WAIT decisions can interrupt detection of a sustained navigation stall.
 The [RGB encoder audit](rgb-encoder-audit.md) compares the checkpoints
 and tests whether their direction scores agree with the planar scan. The [closed-loop retest](rgb-encoder-retest.md)
 checks the corrected checkpoint with matched trials and a frozen actor.

@@ -1,0 +1,5 @@
+layout_group,mode,runs,coverage_mean_pct,path_mean_m,crossing_runs,reached_90,stuck_events,near_collision_events,robots_crossing,interrupted_shield_stalls,shield_blocked_s,early_waits
+all,reset,1,86.2295,44.2742,1,0,2.0,0.0,1.0,0.0,0.0,1.0
+all,shielded,1,97.623,47.7854,1,1,3.0,0.0,1.0,0.0,0.0,1.0
+diagnostic,reset,1,86.2295,44.2742,1,0,2.0,0.0,1.0,0.0,0.0,1.0
+diagnostic,shielded,1,97.623,47.7854,1,1,3.0,0.0,1.0,0.0,0.0,1.0

@@ -35,7 +35,8 @@ Command counts can include repeated updates of one target.
 The geometric tracker is eligible only with a short target,
 a fresh scan and sufficient filtered laser clearance.
 
-Prepare the workspace through patch 25 and source it.
+Use repository revision `00ef61d` and prepare the ROS workspace
+through patch 25 to match the archived study and script hashes.
 
 ```sh
 python3 scripts/run_near_goal_swarm_study.py formal "$ROS_PROJECT" "$ACTOR" "$RGB" "$FORMAL_OUT" --plan-only

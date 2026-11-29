@@ -43,6 +43,8 @@ def inputs(run, package, actor, rgb, files, geometry, directory):
     if "local_tracking_mode" in run:
         record["launch"].extend((f"local_tracking_mode:={run['local_tracking_mode']}",
                                  f"local_tracking_trace_dir:={directory / 'local_tracking'}"))
+    if "stuck_continuity_mode" in run:
+        record["launch"].append(f"stuck_continuity_mode:={run['stuck_continuity_mode']}")
     return record
 
 
@@ -82,15 +84,20 @@ def verify(run, package, actor, rgb, files, geometry, directory):
         from audit_local_tracking import audit_tracking
 
         tracking = audit_tracking(run, logs, directory)
+    continuity = {}
+    if "stuck_continuity_mode" in run:
+        from audit_shield_stall import audit_shield_stalls
+
+        continuity = audit_shield_stalls(run, events, logs, directory)
     return dict(**run, **result, **audit_decisions(run, directory, logs), **actions,
                 **audit_rechecks(run, directory, actions["recheck_requests"]),
                 **audit_gain(run, events, directory), **recovery, **scoped, **motion, **visibility,
-                **tracking,
+                **tracking, **continuity,
                 **crossing_audit(metrics, geometry))
 
 
 def trial(run, package, actor, rgb, files, geometry, output, audit_only):
-    condition = next(run[key] for key in ("local_tracking_mode", "waypoint_visibility_mode",
+    condition = next(run[key] for key in ("stuck_continuity_mode", "local_tracking_mode", "waypoint_visibility_mode",
                                          "recovery_motion_mode", "recovery_frontier_scope")
                      if key in run)
     name = f"{run['scene']}_{run['environment_seed']}_{condition}"

@@ -1,0 +1,12 @@
+{
+  "seed": 71426,
+  "robot": "robot1",
+  "analysis_started_s": 57,
+  "first_trigger_s": 63.378,
+  "active_blocked_s": 3,
+  "idle_gaps": 1,
+  "net_m": 0.0021994293530973466,
+  "navigation_samples": 310,
+  "shield_stop_samples": 292,
+  "net_episode_m": 0.01348584041830305
+}
