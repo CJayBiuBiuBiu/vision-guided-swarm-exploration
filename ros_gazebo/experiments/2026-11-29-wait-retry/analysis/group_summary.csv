@@ -1,0 +1,7 @@
+layout_group,mode,runs,mean_coverage_pct,mean_path_m,reached_90,wait_retry_failures,wait_retry_cooldown_candidates,wait_retry_activations,wait_retry_quick_reassignments,stuck_events,near_collision_events,robots_crossing
+all,observe,4,56.11555,36.904325,0,24,10,0,18,26,4,3
+all,cooldown,4,61.968900000000005,36.959175,0,0,0,0,0,17,1,3
+repeated,observe,2,54.74215,34.2807,0,13,5,0,8,16,1,0
+repeated,cooldown,2,65.45765,37.45085,0,0,0,0,0,13,1,2
+holdout,observe,2,57.48895,39.52795,0,11,5,0,10,10,3,3
+holdout,cooldown,2,58.48015,36.4675,0,0,0,0,0,4,0,1

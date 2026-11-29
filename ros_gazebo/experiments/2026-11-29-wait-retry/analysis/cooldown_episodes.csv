@@ -1,0 +1,11 @@
+run,mode,robot,failure_s,cooldown_end_s,next_goal_delay_s,next_goal_distance_m,next_goal_inside_window,actor_ticks_in_window,actor_ticks_with_no_goal_or_candidate
+offset_approaches_71426_observe.9my942o_,observe,robot3,87.656,92.656,1.724,0.0,1,3,0
+offset_approaches_71426_observe.9my942o_,observe,robot3,94.374,99.374,1.506,0.0,1,3,0
+offset_approaches_71426_observe.9my942o_,observe,robot3,100.376,105.376,1.748,7.375636,1,3,0
+offset_approaches_71426_observe.9my942o_,observe,robot3,113.137,118.137,1.748,0.0,1,3,0
+offset_approaches_71426_observe.9my942o_,observe,robot3,119.626,124.626,,,,0,0
+offset_pocket_72002_observe.2cohg3aj,observe,robot2,91.713,96.713,1.741,0.0,1,3,0
+offset_pocket_72002_observe.2cohg3aj,observe,robot2,98.695,103.695,1.755,0.0,1,3,0
+offset_pocket_72002_observe.2cohg3aj,observe,robot2,105.209,110.209,1.49,0.0,1,3,0
+offset_pocket_72002_observe.2cohg3aj,observe,robot2,111.698,116.698,1.502,0.0,1,3,0
+offset_pocket_72002_observe.2cohg3aj,observe,robot2,117.948,122.948,1.752,0.0,1,1,0

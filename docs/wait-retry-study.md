@@ -57,3 +57,51 @@ formal set. An initial observe pilot completed but
 lacked the decision-trace mode marker. Its outputs are
 preserved separately. Both smoke arms and the formal
 runs use the corrected trace source.
+
+## Formal results
+
+Eight runs reached the 120 s horizon and passed the
+second audit. The paired manifests record matching
+model and map fingerprints.
+
+| Measure | Observe | Cooldown |
+| --- | ---: | ---: |
+| Mean final coverage | 56.12% | 61.97% |
+| Mean team path length | 36.90 m | 36.96 m |
+| Stuck reports | 26 | 17 |
+| Laser threshold events | 4 | 1 |
+| Early low-clearance failures | 24 | 0 |
+| Rapid nearby retries | 18 | 0 |
+| Enforced cooldowns | 0 | 0 |
+
+Coverage was higher in three of four enabled runs.
+The mean paired difference was +5.85 percentage
+points. On the new layout the mean difference was
++0.99 points, with a decrease of 9.36 points on seed
+72001 and an increase of 11.34 points on seed 72002.
+No formal run reached 90% coverage.
+
+The formal enabled runs had zero eligible failures,
+so the coordinator never executed the intervention.
+Their coverage and retry differences do not estimate
+the effect of enforcement. The observe runs logged
+ten cooldown opportunities. Eight had a reassignment
+to the exact same goal before the five-second window
+ended. One selected a different goal and the last
+opportunity was followed by the horizon.
+
+The smoke episode report shows two distinct outcomes
+when robot 3 entered cooldown. It had three successive
+policy ticks without a selectable frontier during the
+first window and returned to the same target after
+6.74 s. During the second window it selected a
+different target after 1.75 s. These traces verify
+that the exclusion can either defer the retry or
+allow another destination when one is available. The
+project keeps the feature opt-in pending comparisons
+with matched exposure to low-clearance retries.
+
+[Experiment records](../ros_gazebo/experiments/2026-11-29-wait-retry/)
+include the paired tables, plots, episode traces, and
+checksums. Generate the episode table with
+`python3 scripts/report_wait_retry_episodes.py "$FORMAL_OUT" "$EPISODES_CSV"`.

@@ -1,0 +1,5 @@
+scene,seed,layout_group,coverage_pct_delta,path_m_delta,wait_retry_failures_delta,wait_retry_cooldown_candidates_delta,wait_retry_activations_delta,wait_retry_quick_reassignments_delta,stuck_events_delta,near_collision_events_delta,robots_crossing_delta
+offset_approaches,71426,repeated,2.8187,-1.914,-13.0,-5.0,0.0,-8.0,-2.0,0.0,1.0
+offset_switchback,71901,repeated,18.6123,8.2543,0.0,0.0,0.0,0.0,-1.0,0.0,1.0
+offset_pocket,72001,holdout,-9.3612,-15.8584,0.0,0.0,0.0,0.0,-5.0,-1.0,-2.0
+offset_pocket,72002,holdout,11.3436,9.7375,-11.0,-5.0,0.0,-10.0,-1.0,-2.0,0.0
