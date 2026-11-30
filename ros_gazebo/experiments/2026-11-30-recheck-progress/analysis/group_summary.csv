@@ -1,0 +1,3 @@
+mode,runs,coverage_mean_pct,path_mean_m,reached_90,reached_97,progress_extensions,progress_extended_goals,progress_extended_goals_reached,goals_reached,stuck_events,near_collision_events,published_corner_crossings,robots_crossing
+off,3,55.28123333333333,32.7247,0,0,0,0,0,44,11,1,0,2
+extend,3,60.493833333333335,34.39913333333333,0,0,18,10,6,47,11,2,0,2

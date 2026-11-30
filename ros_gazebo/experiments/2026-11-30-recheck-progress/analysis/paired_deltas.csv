@@ -1,0 +1,4 @@
+seed,coverage_pct_delta,path_m_delta,progress_extensions_delta,progress_extended_goals_delta,progress_extended_goals_reached_delta,goals_reached_delta,stuck_events_delta,near_collision_events_delta,published_corner_crossings_delta,robots_crossing_delta
+72101,9.9794,17.8841,11.0,5.0,3.0,3.0,4.0,-1.0,0.0,0.0
+72102,29.9382,6.828,5.0,4.0,2.0,7.0,-1.0,1.0,0.0,1.0
+72103,-24.2798,-19.6888,2.0,1.0,1.0,-7.0,-3.0,1.0,0.0,-1.0
