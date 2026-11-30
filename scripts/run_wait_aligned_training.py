@@ -3,6 +3,7 @@
 import argparse
 import fcntl
 import json
+import math
 from pathlib import Path
 import subprocess
 import sys
@@ -12,6 +13,7 @@ from run_dynamic_passage_study import create_world, crossing_audit
 from run_frontier_release_study import HOLDOUT, schedule as passage_schedule
 from run_matched_vision_training import csv_rows, trial, trial_configs, write_csv
 from run_policy_goal_retention import SHIELD_CLEARANCE, audit_decisions, read_json_lines
+from run_route_recovery_study import schedule as route_schedule
 from run_vision_training_extension import load_endpoint
 from run_wait_margin_study import ROBOTS, node_log, verify_actions
 
@@ -20,9 +22,48 @@ SOURCE_TREE = "c920faabc81deeea4ee8d75dc374cd99f04c2a0d"
 TRAIN_MAPS = ("hu_aligned", "hu_layout_c")
 TEST_MAPS = (HOLDOUT, "offset_switchback")
 PLAN = dict(rollout_steps=12, updates_per_episode=4, decision_interval_s=1.5)
+CURRICULUM_PARENT_SHA256 = "5c970a8008e0db57319bfb57d4ed827e422e77eb199d0312159cf52a35742462"
+CURRICULUM_SPAWNS = {
+    "offset_pocket": [[-1.65, -4.0, 1.57], [0.0, -4.0, 1.57], [1.65, -4.0, 1.57]],
+    "divided_rooms": [[-3.6, -4.15, 1.57], [-1.4, -4.15, 1.57], [2.0, -4.15, 1.57]],
+}
+
+
+def curriculum_schedule():
+    layouts = ("offset_pocket", "hu_aligned", "divided_rooms", "hu_layout_c")
+    seeds = (62600, 62601, 62602)
+    for index, seed in enumerate(seeds):
+        for step in range(len(layouts)):
+            scene = layouts[(step + index) % len(layouts)]
+            spawn = CURRICULUM_SPAWNS.get(scene)
+            run = dict(stage="train", seed=seed, episode=17 + step, cue="lidar",
+                       rule_cue="lidar", wait_mode="cancel", environment_seed=85500 + 10 * index + step,
+                       episode_seed=85600 + 10 * index + step,
+                       layout="passage_audit" if spawn else scene, horizon=108,
+                       scene=scene if spawn else None, spawn_poses=spawn)
+            yield run
+    for run in schedule("formal"):
+        if run["stage"] == "eval" and run["budget"] in (32, 64):
+            budget = 64 if run["budget"] == 32 else 80
+            yield dict(run, budget=budget, case_label=f"aligned_{budget}")
+
+
+def verify_curriculum_spawns(geometries):
+    for scene, poses in CURRICULUM_SPAWNS.items():
+        geometry = geometries[scene]
+        xmin, ymin, xmax, ymax = geometry["arena"]
+        for x, y, _ in poses:
+            if (min(x - xmin, xmax - x, y - ymin, ymax - y) < 0.4
+                    or y >= geometry["wall_y"] - 0.55
+                    or any(left - 0.4 <= x <= right + 0.4 and bottom - 0.4 <= y <= top + 0.4
+                           for left, bottom, right, top in geometry["obstacles"])):
+                raise ValueError(f"Curriculum spawn is obstructed or on the wrong side in {scene}")
 
 
 def schedule(stage):
+    if stage == "curriculum":
+        yield from curriculum_schedule()
+        return
     smoke = stage == "smoke"
     seeds = (62600,) if smoke else (62600, 62601, 62602)
     episodes = 2 if smoke else 16
@@ -49,16 +90,17 @@ def schedule(stage):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("stage", choices=("smoke", "formal"))
+    parser.add_argument("stage", choices=("smoke", "formal", "curriculum"))
     parser.add_argument("ros_project", type=Path)
-    parser.add_argument("legacy_output", type=Path)
+    parser.add_argument("parent_output", type=Path,
+                        help="Archived 32-update baseline, or completed 64-update run for curriculum")
     parser.add_argument("rgb", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--audit-only", action="store_true")
     parser.add_argument("--plan-only", action="store_true")
     args = parser.parse_args()
-    project, legacy, rgb, output = (p.resolve() for p in (
-        args.ros_project, args.legacy_output, args.rgb, args.output))
+    project, parent_output, rgb, output = (p.resolve() for p in (
+        args.ros_project, args.parent_output, args.rgb, args.output))
     package = project / "turtlebot_ddpg"
     found = subprocess.check_output(["rospack", "find", "turtlebot_ddpg"], text=True).strip()
     tree = subprocess.check_output(["git", "-C", str(project), "write-tree"], text=True).strip()
@@ -70,13 +112,23 @@ def main():
     sys.path.insert(0, str(package / "scripts/voronoi_exploration"))
     runs = list(schedule(args.stage))
     _, geometries = passage_schedule("formal")
+    curriculum = args.stage == "curriculum"
+    if curriculum:
+        parent_manifest = parent_output / "experiment_manifest.json"
+        if (digest(parent_manifest) != CURRICULUM_PARENT_SHA256
+                or len(csv_rows(parent_output / "evaluation_runs.csv")) != 18):
+            raise ValueError("Curriculum requires the audited 64-update parent experiment")
+        _, route_geometries = route_schedule("formal")
+        geometries["divided_rooms"] = route_geometries["divided_rooms"]
+        verify_curriculum_spawns(geometries)
     baselines = {}
     for seed in {run["seed"] for run in runs}:
-        marker = legacy / f"train_{seed}_lidar_episode_016.complete.json"
+        marker = parent_output / f"train_{seed}_lidar_episode_016.complete.json"
         record = json.loads(marker.read_text())
-        path = legacy / record["directory"] / "endpoint.pt"
-        if digest(path) != record["result"]["endpoint_sha256"]:
-            raise ValueError(f"Legacy checkpoint fingerprint differs: {path}")
+        path = parent_output / record["directory"] / "endpoint.pt"
+        if digest(path) != record["result"]["endpoint_sha256"] or (
+                curriculum and record["result"]["updates"] != 64):
+            raise ValueError(f"Parent checkpoint fingerprint or budget differs: {path}")
         baselines[seed] = path
 
     def configure(run, plan, package, rgb, directory, checkpoint):
@@ -88,14 +140,16 @@ def main():
                          safety_shield_enabled="true", near_collision_clear_range=SHIELD_CLEARANCE,
                          rgb_passage_mode="off", tail_completion_enabled="false",
                          frontier_trace_path=directory / "decisions.jsonl")
-        if run["stage"] == "eval":
+        if run.get("scene"):
             path, reference = worlds[run["scene"]]
             geometry = geometries[run["scene"]]
-            overrides.update(world_name=path, reference_obstacles_path=reference,
-                             network_action_trace_path=directory / "actions.jsonl")
-            for i, x in enumerate((-1.65, 0.0, 1.65), 1):
-                overrides.update({f"robot{i}_x": x, f"robot{i}_y": geometry["spawn_y"],
-                                  f"robot{i}_yaw": geometry["spawn_yaw"]})
+            overrides.update(world_name=path, reference_obstacles_path=reference)
+            if run["stage"] == "eval":
+                overrides["network_action_trace_path"] = directory / "actions.jsonl"
+            poses = run.get("spawn_poses") or [
+                (x, geometry["spawn_y"], geometry["spawn_yaw"]) for x in (-1.65, 0.0, 1.65)]
+            for i, (x, y, yaw) in enumerate(poses, 1):
+                overrides.update({f"robot{i}_x": x, f"robot{i}_y": y, f"robot{i}_yaw": yaw})
         return [option for option in common if option.split(":=", 1)[0] not in overrides] + [
             f"{key}:={value}" for key, value in overrides.items()]
 
@@ -114,6 +168,12 @@ def main():
             rewards = csv_rows(directory / "diagnostics.csv")
             if not any(float(row["coverage_gain_sum"]) > 0 for row in rewards):
                 raise ValueError(f"No coverage reward reached the trainer in {directory}")
+            if run.get("spawn_poses"):
+                positions = json.loads(metrics[0]["robot_positions_json"])
+                if not header["reference_mask_override"] or any(
+                        math.dist(positions[robot], pose[:2]) > 0.5
+                        for robot, pose in zip(ROBOTS, run["spawn_poses"])):
+                    raise ValueError(f"Curriculum spawn or reference map differs in {directory}")
         logs = {name: node_log(directory, name + "_explorer") for name in ROBOTS}
         if any(f"[{name}] safety shield: enabled=True" not in log for name, log in logs.items()):
             raise ValueError(f"Missing runtime safety shield in {directory}")
@@ -127,10 +187,18 @@ def main():
     output.mkdir(parents=True, exist_ok=True)
     with (Path.home() / ".vision_gazebo_experiment.lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        scenes = {run["scene"] for run in runs if run["stage"] == "eval"}
+        scenes = {run["scene"] for run in runs if run.get("scene")}
         worlds = {scene: create_world(scene, geometries[scene], output) for scene in sorted(scenes)}
+        if curriculum:
+            prior_inputs = json.loads(parent_manifest.read_text())["inputs"]
+            ddpg = package / "scripts/fd_replay/play_human_data/actormodel-450-500.h5"
+            if (digest(rgb) != prior_inputs["rgb"] or digest(ddpg) != prior_inputs["ddpg"]
+                    or any([digest(p) for p in worlds[scene]] != prior_inputs["runtime_worlds"][scene]
+                           for scene in TEST_MAPS)):
+                raise ValueError("Curriculum must preserve the audited low-level model and evaluation worlds")
+        parent_details = {"parent_manifest_sha256": CURRICULUM_PARENT_SHA256} if curriculum else {}
         preserve_json(output / "experiment_manifest.json", dict(
-            stage=args.stage, source_tree=tree, plan=PLAN, runs=runs,
+            stage=args.stage, source_tree=tree, plan=PLAN, runs=runs, **parent_details,
             inputs=dict(rgb=digest(rgb),
                         ddpg=digest(package / "scripts/fd_replay/play_human_data/actormodel-450-500.h5"),
                         legacy={str(seed): digest(path) for seed, path in sorted(baselines.items())},
@@ -143,7 +211,8 @@ def main():
         if args.plan_only:
             return
 
-        history, training, evaluation = {}, [], []
+        history = {(seed, 64): path for seed, path in baselines.items()} if curriculum else {}
+        training, evaluation = [], []
         for run in runs:
             seed = run["seed"]
             is_training = run["stage"] == "train"
@@ -166,7 +235,7 @@ def main():
         if args.stage == "smoke" and any(not sum(r["waypoint_retires_received"] for r in phase)
                                          for phase in (training, evaluation)):
             raise ValueError("Smoke test did not observe retired waypoints in both phases")
-        for scene in scenes:
+        for scene in {row["scene"] for row in evaluation}:
             if len({row["coverage_mask_sha256"] for row in evaluation if row["scene"] == scene}) != 1:
                 raise ValueError(f"Reference masks differ for {scene}")
         write_csv(output / "training_runs.csv", training)

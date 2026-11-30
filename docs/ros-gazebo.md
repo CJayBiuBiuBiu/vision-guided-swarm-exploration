@@ -116,6 +116,8 @@ recent forward progress justifies extending a weak WAIT recheck.
 The [aligned WAIT training study](wait-aligned-training.md) checks
 waypoint cancellation in both training and evaluation and compares
 equal-input LiDAR checkpoints at different training budgets.
+The [far-side continuation study](wait-curriculum-training.md) resumes
+these checkpoints with additional training starts beyond the divider.
 The [RGB encoder audit](rgb-encoder-audit.md) compares the checkpoints
 and tests whether their direction scores agree with the planar scan. The [closed-loop retest](rgb-encoder-retest.md)
 checks the corrected checkpoint with matched trials and a frozen actor.

@@ -37,28 +37,30 @@ def summarize(stage, runs):
         ))
 
     contrasts = []
+    baseline_label = "aligned_64" if stage == "curriculum" else "legacy_32"
+    reference_field = "baseline" if stage == "curriculum" else "legacy"
     for (seed, scene, case), block in sorted(blocks.items()):
-        legacy = block["legacy_32"]
-        control = float(legacy["coverage_pct"])
-        preceding = legacy
-        aligned = sorted((row for label, row in block.items() if label != "legacy_32"),
+        baseline = block[baseline_label]
+        control = float(baseline["coverage_pct"])
+        preceding = baseline
+        aligned = sorted((row for label, row in block.items() if label != baseline_label),
                          key=lambda row: int(row["budget"]))
         for row in aligned:
             coverage = float(row["coverage_pct"])
-            contrasts.append(dict(
-                training_seed=seed, scene=scene, environment_seed=case,
-                aligned_updates=row["budget"], legacy_coverage_pct=control,
-                aligned_coverage_pct=coverage, delta_vs_legacy_pp=coverage - control,
-                previous_checkpoint=preceding["case_label"],
-                delta_vs_previous_pp=coverage - float(preceding["coverage_pct"]),
-            ))
+            contrasts.append({
+                "training_seed": seed, "scene": scene, "environment_seed": case,
+                "aligned_updates": row["budget"], f"{reference_field}_coverage_pct": control,
+                "aligned_coverage_pct": coverage, f"delta_vs_{reference_field}_pp": coverage - control,
+                "previous_checkpoint": preceding["case_label"],
+                "delta_vs_previous_pp": coverage - float(preceding["coverage_pct"]),
+            })
             preceding = row
     return summaries, contrasts
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("stage", choices=("smoke", "formal"))
+    parser.add_argument("stage", choices=("smoke", "formal", "curriculum"))
     parser.add_argument("runs", type=Path)
     parser.add_argument("output", type=Path)
     args = parser.parse_args()

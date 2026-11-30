@@ -1,0 +1,481 @@
+{
+  "inputs": {
+    "ddpg": "2eae93434e7cc755f15992a73edec561ae2569e0573c4b9faf6b4d85a443bc21",
+    "legacy": {
+      "62600": "4ae5d3199f13247eb6fa94c33c98bfd0493447f0825011e8fbd87a255d481a9a",
+      "62601": "e92de3700dbb6930f31b7c3672e437fe1356b732bcc3c7fdc0c0e5816b707980",
+      "62602": "2796cc7109b91d8e2a1077bc2c8d440c6817df1bdd4b5dc6050314662ac7edca"
+    },
+    "rgb": "b3115535d34539e380d69335be76f7822ab2eeb9afab5a10674c951030217d21",
+    "runtime_worlds": {
+      "divided_rooms": [
+        "3488b6013e923071d32ba90a6bfaf78cb74d23cf0fa585f3f1fff5487c01210d",
+        "ad9e4f9adc52bbaa6d02a92d25adce973466877edca2b58cf640e7a002a5afdf"
+      ],
+      "offset_pocket": [
+        "95e0fa03747a14cdaed1fa677a257822d798612a4fda8265761290ccdb838d58",
+        "e9ae7bcd73603a96787253104a2b2b32dbb3da943342f7ebcda31e9fb5d8bad9"
+      ],
+      "offset_switchback": [
+        "b2380e60e96bfb930e17c60e620ee30e1320d91601c17225f6844936c1a315c4",
+        "c125ed959232e6ada1977043aafd762e609370a44d3ec53d1b27da2fc68c85f5"
+      ],
+      "staggered_pocket": [
+        "ebb7886c6135c27e107728eb87c245c53e964f15191edbddfe7907418806eecd",
+        "70777decf112ab844e9bfc038495511916cfb04164e4119af1ef27e49999daae"
+      ]
+    },
+    "scripts": {
+      "run_matched_vision_training.py": "9cf602265988337a8c465fe9d360eba52270bc3bd91c4f9eb3e94b651f2f714b",
+      "run_policy_goal_retention.py": "17cf11a237080376a76df5bc785dab722cb708c65691b334416a58cf2a567f9f",
+      "run_wait_aligned_training.py": "359e67503ad02e81274a6795dcc6d557eb8445fa0b407bb9786636a59766c670",
+      "run_wait_margin_study.py": "7493399402c3a5ef06609c6c7e7252d855e8f7c3bc235795e70a06411784b2aa"
+    },
+    "training_worlds": {
+      "hu_aligned": "ce359b4f610a93165142bb39546dc4a7d631c36cd9c48a9b967ddfdd1e81d0c7",
+      "hu_layout_c": "dae9dcfc27d97f5b09182f27a42ee8a78c797b9da66ee14f448f212767188f44"
+    }
+  },
+  "parent_manifest_sha256": "5c970a8008e0db57319bfb57d4ed827e422e77eb199d0312159cf52a35742462",
+  "plan": {
+    "decision_interval_s": 1.5,
+    "rollout_steps": 12,
+    "updates_per_episode": 4
+  },
+  "runs": [
+    {
+      "cue": "lidar",
+      "environment_seed": 85500,
+      "episode": 17,
+      "episode_seed": 85600,
+      "horizon": 108,
+      "layout": "passage_audit",
+      "rule_cue": "lidar",
+      "scene": "offset_pocket",
+      "seed": 62600,
+      "spawn_poses": [
+        [
+          -1.65,
+          -4.0,
+          1.57
+        ],
+        [
+          0.0,
+          -4.0,
+          1.57
+        ],
+        [
+          1.65,
+          -4.0,
+          1.57
+        ]
+      ],
+      "stage": "train",
+      "wait_mode": "cancel"
+    },
+    {
+      "cue": "lidar",
+      "environment_seed": 85501,
+      "episode": 18,
+      "episode_seed": 85601,
+      "horizon": 108,
+      "layout": "hu_aligned",
+      "rule_cue": "lidar",
+      "scene": null,
+      "seed": 62600,
+      "spawn_poses": null,
+      "stage": "train",
+      "wait_mode": "cancel"
+    },
+    {
+      "cue": "lidar",
+      "environment_seed": 85502,
+      "episode": 19,
+      "episode_seed": 85602,
+      "horizon": 108,
+      "layout": "passage_audit",
+      "rule_cue": "lidar",
+      "scene": "divided_rooms",
+      "seed": 62600,
+      "spawn_poses": [
+        [
+          -3.6,
+          -4.15,
+          1.57
+        ],
+        [
+          -1.4,
+          -4.15,
+          1.57
+        ],
+        [
+          2.0,
+          -4.15,
+          1.57
+        ]
+      ],
+      "stage": "train",
+      "wait_mode": "cancel"
+    },
+    {
+      "cue": "lidar",
+      "environment_seed": 85503,
+      "episode": 20,
+      "episode_seed": 85603,
+      "horizon": 108,
+      "layout": "hu_layout_c",
+      "rule_cue": "lidar",
+      "scene": null,
+      "seed": 62600,
+      "spawn_poses": null,
+      "stage": "train",
+      "wait_mode": "cancel"
+    },
+    {
+      "cue": "lidar",
+      "environment_seed": 85510,
+      "episode": 17,
+      "episode_seed": 85610,
+      "horizon": 108,
+      "layout": "hu_aligned",
+      "rule_cue": "lidar",
+      "scene": null,
+      "seed": 62601,
+      "spawn_poses": null,
+      "stage": "train",
+      "wait_mode": "cancel"
+    },
+    {
+      "cue": "lidar",
+      "environment_seed": 85511,
+      "episode": 18,
+      "episode_seed": 85611,
+      "horizon": 108,
+      "layout": "passage_audit",
+      "rule_cue": "lidar",
+      "scene": "divided_rooms",
+      "seed": 62601,
+      "spawn_poses": [
+        [
+          -3.6,
+          -4.15,
+          1.57
+        ],
+        [
+          -1.4,
+          -4.15,
+          1.57
+        ],
+        [
+          2.0,
+          -4.15,
+          1.57
+        ]
+      ],
+      "stage": "train",
+      "wait_mode": "cancel"
+    },
+    {
+      "cue": "lidar",
+      "environment_seed": 85512,
+      "episode": 19,
+      "episode_seed": 85612,
+      "horizon": 108,
+      "layout": "hu_layout_c",
+      "rule_cue": "lidar",
+      "scene": null,
+      "seed": 62601,
+      "spawn_poses": null,
+      "stage": "train",
+      "wait_mode": "cancel"
+    },
+    {
+      "cue": "lidar",
+      "environment_seed": 85513,
+      "episode": 20,
+      "episode_seed": 85613,
+      "horizon": 108,
+      "layout": "passage_audit",
+      "rule_cue": "lidar",
+      "scene": "offset_pocket",
+      "seed": 62601,
+      "spawn_poses": [
+        [
+          -1.65,
+          -4.0,
+          1.57
+        ],
+        [
+          0.0,
+          -4.0,
+          1.57
+        ],
+        [
+          1.65,
+          -4.0,
+          1.57
+        ]
+      ],
+      "stage": "train",
+      "wait_mode": "cancel"
+    },
+    {
+      "cue": "lidar",
+      "environment_seed": 85520,
+      "episode": 17,
+      "episode_seed": 85620,
+      "horizon": 108,
+      "layout": "passage_audit",
+      "rule_cue": "lidar",
+      "scene": "divided_rooms",
+      "seed": 62602,
+      "spawn_poses": [
+        [
+          -3.6,
+          -4.15,
+          1.57
+        ],
+        [
+          -1.4,
+          -4.15,
+          1.57
+        ],
+        [
+          2.0,
+          -4.15,
+          1.57
+        ]
+      ],
+      "stage": "train",
+      "wait_mode": "cancel"
+    },
+    {
+      "cue": "lidar",
+      "environment_seed": 85521,
+      "episode": 18,
+      "episode_seed": 85621,
+      "horizon": 108,
+      "layout": "hu_layout_c",
+      "rule_cue": "lidar",
+      "scene": null,
+      "seed": 62602,
+      "spawn_poses": null,
+      "stage": "train",
+      "wait_mode": "cancel"
+    },
+    {
+      "cue": "lidar",
+      "environment_seed": 85522,
+      "episode": 19,
+      "episode_seed": 85622,
+      "horizon": 108,
+      "layout": "passage_audit",
+      "rule_cue": "lidar",
+      "scene": "offset_pocket",
+      "seed": 62602,
+      "spawn_poses": [
+        [
+          -1.65,
+          -4.0,
+          1.57
+        ],
+        [
+          0.0,
+          -4.0,
+          1.57
+        ],
+        [
+          1.65,
+          -4.0,
+          1.57
+        ]
+      ],
+      "stage": "train",
+      "wait_mode": "cancel"
+    },
+    {
+      "cue": "lidar",
+      "environment_seed": 85523,
+      "episode": 20,
+      "episode_seed": 85623,
+      "horizon": 108,
+      "layout": "hu_aligned",
+      "rule_cue": "lidar",
+      "scene": null,
+      "seed": 62602,
+      "spawn_poses": null,
+      "stage": "train",
+      "wait_mode": "cancel"
+    },
+    {
+      "budget": 64,
+      "case_label": "aligned_64",
+      "cue": "lidar",
+      "environment_seed": 84000,
+      "horizon": 120,
+      "layout": "passage_audit",
+      "rule_cue": "lidar",
+      "scene": "staggered_pocket",
+      "seed": 62600,
+      "stage": "eval",
+      "strategy": "cancel",
+      "wait_mode": "cancel"
+    },
+    {
+      "budget": 80,
+      "case_label": "aligned_80",
+      "cue": "lidar",
+      "environment_seed": 84000,
+      "horizon": 120,
+      "layout": "passage_audit",
+      "rule_cue": "lidar",
+      "scene": "staggered_pocket",
+      "seed": 62600,
+      "stage": "eval",
+      "strategy": "cancel",
+      "wait_mode": "cancel"
+    },
+    {
+      "budget": 80,
+      "case_label": "aligned_80",
+      "cue": "lidar",
+      "environment_seed": 84001,
+      "horizon": 120,
+      "layout": "passage_audit",
+      "rule_cue": "lidar",
+      "scene": "offset_switchback",
+      "seed": 62600,
+      "stage": "eval",
+      "strategy": "cancel",
+      "wait_mode": "cancel"
+    },
+    {
+      "budget": 64,
+      "case_label": "aligned_64",
+      "cue": "lidar",
+      "environment_seed": 84001,
+      "horizon": 120,
+      "layout": "passage_audit",
+      "rule_cue": "lidar",
+      "scene": "offset_switchback",
+      "seed": 62600,
+      "stage": "eval",
+      "strategy": "cancel",
+      "wait_mode": "cancel"
+    },
+    {
+      "budget": 80,
+      "case_label": "aligned_80",
+      "cue": "lidar",
+      "environment_seed": 84010,
+      "horizon": 120,
+      "layout": "passage_audit",
+      "rule_cue": "lidar",
+      "scene": "staggered_pocket",
+      "seed": 62601,
+      "stage": "eval",
+      "strategy": "cancel",
+      "wait_mode": "cancel"
+    },
+    {
+      "budget": 64,
+      "case_label": "aligned_64",
+      "cue": "lidar",
+      "environment_seed": 84010,
+      "horizon": 120,
+      "layout": "passage_audit",
+      "rule_cue": "lidar",
+      "scene": "staggered_pocket",
+      "seed": 62601,
+      "stage": "eval",
+      "strategy": "cancel",
+      "wait_mode": "cancel"
+    },
+    {
+      "budget": 64,
+      "case_label": "aligned_64",
+      "cue": "lidar",
+      "environment_seed": 84011,
+      "horizon": 120,
+      "layout": "passage_audit",
+      "rule_cue": "lidar",
+      "scene": "offset_switchback",
+      "seed": 62601,
+      "stage": "eval",
+      "strategy": "cancel",
+      "wait_mode": "cancel"
+    },
+    {
+      "budget": 80,
+      "case_label": "aligned_80",
+      "cue": "lidar",
+      "environment_seed": 84011,
+      "horizon": 120,
+      "layout": "passage_audit",
+      "rule_cue": "lidar",
+      "scene": "offset_switchback",
+      "seed": 62601,
+      "stage": "eval",
+      "strategy": "cancel",
+      "wait_mode": "cancel"
+    },
+    {
+      "budget": 64,
+      "case_label": "aligned_64",
+      "cue": "lidar",
+      "environment_seed": 84020,
+      "horizon": 120,
+      "layout": "passage_audit",
+      "rule_cue": "lidar",
+      "scene": "staggered_pocket",
+      "seed": 62602,
+      "stage": "eval",
+      "strategy": "cancel",
+      "wait_mode": "cancel"
+    },
+    {
+      "budget": 80,
+      "case_label": "aligned_80",
+      "cue": "lidar",
+      "environment_seed": 84020,
+      "horizon": 120,
+      "layout": "passage_audit",
+      "rule_cue": "lidar",
+      "scene": "staggered_pocket",
+      "seed": 62602,
+      "stage": "eval",
+      "strategy": "cancel",
+      "wait_mode": "cancel"
+    },
+    {
+      "budget": 80,
+      "case_label": "aligned_80",
+      "cue": "lidar",
+      "environment_seed": 84021,
+      "horizon": 120,
+      "layout": "passage_audit",
+      "rule_cue": "lidar",
+      "scene": "offset_switchback",
+      "seed": 62602,
+      "stage": "eval",
+      "strategy": "cancel",
+      "wait_mode": "cancel"
+    },
+    {
+      "budget": 64,
+      "case_label": "aligned_64",
+      "cue": "lidar",
+      "environment_seed": 84021,
+      "horizon": 120,
+      "layout": "passage_audit",
+      "rule_cue": "lidar",
+      "scene": "offset_switchback",
+      "seed": 62602,
+      "stage": "eval",
+      "strategy": "cancel",
+      "wait_mode": "cancel"
+    }
+  ],
+  "source_tree": "c920faabc81deeea4ee8d75dc374cd99f04c2a0d",
+  "stage": "curriculum"
+}
