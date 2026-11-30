@@ -1,0 +1,3 @@
+mode,runs,coverage_mean_pct,path_mean_m,reached_90,reached_97,pathless_waypoint_attempts,pathless_waypoints_issued,unreachable_selection_rejections,unreachable_replan_rejections,goals_reached,stuck_events,near_collision_events,published_corner_crossings
+off,3,69.7874,40.4971,0,0,0,0,0,0,59,15,2,0
+cooldown,3,72.56516666666667,41.959266666666664,0,0,0,0,0,6,63,10,1,0

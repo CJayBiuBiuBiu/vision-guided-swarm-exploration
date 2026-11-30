@@ -1,0 +1,4 @@
+seed,coverage_pct_delta,path_m_delta,pathless_waypoint_attempts_delta,pathless_waypoints_issued_delta,unreachable_selection_rejections_delta,unreachable_replan_rejections_delta,goals_reached_delta,stuck_events_delta,near_collision_events_delta,published_corner_crossings_delta
+72101,-8.0247,-6.8772,0.0,0.0,0.0,2.0,0.0,-3.0,0.0,0.0
+72102,30.7613,4.1528,0.0,0.0,0.0,3.0,7.0,-5.0,1.0,0.0
+72103,-14.4033,7.1109,0.0,0.0,0.0,1.0,-3.0,3.0,-2.0,0.0

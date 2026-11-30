@@ -109,6 +109,8 @@ The [frontier cooldown study](wait-retry-study.md) checks whether a brief
 robot-local exclusion reduces rapid retries after low-clearance WAITs.
 The [candidate starvation study](frontier-release-study.md) tests whether
 a narrower shared exclusion restores candidate frontiers after a stall.
+The [unreachable frontier study](unreachable-frontier-study.md) audits
+robot-local retry delays after A* fails.
 The [RGB encoder audit](rgb-encoder-audit.md) compares the checkpoints
 and tests whether their direction scores agree with the planar scan. The [closed-loop retest](rgb-encoder-retest.md)
 checks the corrected checkpoint with matched trials and a frozen actor.
