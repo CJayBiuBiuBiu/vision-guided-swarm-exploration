@@ -17,6 +17,10 @@ def audit_waypoints(run, events, directory):
     from waypoint_visibility import visible_lookahead, waypoint_ray_blocked
 
     mode = run["waypoint_visibility_mode"]
+    corner_safe = mode == "corner_safe"
+    corner_options = {"avoid_occupied_corners": True} if corner_safe else {}
+    if run.get("corner_path_study"):
+        from waypoint_visibility import occupied_corner
 
     def require(ok, message):
         if not ok:
@@ -25,6 +29,8 @@ def audit_waypoints(run, events, directory):
     require(events[0]["waypoint_visibility_mode"] == mode, "Waypoint mode differs")
     counts = dict(waypoint_checks=0, requested_blocked_waypoints=0, published_waypoints=0,
                   published_blocked_waypoints=0, shortened_waypoints=0, withheld_waypoints=0)
+    if run.get("corner_path_study"):
+        counts.update(path_snapshots_with_occupied_corner=0, published_corner_crossings=0)
     for event in events:
         if event["event"] != "waypoint_visibility":
             continue
@@ -44,7 +50,7 @@ def audit_waypoints(run, events, directory):
         else:
             vector = np.asarray(event["target_xy"]) - pos
             requested = pos + vector * min(1.0, MAX_WAYPOINT_DIST / max(np.linalg.norm(vector), 1e-9))
-        visible = visible_lookahead(grid, pos, path, requested, cell, MAX_WAYPOINT_DIST)
+        visible = visible_lookahead(grid, pos, path, requested, cell, MAX_WAYPOINT_DIST, **corner_options)
         issued = event["published_xy"]
         require(equal_point(event["requested_xy"], requested)
                 and equal_point(event["candidate_xy"], visible)
@@ -52,14 +58,23 @@ def audit_waypoints(run, events, directory):
                 "Published navigation point differs from replay")
         start = cell(*pos)
         counts["waypoint_checks"] += 1
-        counts["requested_blocked_waypoints"] += waypoint_ray_blocked(grid, start, cell(*requested))
+        counts["requested_blocked_waypoints"] += waypoint_ray_blocked(grid, start, cell(*requested), **corner_options)
+        if run.get("corner_path_study") and path:
+            cells = [cell(*point) for point in path]
+            counts["path_snapshots_with_occupied_corner"] += any(
+                occupied_corner(grid, before, after) for before, after in zip(cells, cells[1:]))
         if issued is None:
             counts["withheld_waypoints"] += 1
             continue
-        blocked = waypoint_ray_blocked(grid, start, cell(*issued))
+        blocked = waypoint_ray_blocked(grid, start, cell(*issued), **corner_options)
         require(not blocked or mode == "observe", "Issued waypoint crosses occupied cells")
         counts["published_waypoints"] += 1
         counts["published_blocked_waypoints"] += blocked
+        if run.get("corner_path_study"):
+            end = cell(*issued)
+            counts["published_corner_crossings"] += (
+                waypoint_ray_blocked(grid, start, end, avoid_occupied_corners=True)
+                and not waypoint_ray_blocked(grid, start, end))
         counts["shortened_waypoints"] += not equal_point(issued, requested)
     require(counts["waypoint_checks"] > 0, "No navigation waypoints in trace")
     return counts

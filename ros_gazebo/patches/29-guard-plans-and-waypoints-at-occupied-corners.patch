@@ -1,0 +1,184 @@
+diff --git a/turtlebot_ddpg/scripts/voronoi_exploration/exploration_coordinator.py b/turtlebot_ddpg/scripts/voronoi_exploration/exploration_coordinator.py
+index f532203..955c535 100755
+--- a/turtlebot_ddpg/scripts/voronoi_exploration/exploration_coordinator.py
++++ b/turtlebot_ddpg/scripts/voronoi_exploration/exploration_coordinator.py
+@@ -64,7 +64,7 @@ from route_recovery import (
+ from passage_information import (
+     MIN_GAIN_CELLS, map_evidence, region_indices, select_gain, select_inspection,
+     unknown_corridor_cells, useful_gain)
+-from waypoint_visibility import WAYPOINT_VISIBILITY_MODES, visible_lookahead
++from waypoint_visibility import WAYPOINT_VISIBILITY_MODES, occupied_corner, visible_lookahead
+ from depth_corridor import (
+     MAX_POSE_SKEW_S, MAX_SENSOR_SKEW_S, ActiveDepthConfirmation, corridor_hit,
+     depth_image_points, fresh_sample, image_intrinsics, laser_points, reroute_exclusions)
+@@ -319,7 +319,7 @@ _NEIGHBORS_8 = [(1, 0), (-1, 0), (0, 1), (0, -1),
+
+
+ def astar_grid(grid, start_cell, goal_cell, max_expansions=20000,
+-               allow_unknown=False, unknown_cost=2.0, cell_penalty=None):
++               allow_unknown=False, unknown_cost=2.0, cell_penalty=None, *, avoid_occupied_corners=False):
+     """8-connected A* over `grid`. A cell is passable if grid[iy,ix]==1
+     (explored free space), plus the goal cell itself is always allowed even
+     if it's still unknown (it's a frontier point, right at the edge of
+@@ -369,6 +369,8 @@ def astar_grid(grid, start_cell, goal_cell, max_expansions=20000,
+             neighbor = (current[0] + dx, current[1] + dy)
+             if neighbor in closed or not in_bounds(neighbor) or not passable(neighbor):
+                 continue
++            if avoid_occupied_corners and occupied_corner(grid, current, neighbor):
++                continue
+             step_cost = 1.41421356 if dx and dy else 1.0
+             if allow_unknown and grid[neighbor[1], neighbor[0]] == 0:
+                 step_cost *= unknown_cost
+@@ -667,7 +669,9 @@ class Coordinator(object):
+         self.waypoint_visibility_mode = rospy.get_param('~waypoint_visibility_mode', 'off')
+         if self.waypoint_visibility_mode not in WAYPOINT_VISIBILITY_MODES:
+             raise ValueError('Invalid waypoint_visibility_mode')
+-        if self.waypoint_visibility_mode == 'shorten' and (
++        if self.waypoint_visibility_mode == 'corner_safe' and not self.guarded_route_recovery:
++            raise ValueError('Corner-aware planning requires guarded route recovery')
++        if self.waypoint_visibility_mode in ('shorten', 'corner_safe') and (
+                 self.mapping_mode != 'laser_scan' or
+                 rospy.get_param('~policy_wait_mode', 'legacy') == 'legacy'):
+             raise ValueError('Waypoint shortening requires scan mapping and waypoint retirement')
+@@ -1684,7 +1688,8 @@ class Coordinator(object):
+         grid[start_cell[1], start_cell[0]] = 1
+         penalties = self.route_failures.penalties(name, self.xs, self.ys, self._control_now())
+         return astar_grid(grid, start_cell, goal_cell, allow_unknown=True,
+-                          unknown_cost=2.0, cell_penalty=penalties)
++                          unknown_cost=2.0, cell_penalty=penalties,
++                          avoid_occupied_corners=getattr(self, 'waypoint_visibility_mode', 'off') == 'corner_safe')
+
+     def _plan_path(self, start_cell, goal_cell):
+         """Plan conservatively in known maps and risk-aware in unknown maps."""
+@@ -1711,8 +1716,9 @@ class Coordinator(object):
+         if self.waypoint_visibility_mode != 'off':
+             grid = self.grid.copy()
+             visible = visible_lookahead(grid, pos, path, requested, self._cell_index,
+-                                        MAX_WAYPOINT_DIST)
+-            if self.waypoint_visibility_mode == 'shorten':
++                                        MAX_WAYPOINT_DIST,
++                                        avoid_occupied_corners=self.waypoint_visibility_mode == 'corner_safe')
++            if self.waypoint_visibility_mode in ('shorten', 'corner_safe'):
+                 waypoint = visible
+             if self.frontier_trace is not None:
+                 elapsed, _ = self._frontier_trace_snapshot()
+@@ -2179,7 +2185,9 @@ class Coordinator(object):
+                                            or not self._retry_target_available(name, target)):
+                     target = None
+                 if target is not None:
+-                    path = astar_grid(grid, self._cell_index(*position), self._cell_index(*target))
++                    path = astar_grid(
++                        grid, self._cell_index(*position), self._cell_index(*target),
++                        avoid_occupied_corners=getattr(self, 'waypoint_visibility_mode', 'off') == 'corner_safe')
+                     if not path:
+                         target = None
+         elapsed, _ = self._frontier_trace_snapshot()
+@@ -2229,9 +2237,11 @@ class Coordinator(object):
+                 name, start, self._cell_index(*frontiers[index]))
+             path_xy = [(self.xs[ix], self.ys[iy]) for ix, iy in path] if path else None
+             waypoint = self._next_waypoint(position, frontiers[index], path_xy)
+-            if getattr(self, 'waypoint_visibility_mode', 'off') == 'shorten':
++            mode = getattr(self, 'waypoint_visibility_mode', 'off')
++            if mode in ('shorten', 'corner_safe'):
+                 waypoint = visible_lookahead(self.grid.copy(), position, path_xy, waypoint,
+-                                             self._cell_index, MAX_WAYPOINT_DIST)
++                                             self._cell_index, MAX_WAYPOINT_DIST,
++                                             avoid_occupied_corners=mode == 'corner_safe')
+                 if waypoint is None:
+                     continue
+             depth_hit = None if depth is None else corridor_hit(depth[1], position, waypoint, 3)
+@@ -3136,8 +3146,10 @@ td, th {{ border: 1px solid #ccc; padding: 6px 14px; text-align: left; }}
+                         if not blocked:
+                             continuation = self.passage_continuations.get(name)
+                             strict = continuation is not None and continuation['steps']
+-                            replanned = (astar_grid(self.grid.copy(), start_cell, goal_cell)
+-                                         if strict else self._plan_robot_path(name, start_cell, goal_cell))
++                            replanned = (
++                                astar_grid(self.grid.copy(), start_cell, goal_cell,
++                                           avoid_occupied_corners=self.waypoint_visibility_mode == 'corner_safe')
++                                if strict else self._plan_robot_path(name, start_cell, goal_cell))
+                             blocked = bool((strict or self.guarded_route_recovery) and not replanned)
+                             if replanned:
+                                 self.current_path[name] = [
+diff --git a/turtlebot_ddpg/scripts/voronoi_exploration/waypoint_visibility.py b/turtlebot_ddpg/scripts/voronoi_exploration/waypoint_visibility.py
+index 5d4ca07..cca7d5a 100644
+--- a/turtlebot_ddpg/scripts/voronoi_exploration/waypoint_visibility.py
++++ b/turtlebot_ddpg/scripts/voronoi_exploration/waypoint_visibility.py
+@@ -7,18 +7,30 @@ import numpy as np
+ from scan_mapping import bresenham_cells
+
+
+-WAYPOINT_VISIBILITY_MODES = ('off', 'observe', 'shorten')
++WAYPOINT_VISIBILITY_MODES = ('off', 'observe', 'shorten', 'corner_safe')
+
+
+-def waypoint_ray_blocked(grid, start, end):
++def occupied_corner(grid, start, end):
++    """Check the two orthogonal neighbours of an adjacent diagonal step."""
++    x, y = start
++    next_x, next_y = end
++    return x != next_x and y != next_y and (grid[y, next_x] == 2 or grid[next_y, x] == 2)
++
++
++def waypoint_ray_blocked(grid, start, end, *, avoid_occupied_corners=False):
+     """Ignore the robot's own cell and test the remaining rasterised ray."""
+-    return any(grid[y, x] == 2 for x, y in bresenham_cells(start, end)[1:])
++    ray = bresenham_cells(start, end)
++    if any(grid[y, x] == 2 for x, y in ray[1:]):
++        return True
++    return avoid_occupied_corners and any(
++        occupied_corner(grid, before, after) for before, after in zip(ray, ray[1:]))
+
+
+-def visible_lookahead(grid, pos, path, requested, cell_index, lookahead):
++def visible_lookahead(grid, pos, path, requested, cell_index, lookahead, *, avoid_occupied_corners=False):
+     """Return the requested point or the farthest visible preceding path point."""
+     start = cell_index(*pos)
+-    if not waypoint_ray_blocked(grid, start, cell_index(*requested)):
++    if not waypoint_ray_blocked(grid, start, cell_index(*requested),
++                                avoid_occupied_corners=avoid_occupied_corners):
+         return requested
+     if not path:
+         return None
+@@ -34,6 +46,7 @@ def visible_lookahead(grid, pos, path, requested, cell_index, lookahead):
+
+     for point in reversed(candidates):
+         cell = cell_index(*point)
+-        if cell != start and not waypoint_ray_blocked(grid, start, cell):
++        if cell != start and not waypoint_ray_blocked(
++                grid, start, cell, avoid_occupied_corners=avoid_occupied_corners):
+             return np.asarray(point)
+     return None
+diff --git a/turtlebot_ddpg/tests/test_waypoint_visibility.py b/turtlebot_ddpg/tests/test_waypoint_visibility.py
+index 1b7415d..412fafd 100644
+--- a/turtlebot_ddpg/tests/test_waypoint_visibility.py
++++ b/turtlebot_ddpg/tests/test_waypoint_visibility.py
+@@ -8,7 +8,7 @@ from unittest.mock import Mock
+ import numpy as np
+
+ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts/voronoi_exploration'))
+-from exploration_coordinator import Coordinator, POLICY_IDLE_Z
++from exploration_coordinator import Coordinator, POLICY_IDLE_Z, astar_grid
+ from waypoint_visibility import visible_lookahead, waypoint_ray_blocked
+
+
+@@ -34,6 +34,19 @@ class WaypointVisibilityTests(unittest.TestCase):
+         grid[1, 1] = 2
+         self.assertIsNone(visible_lookahead(grid, pos, None, target, locate, 3.0))
+
++    def test_avoids_diagonal_step_touching_occupied_side_cell(self):
++        grid = np.ones((3, 3), dtype=np.uint8)
++        grid[0, 1] = 2
++        self.assertEqual(astar_grid(grid, (0, 0), (1, 1)), [(0, 0), (1, 1)])
++        route = astar_grid(grid, (0, 0), (1, 1), avoid_occupied_corners=True)
++        self.assertEqual(route, [(0, 0), (0, 1), (1, 1)])
++        self.assertFalse(waypoint_ray_blocked(grid, (0, 0), (1, 1)))
++        self.assertTrue(waypoint_ray_blocked(grid, (0, 0), (1, 1), avoid_occupied_corners=True))
++        locate = lambda x, y: (int(x), int(y))
++        command = visible_lookahead(grid, np.array([0, 0]), route, np.array([1, 1]),
++                                    locate, 3.0, avoid_occupied_corners=True)
++        np.testing.assert_array_equal(command, [0, 1])
++
+     def check_blocked_command_retirement(self, depth_active):
+         coord = Coordinator.__new__(Coordinator)
+         name = 'robot1'

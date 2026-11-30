@@ -115,6 +115,8 @@ def trial(run, package, actor, rgb, files, geometry, output, audit_only):
                                          "local_tracking_mode", "waypoint_visibility_mode",
                                          "recovery_motion_mode", "recovery_frontier_scope")
                      if key in run)
+    if run.get("corner_path_study"):
+        condition = run["waypoint_visibility_mode"]
     name = f"{run['scene']}_{run['environment_seed']}_{condition}"
     marker = output / f"{name}.complete.json"
     if marker.exists():

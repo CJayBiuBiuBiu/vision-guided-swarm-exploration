@@ -1,0 +1,4 @@
+target_x_m,target_y_m,observed_path_snapshots,snapshots_with_occupied_corner
+-2.5,0.1,44,44
+-2.1,-0.9,13,13
+-1.9,-0.1,105,105
