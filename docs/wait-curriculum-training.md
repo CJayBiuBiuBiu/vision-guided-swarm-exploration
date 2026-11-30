@@ -46,3 +46,22 @@ python3 scripts/summarize_wait_aligned_training.py curriculum "$RUNS" "$ANALYSIS
 
 The [experiment manifest](../ros_gazebo/experiments/2026-11-30-wait-curriculum/experiment_manifest.json)
 records the frozen schedule, source tree and input hashes.
+
+## Completed training
+
+All 12 episodes passed the per-run audit. Each of the three
+lineages reached 80 updates. The exported tables record each
+rollout, checkpoint hash and its relation to the audited
+64-update starting point.
+
+| Starting region | Updates | Mean coverage at update | Highest coverage at update | Updates above the earlier maximum of 20.01% |
+| --- | ---: | ---: | ---: | ---: |
+| Original starts | 24 | 12.08% | 18.45% | 0 |
+| Far-side starts | 24 | 37.18% | 48.46% | 24 |
+
+Coverage is measured within each training world. The difference
+describes the experience the actor received under the mixed-start
+protocol. The paired evaluation tests whether it helps when all
+robots start before the divider on layouts absent from training.
+
+[Training episodes and update records](../ros_gazebo/experiments/2026-11-30-wait-curriculum/training/).
