@@ -47,6 +47,8 @@ def inputs(run, package, actor, rgb, files, geometry, directory):
         record["launch"].append(f"stuck_continuity_mode:={run['stuck_continuity_mode']}")
     if "wait_retry_mode" in run:
         record["launch"].append(f"wait_retry_mode:={run['wait_retry_mode']}")
+    if "unreachable_frontier_mode" in run:
+        record["launch"].append(f"unreachable_frontier_mode:={run['unreachable_frontier_mode']}")
     if "frontier_release_mode" in run:
         record["launch"].append(f"frontier_release_mode:={run['frontier_release_mode']}")
     return record
@@ -103,10 +105,15 @@ def verify(run, package, actor, rgb, files, geometry, directory):
         from audit_frontier_release import audit_frontier_release
 
         release = audit_frontier_release(run, events, directory)
+    unreachable = {}
+    if "unreachable_frontier_mode" in run:
+        from audit_unreachable_frontiers import audit_unreachable_frontiers
+
+        unreachable = audit_unreachable_frontiers(run, events, directory)
     return dict(**run, **result, **audit_decisions(run, directory, logs), **actions,
                 **audit_rechecks(run, directory, actions["recheck_requests"]),
                 **audit_gain(run, events, directory), **recovery, **scoped, **motion, **visibility,
-                **tracking, **continuity, **retry, **release,
+                **tracking, **continuity, **retry, **release, **unreachable,
                 **crossing_audit(metrics, geometry))
 
 
@@ -115,7 +122,9 @@ def trial(run, package, actor, rgb, files, geometry, output, audit_only):
                                          "local_tracking_mode", "waypoint_visibility_mode",
                                          "recovery_motion_mode", "recovery_frontier_scope")
                      if key in run)
-    if run.get("corner_path_study"):
+    if "unreachable_frontier_mode" in run:
+        condition = run["unreachable_frontier_mode"]
+    elif run.get("corner_path_study"):
         condition = run["waypoint_visibility_mode"]
     name = f"{run['scene']}_{run['environment_seed']}_{condition}"
     marker = output / f"{name}.complete.json"
