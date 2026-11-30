@@ -1,0 +1,3 @@
+scene,checkpoint,runs,mean_coverage_pct,reached_90,reached_97,crossed,wait_preferred,wait_continue_only,wait_fraction
+staggered_pocket,aligned_8,1,43.6214,0,0,0,6,6,1.0
+staggered_pocket,legacy_32,1,51.4403,0,0,0,6,6,1.0

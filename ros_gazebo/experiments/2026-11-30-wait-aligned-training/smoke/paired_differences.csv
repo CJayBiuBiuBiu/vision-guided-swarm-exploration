@@ -1,0 +1,2 @@
+training_seed,scene,environment_seed,aligned_updates,legacy_coverage_pct,aligned_coverage_pct,delta_vs_legacy_pp,previous_checkpoint,delta_vs_previous_pp
+62600,staggered_pocket,84100,8,51.4403,43.6214,-7.818899999999999,legacy_32,-7.818899999999999
