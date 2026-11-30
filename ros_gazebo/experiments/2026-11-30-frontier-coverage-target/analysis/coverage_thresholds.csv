@@ -1,0 +1,4 @@
+stage,seed,horizon_s,coverage_120_pct,sample_time_120_s,first_crossing_s,time_to_90_s,time_to_97_s,time_to_100_s,final_coverage_pct,stuck_events,near_collision_events,path_m
+diagnostic,72102,600,93.107,119.254,46.259,116.004,141.504,233.002,100.0,15,1,95.3064
+validation,72102,120,85.5967,119.752,52.001,,,,85.5967,3,0,34.8262
+validation,72101,120,40.9465,119.002,,,,,40.9465,10,1,25.1041
