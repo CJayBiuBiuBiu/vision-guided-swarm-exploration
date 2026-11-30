@@ -71,7 +71,7 @@ def schedule(plan):
 
 def run_name(run):
     label = f"episode_{run['episode']:03d}" if run["stage"] == "train" else str(run["environment_seed"])
-    return f"{run['stage']}_{run['seed']}_{run['cue']}_{label}"
+    return f"{run['stage']}_{run['seed']}_{run.get('case_label', run['cue'])}_{label}"
 
 
 def verify_metrics(directory, run, *, rules="lidar"):
@@ -178,12 +178,12 @@ def trial_configs(run, plan, package, rgb, directory, checkpoint):
                       f"network_decision_interval:={plan['decision_interval_s']}"]
 
 
-def start_attempt(run, plan, package, rgb, output, checkpoint, input_hash):
+def start_attempt(run, plan, package, rgb, output, checkpoint, input_hash, configure=trial_configs):
     for process in ("gzserver", "gzclient", "rosmaster", "roslaunch"):
         if subprocess.run(["pgrep", "-x", process], stdout=subprocess.DEVNULL).returncode == 0:
             raise RuntimeError(f"Another ROS or Gazebo process is running: {process}")
     directory = Path(tempfile.mkdtemp(prefix=run_name(run) + ".", dir=output))
-    options = trial_configs(run, plan, package, rgb, directory, checkpoint)
+    options = configure(run, plan, package, rgb, directory, checkpoint)
     if run["stage"] == "train" and checkpoint is not None:
         shutil.copyfile(checkpoint, directory / "endpoint.pt")
         if digest(directory / "endpoint.pt") != input_hash:
@@ -200,9 +200,9 @@ def start_attempt(run, plan, package, rgb, output, checkpoint, input_hash):
     return directory
 
 
-def verify_trial(directory, run, plan, package, rgb, checkpoint, input_hash):
+def verify_trial(directory, run, plan, package, rgb, checkpoint, input_hash, configure=trial_configs):
     inputs = json.loads((directory / "inputs.json").read_text())
-    expected_launch = trial_configs(run, plan, package, rgb, directory, checkpoint)
+    expected_launch = configure(run, plan, package, rgb, directory, checkpoint)
     if inputs != dict(run=run, checkpoint_input_sha256=input_hash, launch_arguments=expected_launch):
         raise ValueError(f"Trial inputs changed in {directory}")
     metrics = verify_metrics(directory, run)
@@ -217,18 +217,23 @@ def verify_trial(directory, run, plan, package, rgb, checkpoint, input_hash):
     return dict(**run, **metrics, **result)
 
 
-def trial(run, plan, package, rgb, output, checkpoint):
+def trial(run, plan, package, rgb, output, checkpoint, *,
+          configure=trial_configs, audit=None, audit_only=False):
     marker = output / f"{run_name(run)}.complete.json"
     input_hash = digest(checkpoint) if checkpoint is not None else None
     cached = marker.exists()
     if cached:
         record = json.loads(marker.read_text())
         directory = output / record["directory"]
+    elif audit_only:
+        raise ValueError(f"Missing completed trial {run_name(run)}")
     else:
-        directory = start_attempt(run, plan, package, rgb, output, checkpoint, input_hash)
+        directory = start_attempt(run, plan, package, rgb, output, checkpoint, input_hash, configure)
         if startup_segfault(directory):
-            directory = start_attempt(run, plan, package, rgb, output, checkpoint, input_hash)
-    result = verify_trial(directory, run, plan, package, rgb, checkpoint, input_hash)
+            directory = start_attempt(run, plan, package, rgb, output, checkpoint, input_hash, configure)
+    result = verify_trial(directory, run, plan, package, rgb, checkpoint, input_hash, configure)
+    if audit is not None:
+        result.update(audit(run, directory))
     preserve_json(marker, dict(directory=directory.name, result=result))
     prefix = "VERIFIED" if cached else "COMPLETE"
     print(f"{prefix} {run_name(run)} coverage={result['coverage_pct']:.2f}% "
