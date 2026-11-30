@@ -47,6 +47,8 @@ def inputs(run, package, actor, rgb, files, geometry, directory):
         record["launch"].append(f"stuck_continuity_mode:={run['stuck_continuity_mode']}")
     if "wait_retry_mode" in run:
         record["launch"].append(f"wait_retry_mode:={run['wait_retry_mode']}")
+    if "recheck_progress_mode" in run:
+        record["launch"].append(f"recheck_progress_mode:={run['recheck_progress_mode']}")
     if "unreachable_frontier_mode" in run:
         record["launch"].append(f"unreachable_frontier_mode:={run['unreachable_frontier_mode']}")
     if "frontier_release_mode" in run:
@@ -122,7 +124,9 @@ def trial(run, package, actor, rgb, files, geometry, output, audit_only):
                                          "local_tracking_mode", "waypoint_visibility_mode",
                                          "recovery_motion_mode", "recovery_frontier_scope")
                      if key in run)
-    if "unreachable_frontier_mode" in run:
+    if "recheck_progress_mode" in run:
+        condition = run["recheck_progress_mode"]
+    elif "unreachable_frontier_mode" in run:
         condition = run["unreachable_frontier_mode"]
     elif run.get("corner_path_study"):
         condition = run["waypoint_visibility_mode"]

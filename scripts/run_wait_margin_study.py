@@ -81,7 +81,10 @@ def audit_rechecks(run, directory, requests):
     events = read_json_lines(directory / "decisions.jsonl")
     if events[0]["policy_wait_margin"] != (MARGIN if run["strategy"] == "margin" else 0.0):
         raise ValueError(f"Runtime wait margin differs in {directory}")
-    active, retained = {}, set()
+    progress_mode = run.get("recheck_progress_mode", "off")
+    if events[0].get("recheck_progress_mode", "off") != progress_mode:
+        raise ValueError(f"Runtime progress extension differs in {directory}")
+    active, retained, extended = {}, set(), set()
     count = Counter()
     for event in events:
         kind, robot = event["event"], event.get("robot")
@@ -90,13 +93,26 @@ def audit_rechecks(run, directory, requests):
         elif kind == "outcome":
             attempt = active.pop(robot)
             count["rechecked_targets_reached"] += attempt[0] in retained and event["outcome"] == "reached"
+            count["progress_extended_goals_reached"] += (
+                attempt[0] in extended and event["outcome"] == "reached")
         elif kind == "policy_recheck_continue":
             count["rechecks_consumed"] += 1
             if event["keep"]:
                 attempt = active.get(robot)
+                age = event["goal_age_s"]
+                within_age = 0.0 <= age < RECHECK_LIMIT_S
+                progress = event.get("progress_evidence")
+                if progress is not None and progress_mode == "extend":
+                    from policy_goal import RECHECK_PROGRESS_EXTRA_S, recheck_is_progressing
+
+                    within_age = (RECHECK_LIMIT_S <= age < RECHECK_LIMIT_S + RECHECK_PROGRESS_EXTRA_S
+                                  and recheck_is_progressing(*progress, event["control_stamp"]))
+                    if within_age and attempt is not None:
+                        extended.add(attempt[0])
+                        count["progress_extensions"] += 1
                 if (attempt is None or attempt[1] != event["active_frontier_id"]
                         or event["reason"] != "valid_route"
-                        or not 0.0 <= event["goal_age_s"] < RECHECK_LIMIT_S
+                        or not within_age
                         or event["clearance_m"] is None or event["clearance_m"] <= SHIELD_CLEARANCE):
                     raise ValueError(f"Recheck continued without valid route evidence in {directory}")
                 retained.add(attempt[0])
@@ -105,7 +121,13 @@ def audit_rechecks(run, directory, requests):
                 count[f"recheck_{event['reason']}"] += 1
     if count["rechecks_consumed"] > requests:
         raise ValueError(f"Coordinator handled more requests than the actor published in {directory}")
-    return dict(rechecks_consumed=count["rechecks_consumed"], rechecks_accepted=count["rechecks_accepted"],
+    progress_results = {}
+    if "recheck_progress_mode" in run:
+        progress_results = dict(progress_extensions=count["progress_extensions"],
+                                progress_extended_goals=len(extended),
+                                progress_extended_goals_reached=count["progress_extended_goals_reached"])
+    return dict(**progress_results,
+                rechecks_consumed=count["rechecks_consumed"], rechecks_accepted=count["rechecks_accepted"],
                 rechecked_targets=len(retained), rechecked_targets_reached=count["rechecked_targets_reached"],
                 recheck_age_expired=count["recheck_hold_elapsed"],
                 recheck_clearance_rejected=count["recheck_clearance_low"] +
