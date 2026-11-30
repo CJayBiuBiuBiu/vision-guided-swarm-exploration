@@ -1,0 +1,4 @@
+seed,coverage_pct_delta,path_m_delta,published_corner_crossings_delta,path_snapshots_with_occupied_corner_delta,stuck_events_delta,near_collision_events_delta,robots_crossing_delta
+72101,10.391,14.2127,-206.0,-426.0,-6.0,-4.0,-1.0
+72102,-1.2345,-14.698,-93.0,-225.0,0.0,1.0,0.0
+72103,14.609,3.1577,-92.0,-145.0,1.0,1.0,0.0

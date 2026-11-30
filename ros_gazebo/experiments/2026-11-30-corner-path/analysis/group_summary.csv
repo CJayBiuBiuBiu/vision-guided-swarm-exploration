@@ -1,0 +1,3 @@
+mode,runs,coverage_mean_pct,runs_crossing,reached_90,published_corner_crossings,path_snapshots_with_occupied_corner,stuck_events,near_collision_events,robots_crossing
+shorten,3,67.524,3,0,391,807,21,4,4
+corner_safe,3,75.44583333333334,3,0,0,11,16,2,3

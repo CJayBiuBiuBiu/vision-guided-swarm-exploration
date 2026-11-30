@@ -42,3 +42,36 @@ python3 scripts/run_corner_path_study.py formal "$ROS_PROJECT" "$ACTOR" "$RGB" "
 python3 scripts/run_corner_path_study.py formal "$ROS_PROJECT" "$ACTOR" "$RGB" "$FORMAL_OUT" --audit-only
 python3 scripts/report_corner_path_study.py "$FORMAL_OUT" "$ANALYSIS_OUT"
 ```
+
+## Audited results
+
+| Seed | Standard coverage | Corner-aware coverage | Difference |
+| --- | ---: | ---: | ---: |
+| 72101 | 64.81% | 75.21% | +10.39 pp |
+| 72102 | 66.36% | 65.12% | −1.23 pp |
+| 72103 | 71.40% | 86.01% | +14.61 pp |
+| Mean | 67.52% | 75.45% | +7.92 pp |
+
+All six runs passed the replay audit. The standard
+arm issued 391 commands whose rays crossed a diagonal
+beside an occupied cell. The corner-aware arm issued
+zero. Stuck reports fell from 21 to 16 and LiDAR
+near-collision threshold events fell from four to two.
+At least one robot crossed the divider in every run.
+Each run finished below the 90% coverage target.
+
+On seed 72102 the first crossing moved from 88.252 s
+to 37.002 s. In the remaining second half of the
+corner-aware run, the coordinator stopped 38 newly
+assigned goals after failing to produce a waypoint.
+The associated waypoint records contained no A* path.
+Twenty-six of those assignments targeted the same
+frontier near the divider. The other twelve targeted
+a frontier in the far room. This repeated assignment
+pattern explains how the planner could reject corner
+cuts while exploration still stalled.
+
+The corner-aware setting remains opt-in. This
+comparison uses three seeds on one simulated layout.
+[Experiment records](../ros_gazebo/experiments/2026-11-30-corner-path/)
+contain the paired data, coverage plot and audit logs.

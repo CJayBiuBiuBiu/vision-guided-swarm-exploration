@@ -1,0 +1,6 @@
+VERIFIED staggered_pocket_72101_corner_safe coverage=75.21% stuck=6 near=0 peer_retirements=0
+VERIFIED staggered_pocket_72101_shorten coverage=64.81% stuck=12 near=4 peer_retirements=0
+VERIFIED staggered_pocket_72102_shorten coverage=66.36% stuck=4 near=0 peer_retirements=1
+VERIFIED staggered_pocket_72102_corner_safe coverage=65.12% stuck=4 near=1 peer_retirements=0
+VERIFIED staggered_pocket_72103_corner_safe coverage=86.01% stuck=6 near=1 peer_retirements=0
+VERIFIED staggered_pocket_72103_shorten coverage=71.40% stuck=5 near=0 peer_retirements=0
