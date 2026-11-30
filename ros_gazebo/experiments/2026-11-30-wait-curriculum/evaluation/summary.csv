@@ -1,0 +1,5 @@
+scene,checkpoint,runs,mean_coverage_pct,reached_90,reached_97,crossed,wait_preferred,wait_continue_only,wait_fraction
+offset_switchback,aligned_64,3,49.41263333333333,0,0,0,26,34,0.7647058823529411
+offset_switchback,aligned_80,3,56.20413333333333,0,0,2,11,19,0.5789473684210527
+staggered_pocket,aligned_64,3,77.1262,1,0,3,21,46,0.45652173913043476
+staggered_pocket,aligned_80,3,64.78053333333334,0,0,2,15,29,0.5172413793103449

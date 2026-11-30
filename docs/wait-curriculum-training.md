@@ -65,3 +65,33 @@ protocol. The paired evaluation tests whether it helps when all
 robots start before the divider on layouts absent from training.
 
 [Training episodes and update records](../ros_gazebo/experiments/2026-11-30-wait-curriculum/training/).
+
+## Completed frozen evaluation
+
+All 12 evaluations reached 120 simulation seconds and passed
+the second audit. The comparison uses six paired cases, one
+per training seed on each evaluation map.
+
+| Checkpoint | Mean coverage | Highest coverage | Runs crossing the divider | Runs reaching 90% | WAIT preferred with only WAIT and CONTINUE available |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 64 updates | 63.27% | 91.77% | 3/6 | 1/6 | 47/80 |
+| 80 updates | 60.49% | 83.85% | 4/6 | 0/6 | 26/48 |
+
+Mean coverage fell by 2.78 percentage points. It rose in three
+paired cases and fell in three. Performance improved for both
+62602 cases. The 62600 checkpoint lost a crossing and 49.49
+coverage points on Staggered pocket. On Offset switchback, the
+80-update model crossed in two cases and the 64-update model
+crossed in none. Neither checkpoint reached 97%.
+
+The earlier evaluation and the six 64-update retests share
+checkpoint, map and seed fingerprints. Across those repeated
+runs, the mean absolute coverage difference was 20.10 points.
+In seed 84000, the same 64-update checkpoint scored 58.74% in
+the previous study and 91.77% here. It first reached 90% at
+104.752 s. This variation limits conclusions about the mean
+difference from the mixed-start continuation. The current
+results support retaining the 64-update checkpoint as the
+reference and reporting the continuation as a separate ablation.
+
+[Evaluation records, paired comparisons and coverage figure](../ros_gazebo/experiments/2026-11-30-wait-curriculum/evaluation/).
