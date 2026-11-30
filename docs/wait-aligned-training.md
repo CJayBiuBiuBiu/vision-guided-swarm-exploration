@@ -80,3 +80,30 @@ frontier arrays and observation flow.
 
 The [smoke tables and formal manifest](../ros_gazebo/experiments/2026-11-30-wait-aligned-training/)
 record the accepted inputs and results.
+
+## Completed formal training
+
+All 48 episodes completed and passed the per-run audit. Each
+seed produced 64 updates and 768 team transitions. An independent
+file check verified every checkpoint SHA-256 and its predecessor
+against the frozen manifest. The final coverage column is the
+mean across all 16 training episodes for each seed.
+
+| Training seed | Mean final coverage | Best final coverage | Highest coverage at an update |
+| --- | ---: | ---: | ---: |
+| 62600 | 13.97% | 19.26% | 17.72% |
+| 62601 | 13.25% | 19.00% | 17.58% |
+| 62602 | 13.98% | 21.47% | 20.01% |
+
+The coordinator recorded 1,220 active goals ending on WAIT and
+110 goals reached. The median WAIT cancellation age was 1.50 s.
+Of the cancellations, 953 occurred before three seconds and 666
+had a fresh lidar clearance value above 0.25 m at that time.
+This clearance threshold alone does not establish that the overall
+route was safe or that extending the goal would have improved
+coverage. No update sampled past 20.01% team coverage, so this
+training batch provided little evidence about late exploration.
+
+The [training episodes, update logs and checkpoint audit](../ros_gazebo/experiments/2026-11-30-wait-aligned-training/formal_training/)
+record the completed training stage. The matched frozen evaluation
+tests the saved checkpoints independently of the training traces.

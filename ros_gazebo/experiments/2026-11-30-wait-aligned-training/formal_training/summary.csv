@@ -1,0 +1,4 @@
+seed,episodes,updates,transitions,mean_terminal_coverage_pct,best_terminal_coverage_pct,best_last_update_coverage_pct,goals_reached,goals_abandoned
+62600,16,64,768,13.96556875,19.2629,17.7198,41,415
+62601,16,64,768,13.251787499999999,19.0018,17.5824,27,286
+62602,16,64,768,13.9795125,21.4666,20.0092,42,519

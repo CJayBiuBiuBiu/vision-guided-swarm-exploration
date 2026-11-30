@@ -1,0 +1,12 @@
+{
+  "tally": {
+    "active_waits": 1220,
+    "wait_before_3s": 953,
+    "wait_before_3s_with_clearance": 666,
+    "goals_reached": 110,
+    "goals_abandoned": 1220,
+    "median_active_wait_age_s": 1.5,
+    "maximum_update_coverage_pct": 20.0092
+  },
+  "manifest_sha256": "5c970a8008e0db57319bfb57d4ed827e422e77eb199d0312159cf52a35742462"
+}
