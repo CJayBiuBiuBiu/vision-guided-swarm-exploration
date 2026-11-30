@@ -1,0 +1,7 @@
+layout_group,mode,runs,coverage_mean_pct,path_mean_m,crossed_runs,reached_90,frontier_starved_s,frontier_release_opportunity_s,frontier_release_applied_s,frontier_release_assignments,stuck_events,near_collision_events,robots_crossing
+all,observe,4,51.79565,32.688275,3,0,23.247,19.247,0.0,0.0,27.0,2.0,5.0
+all,narrow,4,59.70465,34.528825,4,0,16.246,4.002,4.002,9.0,17.0,4.0,5.0
+repeated,observe,2,48.292950000000005,33.0193,1,0,23.247,19.247,0.0,0.0,12.0,1.0,2.0
+repeated,narrow,2,56.4978,34.777550000000005,2,0,11.003,3.002,3.002,6.0,10.0,4.0,2.0
+holdout,observe,2,55.29835,32.35725,2,0,0.0,0.0,0.0,0.0,15.0,1.0,3.0
+holdout,narrow,2,62.9115,34.2801,2,0,5.243,1.0,1.0,3.0,7.0,0.0,3.0

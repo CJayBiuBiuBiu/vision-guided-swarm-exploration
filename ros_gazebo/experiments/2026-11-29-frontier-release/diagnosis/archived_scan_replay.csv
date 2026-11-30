@@ -1,0 +1,3 @@
+scene,seed,arm,snapshot_s,starvation_start_s,raw_cells_in_snapshot,raw_cells_at_starvation,standard_cells_in_snapshot,standard_components_min_2,narrow_cells_in_snapshot,narrow_components_min_2
+offset_switchback,71901,observe,92.278,93.001,12,12,0,0,11,3
+offset_pocket,72001,cooldown,94.753,95.751,18,17,3,1,18,5

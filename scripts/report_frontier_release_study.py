@@ -11,6 +11,7 @@ import matplotlib.pyplot as plt
 
 from run_frontier_release_study import MODES, schedule
 from run_matched_vision_training import csv_rows, write_csv
+from run_policy_goal_retention import read_json_lines
 
 
 TOTALS = ("frontier_starved_s", "frontier_release_opportunity_s", "frontier_release_applied_s",
@@ -37,6 +38,31 @@ def matched_deltas(pairs):
         yield dict(scene=observe["scene"], seed=observe["environment_seed"], layout_group=observe["layout_group"],
                    **{field + "_delta": round(float(narrow[field]) - float(observe[field]), 6)
                       for field in ("coverage_pct", "path_m", *TOTALS)})
+
+
+def released_assignments(runs, rows):
+    for row in rows:
+        if int(row["frontier_release_assignments"]) == 0:
+            continue
+        name = "_".join((row["scene"], row["environment_seed"], row["frontier_release_mode"]))
+        marker = json.loads((runs / (name + ".complete.json")).read_text())
+        trace = read_json_lines(runs / marker["directory"] / "decisions.jsonl")
+        outcomes = {event["attempt_id"]: event for event in trace if event["event"] == "outcome"}
+        pool = None
+        restored = 0
+        for event in trace:
+            if event["event"] == "frontier_pool":
+                pool = event
+            elif event["event"] == "assigned" and pool is not None and pool["applied"]:
+                ending = outcomes[event["attempt_id"]]
+                x, y = event["selected_xy"]
+                restored += 1
+                yield dict(run=name, robot=event["robot"], attempt_id=event["attempt_id"],
+                           start_s=event["elapsed_sim_s"], target_x_m=x, target_y_m=y,
+                           candidates=pool["narrow_candidates"], outcome=ending["outcome"],
+                           end_s=ending["elapsed_sim_s"])
+        if restored != int(row["frontier_release_assignments"]):
+            raise ValueError(f"Released assignment count differs for {name}")
 
 
 def plot(runs, pairs, output):
@@ -88,6 +114,9 @@ def main():
     args.output.mkdir(parents=True, exist_ok=False)
     write_csv(args.output / "group_summary.csv", list(condition_summary(rows)))
     write_csv(args.output / "paired_deltas.csv", list(matched_deltas(pairs)))
+    restored = list(released_assignments(args.runs, rows))
+    if restored:
+        write_csv(args.output / "released_assignments.csv", restored)
     plot(args.runs, pairs, args.output)
 
 

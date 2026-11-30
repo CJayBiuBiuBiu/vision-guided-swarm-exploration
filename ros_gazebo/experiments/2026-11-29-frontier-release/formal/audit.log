@@ -1,0 +1,8 @@
+VERIFIED offset_switchback_71901_observe coverage=50.66% stuck=5 near=0 peer_retirements=0
+VERIFIED offset_switchback_71901_narrow coverage=59.69% stuck=7 near=0 peer_retirements=0
+VERIFIED offset_pocket_72002_narrow coverage=53.30% stuck=3 near=4 peer_retirements=1
+VERIFIED offset_pocket_72002_observe coverage=45.93% stuck=7 near=1 peer_retirements=0
+VERIFIED staggered_pocket_72101_observe coverage=48.56% stuck=8 near=0 peer_retirements=3
+VERIFIED staggered_pocket_72101_narrow coverage=55.66% stuck=5 near=0 peer_retirements=0
+VERIFIED staggered_pocket_72102_narrow coverage=70.16% stuck=2 near=0 peer_retirements=0
+VERIFIED staggered_pocket_72102_observe coverage=62.04% stuck=7 near=1 peer_retirements=1

@@ -1,0 +1,5 @@
+scene,seed,layout_group,coverage_pct_delta,path_m_delta,frontier_starved_s_delta,frontier_release_opportunity_s_delta,frontier_release_applied_s_delta,frontier_release_assignments_delta,stuck_events_delta,near_collision_events_delta,robots_crossing_delta
+offset_switchback,71901,repeated,9.0308,5.5446,-12.244,-16.245,3.002,6.0,2.0,0.0,1.0
+offset_pocket,72002,repeated,7.3789,-2.0281,0.0,0.0,0.0,0.0,-4.0,3.0,-1.0
+staggered_pocket,72101,holdout,7.0987,11.0722,5.243,1.0,1.0,3.0,-3.0,0.0,-1.0
+staggered_pocket,72102,holdout,8.1276,-7.2265,0.0,0.0,0.0,0.0,-5.0,-1.0,1.0
