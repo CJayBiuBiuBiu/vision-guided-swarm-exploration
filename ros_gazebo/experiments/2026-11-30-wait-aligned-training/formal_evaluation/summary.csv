@@ -1,0 +1,7 @@
+scene,checkpoint,runs,mean_coverage_pct,reached_90,reached_97,crossed,wait_preferred,wait_continue_only,wait_fraction
+offset_switchback,aligned_32,3,46.402366666666666,0,0,1,22,22,1.0
+offset_switchback,aligned_64,3,63.10573333333333,0,0,2,25,36,0.6944444444444444
+offset_switchback,legacy_32,3,55.61676666666666,0,0,2,20,20,1.0
+staggered_pocket,aligned_32,3,53.7037,0,0,1,10,10,1.0
+staggered_pocket,aligned_64,3,59.396433333333334,0,0,2,14,23,0.6086956521739131
+staggered_pocket,legacy_32,3,54.115233333333336,0,0,2,24,24,1.0

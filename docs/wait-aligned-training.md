@@ -107,3 +107,33 @@ training batch provided little evidence about late exploration.
 The [training episodes, update logs and checkpoint audit](../ros_gazebo/experiments/2026-11-30-wait-aligned-training/formal_training/)
 record the completed training stage. The matched frozen evaluation
 tests the saved checkpoints independently of the training traces.
+
+## Completed frozen evaluation
+
+All 18 runs reached 120 simulation seconds and passed the second
+audit. Both new checkpoints matched the hashes of the corresponding
+training outputs. The table pools six matched cases per checkpoint
+across the two reserved layouts.
+
+| Checkpoint | Mean coverage | Highest coverage | Runs crossing the divider | Runs reaching 90% | WAIT preferred when the only options were WAIT and CONTINUE |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Archived 32 updates | 54.87% | 60.13% | 4/6 | 0/6 | 44/44 |
+| Aligned 32 updates | 50.05% | 60.49% | 2/6 | 0/6 | 32/32 |
+| Aligned 64 updates | 61.25% | 80.18% | 4/6 | 0/6 | 39/59 |
+
+Within the aligned protocol, the 64-update checkpoint gained 11.20
+coverage percentage points on average over the 32-update checkpoint.
+Four cases improved. Both cases for training seed 62601 tied and
+stayed on the spawn side. The 64-update checkpoint led the archived
+control in four of six cases and matched its total crossing count.
+The two training protocols differ in several settings, which limits
+attribution of the archived-control difference.
+
+The lower WAIT fraction at 64 updates came entirely from seed 62602.
+It chose CONTINUE on all 20 opportunities across its two cases.
+The other two seeds still chose WAIT on all 39 opportunities in
+that same action state. This supports further work on goal retention
+and training across the divider. No configuration reached 90% or
+97% within 120 seconds.
+
+[Run-level metrics, paired differences and coverage figures](../ros_gazebo/experiments/2026-11-30-wait-aligned-training/formal_evaluation/).

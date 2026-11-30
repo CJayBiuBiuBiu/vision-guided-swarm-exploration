@@ -1,0 +1,4 @@
+checkpoint,runs,coverage_pct,best_coverage_pct,crossed,reached_90,reached_97,wait_preferred,wait_continue_only,goals_reached,goals_abandoned
+aligned_32,6,50.05303333333333,60.4938,2,0,0,32,32,16,620
+aligned_64,6,61.251083333333334,80.1762,4,0,0,39,59,59,231
+legacy_32,6,54.866,60.1322,4,0,0,44,44,2,621
