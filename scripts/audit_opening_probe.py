@@ -70,6 +70,7 @@ def audit_probes(run, events, directory):
             triggers[reason] += 1
             require(event["clearance_m"] > SHIELD_CLEARANCE
                     and opening in openings(grid, start, GRID_RES, max_route), "Probe start lacks map evidence")
+            grid = grid.copy()
             grid[start[1], start[0]] = 1
             require(probe_route(grid, start, opening, astar_grid, GRID_RES, max_route) is not None,
                     "Probe start lacks a safe approach")

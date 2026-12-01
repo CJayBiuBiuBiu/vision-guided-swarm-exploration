@@ -42,3 +42,40 @@ python3 scripts/plot_opening_probe.py "$RUNS" "$ANALYSIS/coverage.pdf"
 ```
 
 [Frozen follow-up manifest](../ros_gazebo/experiments/2026-12-01-opening-probe-retry/experiment_manifest.json).
+
+For the archived run, append `--recover-probe-audit` to the runner
+commands. The first probe start exposed a read-only array in the
+offline replay. The [audit revision](../ros_gazebo/experiments/2026-12-01-opening-probe-retry/audit_revision_manifest.json)
+records the corrected audit scripts. The runner revalidated the
+existing simulation in place and resumed at the next scheduled
+case. The original experiment manifest and runtime inputs
+retain their fingerprints.
+
+## Results
+
+All four simulations passed the second audit. The audit checked
+3,413 issued waypoints. Each passed the recorded scan-map check.
+
+| Environment seed | Coverage off | Coverage with retry | First crossing off | First crossing with retry | Probe starts |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 84000 | 77.57% | 74.18% | 42.50 s | 42.00 s | 0 |
+| 84011 | 40.86% | 50.22% | No crossing | No crossing | 2 |
+
+For 84000, the control added 11.42 coverage points in the
+30 s after crossing. The retry arm added 12.86 points. Neither
+run started a probe, so those differences describe rollout
+variation. This pair also accounted for the two LiDAR
+near-collision events in the retry arm. The metric registers
+episodes of low scan clearance.
+
+For 84011, robot 2 reached a local probe target on the starting
+side at 37.51 s after starting at 18.76 s. Robot 1 began
+the second probe at 109.75 s near the divider opening. Its
+forward progress slowed and the existing stuck recovery
+retired the goal at 117.75 s. The control also approached a
+divider opening late in the run. Neither arm crossed the
+divider. The 9.36-point difference in final coverage comes
+from one matched pair. It provides no estimate of stability
+across layouts or repeated runs. No run reached 90% coverage.
+
+[Paired metrics and coverage trajectories](../ros_gazebo/experiments/2026-12-01-opening-probe-retry/analysis/).

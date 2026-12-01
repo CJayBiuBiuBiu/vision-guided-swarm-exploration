@@ -1,0 +1,40 @@
+{
+  "arms": {
+    "probe_off": {
+      "approaches": 2,
+      "audited_waypoints": 1853,
+      "crossings": 1,
+      "crossings_by_60s": 1,
+      "mean_coverage_pct": 59.215500000000006,
+      "near_collision_events": 0,
+      "probe_goals_reached": 0,
+      "probe_starts": 0,
+      "reached_90_by_budget": 0,
+      "rejected_for_clearance": 0,
+      "rejected_for_opening": 0,
+      "rejected_for_route": 0,
+      "runs": 2,
+      "stuck_events": 2,
+      "wait_retry_starts": 0
+    },
+    "probe_wait_retry": {
+      "approaches": 2,
+      "audited_waypoints": 1560,
+      "crossings": 1,
+      "crossings_by_60s": 1,
+      "mean_coverage_pct": 62.19865,
+      "near_collision_events": 2,
+      "probe_goals_reached": 1,
+      "probe_starts": 2,
+      "reached_90_by_budget": 0,
+      "rejected_for_clearance": 25,
+      "rejected_for_opening": 37,
+      "rejected_for_route": 1,
+      "runs": 2,
+      "stuck_events": 13,
+      "wait_retry_starts": 2
+    }
+  },
+  "audit_revision_sha256": "425a6f9ec31cec972ecabaaa12342231445208a180b2a71a6953d77aa9c2b40b",
+  "manifest_sha256": "d6b322a06cfb8b3bf29e6676bb551fe77ebd0571a0571d9ab2154ba95f729827"
+}

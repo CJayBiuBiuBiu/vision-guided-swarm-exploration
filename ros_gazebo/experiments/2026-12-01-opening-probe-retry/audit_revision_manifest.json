@@ -1,0 +1,8 @@
+{
+  "original_plan_sha256": "d6b322a06cfb8b3bf29e6676bb551fe77ebd0571a0571d9ab2154ba95f729827",
+  "reason": "Copy the read-only scan map before replay and validate the finished attempt in place.",
+  "revised_scripts": {
+    "audit_opening_probe.py": "c5095d250fe62cab22ae08205837d06c30a775bac6e8e2ee535050409f12111e",
+    "run_wait_aligned_training.py": "94dec889c232b3d2c92df9b4c08ff6f19b6054fc04df255ae97390179b3dffc6"
+  }
+}

@@ -11,7 +11,7 @@ import sys
 from run_clearance_study import digest, preserve_json
 from run_dynamic_passage_study import create_world, crossing_audit
 from run_frontier_release_study import HOLDOUT, schedule as passage_schedule
-from run_matched_vision_training import csv_rows, trial, trial_configs, write_csv
+from run_matched_vision_training import csv_rows, run_name, trial, trial_configs, verify_trial, write_csv
 from run_policy_goal_retention import SHIELD_CLEARANCE, audit_decisions, read_json_lines
 from run_route_recovery_study import schedule as route_schedule
 from run_vision_training_extension import load_endpoint
@@ -26,6 +26,7 @@ CURRICULUM_PARENT_SHA256 = "5c970a8008e0db57319bfb57d4ed827e422e77eb199d0312159c
 OPENING_PROBE_SOURCE_TREE = "a6615561913af3b96f368e4574f092947501ae0d"
 OPENING_PROBE_FOLLOWUP_TREE = "111f400b1d2e71550bf2bdb377f1759345334767"
 PROBE_STAGES = ("opening_probe", "opening_probe_followup")
+PROBE_FOLLOWUP_ORIGINAL_PLAN = "d6b322a06cfb8b3bf29e6676bb551fe77ebd0571a0571d9ab2154ba95f729827"
 CURRICULUM_SPAWNS = {
     "offset_pocket": [[-1.65, -4.0, 1.57], [0.0, -4.0, 1.57], [1.65, -4.0, 1.57]],
     "divided_rooms": [[-3.6, -4.15, 1.57], [-1.4, -4.15, 1.57], [2.0, -4.15, 1.57]],
@@ -117,6 +118,46 @@ def schedule(stage):
                            horizon=65 if smoke else 120, budget=budget)
 
 
+def preserve_probe_audit_revision(output, expected):
+    plan_path = output / "experiment_manifest.json"
+    if digest(plan_path) != PROBE_FOLLOWUP_ORIGINAL_PLAN:
+        raise ValueError("Audit recovery requires the original follow-up plan")
+    plan = json.loads(plan_path.read_text())
+    original_scripts = plan["inputs"].pop("scripts")
+    revised_scripts = expected["inputs"]["scripts"]
+    expected_without_scripts = dict(expected, inputs={
+        name: value for name, value in expected["inputs"].items() if name != "scripts"})
+    changed = {name for name in original_scripts if original_scripts[name] != revised_scripts.get(name)}
+    if (plan != expected_without_scripts or original_scripts.keys() != revised_scripts.keys()
+            or changed != {"run_wait_aligned_training.py", "audit_opening_probe.py"}):
+        raise ValueError("Audit recovery cannot change runtime settings or other scripts")
+    preserve_json(output / "audit_revision_manifest.json", dict(
+        original_plan_sha256=PROBE_FOLLOWUP_ORIGINAL_PLAN,
+        reason="Copy the read-only scan map before replay and validate the finished attempt in place.",
+        revised_scripts={name: revised_scripts[name] for name in sorted(changed)}))
+
+
+def recover_probe_attempt(run, plan, package, rgb, output, checkpoint, configure, audit):
+    name = run_name(run)
+    marker = output / f"{name}.complete.json"
+    if marker.exists():
+        return
+    complete = []
+    for directory in output.glob(f"{name}.*"):
+        status = directory / "exit_status.txt"
+        if status.is_file() and status.read_text().strip() == "0":
+            complete.append(directory)
+    if not complete:
+        return
+    if len(complete) != 1:
+        raise ValueError(f"Multiple finished attempts for {name}")
+    directory, = complete
+    result = verify_trial(directory, run, plan, package, rgb, checkpoint, digest(checkpoint), configure)
+    result.update(audit(run, directory))
+    preserve_json(marker, dict(directory=directory.name, result=result))
+    print(f"RECOVERED {name} from completed simulation at {directory}", flush=True)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("stage", choices=("smoke", "formal", "curriculum", "repeat64", *PROBE_STAGES))
@@ -127,7 +168,11 @@ def main():
     parser.add_argument("output", type=Path)
     parser.add_argument("--audit-only", action="store_true")
     parser.add_argument("--plan-only", action="store_true")
+    parser.add_argument("--recover-probe-audit", action="store_true",
+                        help="resume the frozen follow-up plan after correcting the scan-map audit")
     args = parser.parse_args()
+    if args.recover_probe_audit and args.stage != "opening_probe_followup":
+        parser.error("--recover-probe-audit requires opening_probe_followup")
     project, parent_output, rgb, output = (p.resolve() for p in (
         args.ros_project, args.parent_output, args.rgb, args.output))
     package = project / "turtlebot_ddpg"
@@ -240,7 +285,7 @@ def main():
                            "run_policy_goal_retention.py", "run_wait_margin_study.py")
         if args.stage in PROBE_STAGES:
             audited_scripts += ("audit_opening_probe.py", "audit_waypoint_visibility.py")
-        preserve_json(output / "experiment_manifest.json", dict(
+        manifest = dict(
             stage=args.stage, source_tree=tree, plan=PLAN, runs=runs, **parent_details,
             inputs=dict(rgb=digest(rgb),
                         ddpg=digest(package / "scripts/fd_replay/play_human_data/actormodel-450-500.h5"),
@@ -249,7 +294,11 @@ def main():
                         training_worlds={layout: digest(package / "worlds" / f"{layout}_arena.world")
                                          for layout in TRAIN_MAPS},
                         scripts={name: digest(Path(__file__).with_name(name))
-                                 for name in audited_scripts})))
+                                 for name in audited_scripts}))
+        if args.recover_probe_audit:
+            preserve_probe_audit_revision(output, manifest)
+        else:
+            preserve_json(output / "experiment_manifest.json", manifest)
         if args.plan_only:
             return
 
@@ -263,6 +312,8 @@ def main():
                       else baselines[seed] if parent_updates == 0 else history[seed, parent_updates])
             if is_training and parent_updates and parent is None:
                 raise ValueError("Missing accepted predecessor checkpoint")
+            if args.recover_probe_audit:
+                recover_probe_attempt(run, PLAN, package, rgb, output, parent, configure, audit)
             result, directory = trial(run, PLAN, package, rgb, output, parent,
                                       configure=configure, audit=audit, audit_only=args.audit_only)
             if is_training:

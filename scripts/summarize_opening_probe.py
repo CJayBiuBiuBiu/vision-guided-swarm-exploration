@@ -84,8 +84,11 @@ def summarize(runs, output):
     output.mkdir(parents=True, exist_ok=True)
     write_csv(output / "run_diagnostics.csv", rows)
     write_csv(output / "paired_differences.csv", differences)
+    revision_path = runs / "audit_revision_manifest.json"
+    audit_revision = {"audit_revision_sha256": digest(revision_path)} if revision_path.is_file() else {}
     preserve_json(output / "summary.json", dict(
         manifest_sha256=digest(manifest_path),
+        **audit_revision,
         arms={label: totals([row for row in rows if row["source"] == label]) for label in labels}))
 
 
