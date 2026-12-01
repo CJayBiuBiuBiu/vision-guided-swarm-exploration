@@ -72,8 +72,13 @@ def analyse(run, directory, geometry, source):
     first_crossing = run["first_crossing_s"]
     deadline = first_crossing if first_crossing is not None else run["horizon"]
     approach = opening_approach(metrics, geometry, deadline)
+    gain_30s = None
     if first_crossing is not None:
         phase = "crossed_by_60s" if first_crossing <= 60.0 else "crossed_after_60s"
+        cutoff = first_crossing + 30.0
+        if cutoff <= run["horizon"]:
+            at_cutoff = max(float(r["coverage_pct"]) for r in metrics if float(r["elapsed_sim_s"]) <= cutoff)
+            gain_30s = at_cutoff - run["coverage_at_crossing_pct"]
     else:
         phase = "approached_no_crossing" if approach is not None else "no_recorded_approach"
     return dict(source=source, seed=run["seed"], scene=run["scene"], environment_seed=run["environment_seed"],
@@ -81,8 +86,12 @@ def analyse(run, directory, geometry, source):
                 coverage_mask_sha256=run["coverage_mask_sha256"], phase=phase,
                 coverage_pct=run["coverage_pct"], first_approach_s=approach,
                 first_crossing_s=first_crossing, robots_crossing=run["robots_crossing"],
+                coverage_at_crossing_pct=run["coverage_at_crossing_pct"],
+                first_30s_after_crossing_gain_pp=gain_30s,
                 post_crossing_gain_pp=run["post_crossing_gain_pp"],
                 time_to_90_s=run["time_to_90_s"], time_to_97_s=run["time_to_97_s"],
+                reached_90_by_budget=(run["time_to_90_s"] is not None
+                                      and run["time_to_90_s"] <= run["horizon"]),
                 goals_reached=run["goals_reached"], goals_abandoned=run["goals_abandoned"],
                 stuck_events=run["stuck_events"], **decision_features(events, geometry, deadline))
 
@@ -141,7 +150,9 @@ def main():
                             new_runs_crossing=sum(r["robots_crossing"] > 0 for r in new),
                             all_runs_crossing=sum(r["robots_crossing"] > 0 for r in blocks),
                             new_runs_90=sum(r["time_to_90_s"] is not None for r in new),
-                            all_runs_90=sum(r["time_to_90_s"] is not None for r in blocks)))
+                            all_runs_90=sum(r["time_to_90_s"] is not None for r in blocks),
+                            new_runs_90_by_budget=sum(r["reached_90_by_budget"] for r in new),
+                            all_runs_90_by_budget=sum(r["reached_90_by_budget"] for r in blocks)))
         rows.extend(blocks)
     args.output.mkdir(parents=True, exist_ok=True)
     write_csv(args.output / "run_diagnostics.csv", rows)

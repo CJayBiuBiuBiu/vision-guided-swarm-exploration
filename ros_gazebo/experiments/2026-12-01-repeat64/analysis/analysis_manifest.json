@@ -1,0 +1,7 @@
+{
+  "historical_manifest_sha256": {
+    "earlier_retest": "0a9b430200e655d8c40d30f2649c30dba19620c525ec193bd358b87f5529500a",
+    "original": "5c970a8008e0db57319bfb57d4ed827e422e77eb199d0312159cf52a35742462"
+  },
+  "new_manifest_sha256": "1be7ee73ae8676098118745f406a63763193159e9844fba87006711e6de24c60"
+}

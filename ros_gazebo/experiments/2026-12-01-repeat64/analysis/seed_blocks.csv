@@ -1,0 +1,7 @@
+seed,scene,environment_seed,new_abs_difference_pp,new_initial_goals_differ,all_runs_mean_pct,all_runs_min_pct,all_runs_max_pct,new_runs_crossing,all_runs_crossing,new_runs_90,all_runs_90,new_runs_90_by_budget,all_runs_90_by_budget
+62600,offset_switchback,84001,22.246700000000004,True,72.191625,50.6608,90.0881,2,3,1,1,0,0
+62600,staggered_pocket,84000,15.329199999999993,True,67.18105,51.4403,91.7695,1,3,0,1,0,1
+62601,offset_switchback,84011,12.334800000000001,True,53.772025,50.6608,62.9956,1,1,0,0,0,0
+62601,staggered_pocket,84010,7.098799999999997,False,61.522625,51.4403,84.6708,1,2,0,0,0,0
+62602,offset_switchback,84021,0.22030000000000172,True,51.707075,46.8062,58.4802,1,2,0,0,0,0
+62602,staggered_pocket,84020,0.30859999999999843,True,54.321,47.0165,68.0041,1,3,0,0,0,0
