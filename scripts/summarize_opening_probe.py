@@ -8,20 +8,21 @@ from statistics import mean
 from run_clearance_study import digest, preserve_json
 from run_frontier_release_study import schedule as passage_schedule
 from run_matched_vision_training import write_csv
-from run_wait_aligned_training import schedule
+from run_wait_aligned_training import PROBE_STAGES, schedule
 from summarize_repeat64 import analyse, identify, read_runs
-
-
-LABELS = ("probe_off", "probe_stalled")
 
 
 def summarize(runs, output):
     manifest_path = runs / "experiment_manifest.json"
     manifest = json.loads(manifest_path.read_text())
-    plan = list(schedule("opening_probe"))
+    stage = manifest["stage"]
+    if stage not in PROBE_STAGES:
+        raise ValueError(f"{stage} is not an opening probe experiment")
+    plan = list(schedule(stage))
+    labels = tuple(dict.fromkeys(run["case_label"] for run in plan))
     if manifest["runs"] != plan:
         raise ValueError("Opening probe manifest differs from the frozen schedule")
-    accepted = list(read_runs(runs, LABELS))
+    accepted = list(read_runs(runs, labels))
     records = {(identify(run), run["case_label"]): (run, directory)
                for run, directory in accepted}
     if len(accepted) != len(plan) or len(records) != len(plan):
@@ -51,7 +52,7 @@ def summarize(runs, output):
 
     differences = []
     for (seed, scene, env), pair in sorted(pairs.items()):
-        off, probe = [pair[label] for label in LABELS]
+        off, probe = [pair[label] for label in labels]
         if off["coverage_mask_sha256"] != probe["coverage_mask_sha256"]:
             raise ValueError(f"Coverage masks differ in pair {env}")
         differences.append(dict(seed=seed, scene=scene, environment_seed=env,
@@ -72,6 +73,10 @@ def summarize(runs, output):
                     reached_90_by_budget=sum(row["reached_90_by_budget"] for row in entries),
                     probe_starts=sum(row["opening_probe_starts"] for row in entries),
                     probe_goals_reached=sum(row["opening_probe_reached"] for row in entries),
+                    wait_retry_starts=sum(row.get("opening_probe_wait_retry_starts", 0) for row in entries),
+                    rejected_for_clearance=sum(row.get("opening_probe_checks_clearance", 0) for row in entries),
+                    rejected_for_route=sum(row.get("opening_probe_checks_no_route", 0) for row in entries),
+                    rejected_for_opening=sum(row.get("opening_probe_checks_no_opening", 0) for row in entries),
                     audited_waypoints=sum(row["audited_waypoints"] for row in entries),
                     near_collision_events=sum(row["near_collision_events"] for row in entries),
                     stuck_events=sum(row["stuck_events"] for row in entries))
@@ -81,7 +86,7 @@ def summarize(runs, output):
     write_csv(output / "paired_differences.csv", differences)
     preserve_json(output / "summary.json", dict(
         manifest_sha256=digest(manifest_path),
-        arms={label: totals([row for row in rows if row["source"] == label]) for label in LABELS}))
+        arms={label: totals([row for row in rows if row["source"] == label]) for label in labels}))
 
 
 def main():

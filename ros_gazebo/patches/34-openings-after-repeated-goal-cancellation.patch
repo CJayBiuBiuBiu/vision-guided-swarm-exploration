@@ -1,0 +1,224 @@
+diff --git a/turtlebot_ddpg/scripts/voronoi_exploration/exploration_coordinator.py b/turtlebot_ddpg/scripts/voronoi_exploration/exploration_coordinator.py
+index 6f9852e..29e16f2 100755
+--- a/turtlebot_ddpg/scripts/voronoi_exploration/exploration_coordinator.py
++++ b/turtlebot_ddpg/scripts/voronoi_exploration/exploration_coordinator.py
+@@ -84,6 +84,7 @@ from hybrid_fallback import (
+ from communication_model import CommunicationModel
+ from opening_probe import (
+     MIN_PROGRESS_M, NO_PROGRESS_S, PROBE_COOLDOWN_S, PROBE_TIMEOUT_S,
++    RETRY_MAX_ROUTE_M, RETRY_TIMEOUT_S, WAIT_CANCELS, MAX_ROUTE_M,
+     ProbeGate, openings, probe_route)
+ from motion_safety import recovery_succeeded
+ from policy_goal import (
+@@ -737,15 +738,16 @@ class Coordinator(object):
+         if self.policy_on_empty_frontiers and self.policy_wait_mode != 'cancel':
+             raise ValueError('Empty-frontier policy ticks require explicit waypoint cancellation')
+         self.opening_probe_mode = rospy.get_param('~opening_probe_mode', 'off')
+-        if self.opening_probe_mode not in ('off', 'stalled'):
++        if self.opening_probe_mode not in ('off', 'stalled', 'wait_retry'):
+             raise ValueError('Invalid opening_probe_mode')
+-        if self.opening_probe_mode == 'stalled' and (
++        if self.opening_probe_mode != 'off' and (
+                 starts_training or not trace_path or self.selection_mode != 'mappo'
+                 or self.waypoint_visibility_mode != 'corner_safe'
+                 or not self.policy_on_empty_frontiers
+                 or self.rgb_passage_mode != 'off'):
+             raise ValueError('Opening probes require traced corner-aware MAPPO evaluation')
+-        self.opening_probe_gate = ProbeGate() if self.opening_probe_mode == 'stalled' else None
++        self.opening_probe_gate = ProbeGate() if self.opening_probe_mode != 'off' else None
++        self.opening_wait_cancels = {name: deque(maxlen=WAIT_CANCELS) for name in self.robot_names}
+         self.opening_probe = None
+         self.probe_checked_at = {}
+         self.probed_gates = []
+@@ -1789,23 +1791,34 @@ class Coordinator(object):
+ 
+     def _probe_path(self, grid, start, opening):
+         grid[start[1], start[0]] = 1
+-        return probe_route(grid, start, opening, astar_grid, GRID_RES)
++        return probe_route(grid, start, opening, astar_grid, GRID_RES, self._probe_distance())
++
++    def _probe_distance(self):
++        return RETRY_MAX_ROUTE_M if self.opening_probe_mode == 'wait_retry' else MAX_ROUTE_M
++
++    def _probe_timeout(self):
++        return RETRY_TIMEOUT_S if self.opening_probe_mode == 'wait_retry' else PROBE_TIMEOUT_S
+ 
+     def _start_opening_probe(self, name, pos, observed_area):
+         gate = self.opening_probe_gate
+         now = self._control_now()
+-        if (gate is None or self.opening_probe is not None or not gate.ready(now, observed_area)
+-                or len(self.scan_ready) != len(self.robot_names)
++        if gate is None or self.opening_probe is not None:
++            return False
++        stalled = gate.ready(now, observed_area)
++        cancellations = self.opening_wait_cancels[name]
++        retry = self.opening_probe_mode == 'wait_retry' and gate.retry_ready(now, cancellations)
++        if (not (stalled or retry) or len(self.scan_ready) != len(self.robot_names)
+                 or now - self.probe_checked_at.get(name, -math.inf) < 2.0):
+             return False
++        self.probe_checked_at[name] = now
+         clearance = self.clearance_telemetry.recent_clearance(name, now)
+         if clearance is None or clearance <= self.near_collision_clear_range:
++            self._trace_probe_check(name, now, clearance, 'clearance')
+             return False
+-        self.probe_checked_at[name] = now
+         self.probed_gates = [(cell, expiry) for cell, expiry in self.probed_gates if expiry > now]
+         grid = self.grid.copy()
+         start = self._cell_index(*pos)
+-        choices = [opening for opening in openings(grid, start, GRID_RES)
++        choices = [opening for opening in openings(grid, start, GRID_RES, self._probe_distance())
+                    if not any(math.dist(opening.gate, used) * GRID_RES <= 0.65
+                               for used, _ in self.probed_gates)]
+         for opening in choices[:6]:
+@@ -1824,7 +1837,7 @@ class Coordinator(object):
+             self.current_path[name] = [(self.xs[x], self.ys[y]) for x, y in path]
+             self.opening_probe = dict(robot=name, goal_id=goal_id, opening=opening,
+                                       start=now, progress_at=now, progress_xy=pos.copy())
+-            self.probed_gates.append((opening.gate, now + PROBE_TIMEOUT_S + PROBE_COOLDOWN_S))
++            self.probed_gates.append((opening.gate, now + self._probe_timeout() + PROBE_COOLDOWN_S))
+             gate.defer(now, PROBE_COOLDOWN_S)
+             self.goal_assignments += 1
+             elapsed, area = self._frontier_trace_snapshot()
+@@ -1839,11 +1852,21 @@ class Coordinator(object):
+                 stem=[list(cell) for cell in opening.stem], origin_xy=pos.tolist(),
+                 origin_cell=list(start),
+                 area_m2=observed_area, stall_s=now - gate.since, clearance_m=clearance,
+-                map=map_evidence(grid, self.xs, self.ys))
++                trigger='team_stall' if stalled else 'wait_retry',
++                wait_cancellation_stamps=list(cancellations), map=map_evidence(grid, self.xs, self.ys))
++            cancellations.clear()
+             self._publish_navigation_waypoint(name, pos, target, self.current_path[name])
+             return True
++        self._trace_probe_check(name, now, clearance, 'no_route' if choices else 'no_opening')
+         return False
+ 
++    def _trace_probe_check(self, name, now, clearance, reason):
++        if self.opening_probe_mode == 'wait_retry':
++            elapsed, _ = self._frontier_trace_snapshot()
++            self.frontier_trace.record(
++                'opening_probe_check', robot=name, elapsed_sim_s=elapsed, control_stamp=now,
++                clearance_m=clearance, reason=reason)
++
+     def _advance_opening_probe(self, name, pos):
+         probe = self.opening_probe
+         if probe is None or probe['robot'] != name:
+@@ -1858,7 +1881,7 @@ class Coordinator(object):
+         elif math.dist(pos, goal) < ARRIVE_THRESH:
+             reason = 'reached'
+             self.goals_reached += 1
+-        elif now - probe['start'] >= PROBE_TIMEOUT_S:
++        elif now - probe['start'] >= self._probe_timeout():
+             reason = 'timeout'
+         else:
+             if math.dist(pos, probe['progress_xy']) >= MIN_PROGRESS_M:
+@@ -3400,6 +3423,8 @@ td, th {{ border: 1px solid #ccc; padding: 6px 14px; text-align: left; }}
+                             self.passage_continuations.pop(name, None)
+                             if goal is not None:
+                                 self.goals_cleared_wait += 1
++                                if self.opening_probe_mode == 'wait_retry':
++                                    self.opening_wait_cancels[name].append(self._control_now())
+                                 self._finish_frontier_attempt(name, 'wait')
+                             goal = None
+                             self.current_goal[name] = None
+diff --git a/turtlebot_ddpg/scripts/voronoi_exploration/opening_probe.py b/turtlebot_ddpg/scripts/voronoi_exploration/opening_probe.py
+index 6c3124f..20d37e4 100644
+--- a/turtlebot_ddpg/scripts/voronoi_exploration/opening_probe.py
++++ b/turtlebot_ddpg/scripts/voronoi_exploration/opening_probe.py
+@@ -11,6 +11,10 @@ PROBE_TIMEOUT_S = 18.0
+ NO_PROGRESS_S = 5.0
+ MIN_PROGRESS_M = 0.15
+ MAX_ROUTE_M = 4.0
++RETRY_MAX_ROUTE_M = 6.0
++RETRY_TIMEOUT_S = 26.0
++WAIT_WINDOW_S = 8.0
++WAIT_CANCELS = 3
+ 
+ 
+ class Opening(NamedTuple):
+@@ -30,11 +34,15 @@ class ProbeGate:
+             self.area, self.since = area, now
+         return now >= self.retry_after and now - self.since >= STALL_S
+ 
++    def retry_ready(self, now, cancellations):
++        return (now >= self.retry_after and len(cancellations) == WAIT_CANCELS
++                and 0 <= now - cancellations[0] <= WAIT_WINDOW_S)
++
+     def defer(self, now, duration):
+         self.retry_after = now + duration
+ 
+ 
+-def openings(grid, start, resolution):
++def openings(grid, start, resolution, max_route_m=MAX_ROUTE_M):
+     """Find observed free gaps between wall flanks, facing unexplored cells."""
+     target_steps = math.ceil(1.4 / resolution - 1e-9)
+     candidates = []
+@@ -42,7 +50,7 @@ def openings(grid, start, resolution):
+         step = start[normal_axis]
+         for row_index, row in enumerate(lines):
+             separation = abs(row_index - step) * resolution
+-            if not 0.50 <= separation <= MAX_ROUTE_M:
++            if not 0.50 <= separation <= max_route_m:
+                 continue
+             sign = 1 if row_index > step else -1
+             end = row_index + target_steps * sign
+@@ -67,12 +75,12 @@ def openings(grid, start, resolution):
+                              for i in ys)
+                 normal = (0, sign) if normal_axis == 1 else (sign, 0)
+                 distance = math.dist(start, stem[0]) * resolution
+-                if distance + target_steps * resolution <= MAX_ROUTE_M:
++                if distance + target_steps * resolution <= max_route_m:
+                     candidates.append((distance, Opening(stem[0], normal, stem)))
+     return [opening for _, opening in sorted(candidates)]
+ 
+ 
+-def probe_route(grid, start, opening, planner, resolution):
++def probe_route(grid, start, opening, planner, resolution, max_route_m=MAX_ROUTE_M):
+     """Use a known approach and a short clear axial stem through the opening."""
+     gate, normal, stem = opening
+     target = stem[-1]
+@@ -87,4 +95,4 @@ def probe_route(grid, start, opening, planner, resolution):
+         return None
+     path = path + list(stem[1:])
+     length = sum(math.dist(a, b) for a, b in zip(path, path[1:])) * resolution
+-    return path if length <= MAX_ROUTE_M else None
++    return path if length <= max_route_m else None
+diff --git a/turtlebot_ddpg/tests/test_opening_probe.py b/turtlebot_ddpg/tests/test_opening_probe.py
+index c3d8ddd..b3aafc9 100644
+--- a/turtlebot_ddpg/tests/test_opening_probe.py
++++ b/turtlebot_ddpg/tests/test_opening_probe.py
+@@ -6,7 +6,7 @@ import numpy as np
+ 
+ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts/voronoi_exploration'))
+ from exploration_coordinator import astar_grid
+-from opening_probe import ProbeGate, openings, probe_route
++from opening_probe import RETRY_MAX_ROUTE_M, ProbeGate, openings, probe_route
+ 
+ 
+ class OpeningProbeTests(unittest.TestCase):
+@@ -41,3 +41,26 @@ class OpeningProbeTests(unittest.TestCase):
+         window.defer(9, 12)
+         self.assertFalse(window.ready(18, 5.5))
+         self.assertTrue(window.ready(21, 5.5))
++
++    def test_retry_requires_three_recent_cancellations_and_respects_cooldown(self):
++        window = ProbeGate()
++        self.assertFalse(window.retry_ready(10, [5, 7]))
++        self.assertFalse(window.retry_ready(10, [1, 7, 8]))
++        self.assertTrue(window.retry_ready(10, [3, 7, 8]))
++        window.defer(10, 12)
++        self.assertFalse(window.retry_ready(13, [9, 10, 11]))
++
++    def test_longer_retry_route_keeps_the_approach_known(self):
++        start = (14, 0)
++        self.grid[11:13, :] = 1
++        self.grid[15, :] = 2
++        self.grid[15, 14:16] = 1
++        self.grid[13:15, :] = 1
++        self.grid[16:, :] = 0
++        self.assertFalse(openings(self.grid, start, 0.2))
++        opening, = openings(self.grid, start, 0.2, RETRY_MAX_ROUTE_M)
++        self.assertIsNotNone(probe_route(self.grid, start, opening, astar_grid, 0.2,
++                                         RETRY_MAX_ROUTE_M))
++        self.grid[8, :] = 0
++        self.assertIsNone(probe_route(self.grid, start, opening, astar_grid, 0.2,
++                                      RETRY_MAX_ROUTE_M))

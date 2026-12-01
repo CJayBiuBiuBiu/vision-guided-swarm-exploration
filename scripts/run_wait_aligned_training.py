@@ -24,6 +24,8 @@ TEST_MAPS = (HOLDOUT, "offset_switchback")
 PLAN = dict(rollout_steps=12, updates_per_episode=4, decision_interval_s=1.5)
 CURRICULUM_PARENT_SHA256 = "5c970a8008e0db57319bfb57d4ed827e422e77eb199d0312159cf52a35742462"
 OPENING_PROBE_SOURCE_TREE = "a6615561913af3b96f368e4574f092947501ae0d"
+OPENING_PROBE_FOLLOWUP_TREE = "111f400b1d2e71550bf2bdb377f1759345334767"
+PROBE_STAGES = ("opening_probe", "opening_probe_followup")
 CURRICULUM_SPAWNS = {
     "offset_pocket": [[-1.65, -4.0, 1.57], [0.0, -4.0, 1.57], [1.65, -4.0, 1.57]],
     "divided_rooms": [[-3.6, -4.15, 1.57], [-1.4, -4.15, 1.57], [2.0, -4.15, 1.57]],
@@ -69,11 +71,14 @@ def repeat_schedule():
             yield dict(run, repeat=repeat, case_label=f"repeat_{repeat}")
 
 
-def opening_probe_schedule():
+def opening_probe_schedule(stage):
+    followup = stage == "opening_probe_followup"
+    seeds = (84000, 84011) if followup else (84000, 84011, 84020, 84021)
+    probe_mode = "wait_retry" if followup else "stalled"
     blocks = [run for run in schedule("formal") if run["stage"] == "eval"
-              and run["budget"] == 64 and run["environment_seed"] in (84000, 84011, 84020, 84021)]
+              and run["budget"] == 64 and run["environment_seed"] in seeds]
     for index, run in enumerate(blocks):
-        modes = ("off", "stalled") if index % 2 == 0 else ("stalled", "off")
+        modes = ("off", probe_mode) if index % 2 == 0 else (probe_mode, "off")
         for mode in modes:
             yield dict(run, opening_probe_mode=mode, case_label=f"probe_{mode}")
 
@@ -85,8 +90,8 @@ def schedule(stage):
     if stage == "repeat64":
         yield from repeat_schedule()
         return
-    if stage == "opening_probe":
-        yield from opening_probe_schedule()
+    if stage in PROBE_STAGES:
+        yield from opening_probe_schedule(stage)
         return
     smoke = stage == "smoke"
     seeds = (62600,) if smoke else (62600, 62601, 62602)
@@ -114,7 +119,7 @@ def schedule(stage):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("stage", choices=("smoke", "formal", "curriculum", "repeat64", "opening_probe"))
+    parser.add_argument("stage", choices=("smoke", "formal", "curriculum", "repeat64", *PROBE_STAGES))
     parser.add_argument("ros_project", type=Path)
     parser.add_argument("parent_output", type=Path,
                         help="Archived 32-update baseline, or completed 64-update run for continuation or retests")
@@ -130,7 +135,8 @@ def main():
     tree = subprocess.check_output(["git", "-C", str(project), "write-tree"], text=True).strip()
     subprocess.run(["git", "-C", str(project), "diff", "--quiet", "--",
                     "turtlebot_ddpg", "turtlebot3_description", "laser_filters"], check=True)
-    expected_tree = OPENING_PROBE_SOURCE_TREE if args.stage == "opening_probe" else SOURCE_TREE
+    expected_tree = {"opening_probe": OPENING_PROBE_SOURCE_TREE,
+                     "opening_probe_followup": OPENING_PROBE_FOLLOWUP_TREE}.get(args.stage, SOURCE_TREE)
     if Path(found).resolve() != package or tree != expected_tree:
         raise ValueError("Use the ROS workspace matching the published source fingerprint")
 
@@ -138,7 +144,7 @@ def main():
     runs = list(schedule(args.stage))
     _, geometries = passage_schedule("formal")
     curriculum = args.stage == "curriculum"
-    use_aligned_parent = curriculum or args.stage in ("repeat64", "opening_probe")
+    use_aligned_parent = curriculum or args.stage in ("repeat64", *PROBE_STAGES)
     if use_aligned_parent:
         parent_manifest = parent_output / "experiment_manifest.json"
         if (digest(parent_manifest) != CURRICULUM_PARENT_SHA256
@@ -232,7 +238,7 @@ def main():
         parent_details = {"parent_manifest_sha256": CURRICULUM_PARENT_SHA256} if use_aligned_parent else {}
         audited_scripts = (Path(__file__).name, "run_matched_vision_training.py",
                            "run_policy_goal_retention.py", "run_wait_margin_study.py")
-        if args.stage == "opening_probe":
+        if args.stage in PROBE_STAGES:
             audited_scripts += ("audit_opening_probe.py", "audit_waypoint_visibility.py")
         preserve_json(output / "experiment_manifest.json", dict(
             stage=args.stage, source_tree=tree, plan=PLAN, runs=runs, **parent_details,

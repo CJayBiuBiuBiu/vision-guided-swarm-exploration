@@ -1,0 +1,80 @@
+"""Plot audited coverage trajectories for the opening probe pairs."""
+
+import argparse
+from collections import defaultdict
+import json
+from pathlib import Path
+
+import matplotlib.pyplot as plt
+from matplotlib.lines import Line2D
+from matplotlib.ticker import PercentFormatter
+
+from run_matched_vision_training import csv_rows
+from summarize_repeat64 import read_runs
+
+
+def plot(runs, output):
+    manifest = json.loads((runs / "experiment_manifest.json").read_text())
+    labels = tuple(dict.fromkeys(run["case_label"] for run in manifest["runs"]))
+    pairs = defaultdict(dict)
+    for run, directory in read_runs(runs, labels):
+        pairs[run["environment_seed"]][run["case_label"]] = (
+            run, csv_rows(directory / "metrics.csv"))
+    if len(pairs) * 2 != len(manifest["runs"]) or any(
+            set(pair) != set(labels) for pair in pairs.values()):
+        raise ValueError("Incomplete audited control and probe pairs")
+
+    colors = dict(zip(labels, ("#555C66", "#006B77")))
+    nrows = len(pairs) // 2
+    fig, panels = plt.subplots(nrows, 2, figsize=(9, 3.15 * nrows), sharex=True, sharey=True)
+    for (seed, pair), ax in zip(sorted(pairs.items()), panels.flat):
+        for label in labels:
+            run, samples = pair[label]
+            color = colors[label]
+            times = [float(row["elapsed_sim_s"]) for row in samples]
+            coverage = [float(row["coverage_pct"]) for row in samples]
+            ax.plot(times, coverage, color=color, lw=1.6)
+            if run["first_crossing_s"] is not None:
+                ax.plot(run["first_crossing_s"], run["coverage_at_crossing_pct"],
+                        marker="o", ms=4.5, color=color)
+            trigger = run["first_opening_probe_s"]
+            if trigger is not None:
+                sample = max(i for i, time in enumerate(times) if time <= trigger)
+                ax.plot(trigger, coverage[sample], marker="D", ms=4.5,
+                        markerfacecolor="white", markeredgecolor=color)
+        scene = pair["probe_off"][0]["scene"].replace("_", " ").capitalize()
+        ax.set_title(f"{scene} · Seed {seed}", loc="left", fontsize=10)
+        ax.set_xlim(0, 120.25)
+        ax.set_ylim(0, 100)
+        ax.set_xticks([0, 30, 60, 90, 120])
+        ax.set_yticks([0, 25, 50, 75, 90, 100])
+        ax.yaxis.set_major_formatter(PercentFormatter(xmax=100, decimals=0))
+        ax.spines["top"].set_visible(False)
+        ax.spines["right"].set_visible(False)
+        ax.grid(False)
+    fig.suptitle("Coverage in matched opening-probe evaluations", y=0.975, fontsize=14)
+    fig.text(0.5, 0.14 if nrows == 1 else 0.12, "Simulation time (s)", ha="center")
+    fig.text(0.025, 0.53, "Explored area", va="center", rotation="vertical")
+    fig.legend(handles=[
+        Line2D([], [], color=colors["probe_off"], lw=1.6, label="Probe off"),
+        Line2D([], [], color=colors[labels[1]], lw=1.6, label="Probe enabled"),
+        Line2D([], [], color="#3F4850", marker="o", linestyle="none", label="Confirmed crossing"),
+        Line2D([], [], color=colors[labels[1]], marker="D", linestyle="none",
+               markerfacecolor="white", label="First probe start"),
+    ], loc="lower center", bbox_to_anchor=(0.5, 0.025), ncol=4, frameon=False, fontsize=9)
+    fig.subplots_adjust(left=0.12, right=0.97, bottom=0.26 if nrows == 1 else 0.20,
+                        top=0.84 if nrows == 1 else 0.88, hspace=0.36, wspace=0.16)
+    fig.savefig(output, dpi=180)
+    plt.close(fig)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("runs", type=Path)
+    parser.add_argument("output", type=Path)
+    args = parser.parse_args()
+    plot(args.runs, args.output)
+
+
+if __name__ == "__main__":
+    main()
