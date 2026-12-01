@@ -120,6 +120,8 @@ The [far-side continuation study](wait-curriculum-training.md) resumes
 these checkpoints with additional training starts beyond the divider.
 The [frozen-policy repeatability study](repeat64-study.md) repeats
 identical seed and layout blocks to locate divergence during exploration.
+The [scan-map opening probe study](opening-probe-study.md) tests whether
+idle robots can approach an opening when exploration stalls.
 The [RGB encoder audit](rgb-encoder-audit.md) compares the checkpoints
 and tests whether their direction scores agree with the planar scan. The [closed-loop retest](rgb-encoder-retest.md)
 checks the corrected checkpoint with matched trials and a frozen actor.

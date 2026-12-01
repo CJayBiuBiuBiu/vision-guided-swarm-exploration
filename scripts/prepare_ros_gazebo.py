@@ -18,6 +18,9 @@ def run_git(directory, *arguments):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("destination", type=Path, help="a new directory in the ROS workspace")
+    patches = sorted(PATCH_DIRECTORY.glob("*.patch"))
+    parser.add_argument("--through-patch", choices=[patch.stem.split("-", 1)[0] for patch in patches],
+                        help="apply patches through this number to reproduce an earlier workspace")
     args = parser.parse_args()
     destination = args.destination.expanduser().absolute()
     if destination.exists() or destination.is_symlink():
@@ -31,11 +34,13 @@ def main():
                 BASELINE_REPOSITORY, BASELINE_REVISION)
         run_git(checkout, "checkout", "--quiet", "--detach", BASELINE_REVISION)
 
-        for patch in sorted(PATCH_DIRECTORY.glob("*.patch")):
+        for patch in patches:
             run_git(checkout, "apply", "--index", str(patch))
             run_git(checkout, "-c", "user.name=Vision-Guided Swarm Exploration",
                     "-c", "user.email=ros-gazebo-build@localhost",
                     "commit", "--quiet", "--no-gpg-sign", "-m", f"Apply {patch.stem}")
+            if patch.stem.split("-", 1)[0] == args.through_patch:
+                break
 
         # Reserve the name before replacing the empty directory. A concurrent
         # run reaching this point first keeps its checkout.

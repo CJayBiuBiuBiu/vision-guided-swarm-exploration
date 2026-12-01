@@ -1,0 +1,96 @@
+"""Summarize matching opening-probe and control runs from their audited records."""
+
+import argparse
+import json
+from pathlib import Path
+from statistics import mean
+
+from run_clearance_study import digest, preserve_json
+from run_frontier_release_study import schedule as passage_schedule
+from run_matched_vision_training import write_csv
+from run_wait_aligned_training import schedule
+from summarize_repeat64 import analyse, identify, read_runs
+
+
+LABELS = ("probe_off", "probe_stalled")
+
+
+def summarize(runs, output):
+    manifest_path = runs / "experiment_manifest.json"
+    manifest = json.loads(manifest_path.read_text())
+    plan = list(schedule("opening_probe"))
+    if manifest["runs"] != plan:
+        raise ValueError("Opening probe manifest differs from the frozen schedule")
+    accepted = list(read_runs(runs, LABELS))
+    records = {(identify(run), run["case_label"]): (run, directory)
+               for run, directory in accepted}
+    if len(accepted) != len(plan) or len(records) != len(plan):
+        raise ValueError("Opening probe runs are missing or duplicated")
+
+    rows, pairs = [], {}
+    _, geometries = passage_schedule("formal")
+    for planned in plan:
+        key = identify(planned)
+        label = planned["case_label"]
+        run, directory = records[key, label]
+        if (any(run[name] != value for name, value in planned.items())
+                or run["checkpoint_sha256"] != manifest["inputs"]["legacy"][str(run["seed"])]
+                or run["audited_blocked_waypoints"] != 0):
+            raise ValueError(f"Accepted record differs from the probe protocol in {directory}")
+        row = analyse(run, directory, geometries[run["scene"]], label)
+        row.update({name: value for name, value in run.items()
+                    if name.startswith(("opening_probe_", "audited_"))})
+        row.update(first_opening_probe_s=run["first_opening_probe_s"], path_m=run["path_m"],
+                   near_collision_events=run["near_collision_events"],
+                   recovery_results=run["recovery_results"], recovery_successes=run["recovery_successes"])
+        rows.append(row)
+        pairs.setdefault(key, {})[label] = row
+
+    def difference(before, after, key):
+        return None if before[key] is None or after[key] is None else after[key] - before[key]
+
+    differences = []
+    for (seed, scene, env), pair in sorted(pairs.items()):
+        off, probe = [pair[label] for label in LABELS]
+        if off["coverage_mask_sha256"] != probe["coverage_mask_sha256"]:
+            raise ValueError(f"Coverage masks differ in pair {env}")
+        differences.append(dict(seed=seed, scene=scene, environment_seed=env,
+                                coverage_difference_pp=difference(off, probe, "coverage_pct"),
+                                approach_difference_s=difference(off, probe, "first_approach_s"),
+                                crossing_difference_s=difference(off, probe, "first_crossing_s"),
+                                added_coverage_30s_difference_pp=difference(
+                                    off, probe, "first_30s_after_crossing_gain_pp"),
+                                path_difference_m=difference(off, probe, "path_m"),
+                                stuck_difference=difference(off, probe, "stuck_events"),
+                                near_collision_difference=difference(off, probe, "near_collision_events")))
+
+    def totals(entries):
+        return dict(runs=len(entries), mean_coverage_pct=mean(row["coverage_pct"] for row in entries),
+                    approaches=sum(row["first_approach_s"] is not None for row in entries),
+                    crossings=sum(row["first_crossing_s"] is not None for row in entries),
+                    crossings_by_60s=sum(row["phase"] == "crossed_by_60s" for row in entries),
+                    reached_90_by_budget=sum(row["reached_90_by_budget"] for row in entries),
+                    probe_starts=sum(row["opening_probe_starts"] for row in entries),
+                    probe_goals_reached=sum(row["opening_probe_reached"] for row in entries),
+                    audited_waypoints=sum(row["audited_waypoints"] for row in entries),
+                    near_collision_events=sum(row["near_collision_events"] for row in entries),
+                    stuck_events=sum(row["stuck_events"] for row in entries))
+
+    output.mkdir(parents=True, exist_ok=True)
+    write_csv(output / "run_diagnostics.csv", rows)
+    write_csv(output / "paired_differences.csv", differences)
+    preserve_json(output / "summary.json", dict(
+        manifest_sha256=digest(manifest_path),
+        arms={label: totals([row for row in rows if row["source"] == label]) for label in LABELS}))
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("runs", type=Path)
+    parser.add_argument("output", type=Path)
+    args = parser.parse_args()
+    summarize(args.runs, args.output)
+
+
+if __name__ == "__main__":
+    main()
