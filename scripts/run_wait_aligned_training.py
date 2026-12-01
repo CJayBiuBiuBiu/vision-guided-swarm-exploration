@@ -25,7 +25,8 @@ PLAN = dict(rollout_steps=12, updates_per_episode=4, decision_interval_s=1.5)
 CURRICULUM_PARENT_SHA256 = "5c970a8008e0db57319bfb57d4ed827e422e77eb199d0312159cf52a35742462"
 OPENING_PROBE_SOURCE_TREE = "a6615561913af3b96f368e4574f092947501ae0d"
 OPENING_PROBE_FOLLOWUP_TREE = "111f400b1d2e71550bf2bdb377f1759345334767"
-PROBE_STAGES = ("opening_probe", "opening_probe_followup")
+OPENING_EXECUTION_TREE = "02779f0eb9c119b10e6ff9b8cd33fbfb0d5065a5"
+PROBE_STAGES = ("opening_probe", "opening_probe_followup", "opening_execution")
 PROBE_FOLLOWUP_ORIGINAL_PLAN = "d6b322a06cfb8b3bf29e6676bb551fe77ebd0571a0571d9ab2154ba95f729827"
 CURRICULUM_SPAWNS = {
     "offset_pocket": [[-1.65, -4.0, 1.57], [0.0, -4.0, 1.57], [1.65, -4.0, 1.57]],
@@ -73,6 +74,17 @@ def repeat_schedule():
 
 
 def opening_probe_schedule(stage):
+    if stage == "opening_execution":
+        seeds = (84011, 84000)
+        blocks = {run["environment_seed"]: run for run in schedule("formal")
+                  if run["stage"] == "eval" and run["budget"] == 64}
+        for index, seed in enumerate(seeds):
+            lengths = (2.5, 0.85) if index == 0 else (0.85, 2.5)
+            for length in lengths:
+                yield dict(blocks[seed], opening_probe_mode="wait_retry",
+                           opening_probe_lookahead_m=length, local_tracking_mode="near_goal",
+                           case_label="probe_short" if length < 1 else "probe_long")
+        return
     followup = stage == "opening_probe_followup"
     seeds = (84000, 84011) if followup else (84000, 84011, 84020, 84021)
     probe_mode = "wait_retry" if followup else "stalled"
@@ -181,7 +193,8 @@ def main():
     subprocess.run(["git", "-C", str(project), "diff", "--quiet", "--",
                     "turtlebot_ddpg", "turtlebot3_description", "laser_filters"], check=True)
     expected_tree = {"opening_probe": OPENING_PROBE_SOURCE_TREE,
-                     "opening_probe_followup": OPENING_PROBE_FOLLOWUP_TREE}.get(args.stage, SOURCE_TREE)
+                     "opening_probe_followup": OPENING_PROBE_FOLLOWUP_TREE,
+                     "opening_execution": OPENING_EXECUTION_TREE}.get(args.stage, SOURCE_TREE)
     if Path(found).resolve() != package or tree != expected_tree:
         raise ValueError("Use the ROS workspace matching the published source fingerprint")
 
@@ -220,6 +233,9 @@ def main():
                          frontier_trace_path=directory / "decisions.jsonl")
         if "opening_probe_mode" in run:
             overrides["opening_probe_mode"] = run["opening_probe_mode"]
+        if "opening_probe_lookahead_m" in run:
+            overrides.update(opening_probe_lookahead_m=run["opening_probe_lookahead_m"],
+                             local_tracking_trace_dir=directory / "local_tracking")
         if run.get("scene"):
             path, reference = worlds[run["scene"]]
             geometry = geometries[run["scene"]]
@@ -266,6 +282,10 @@ def main():
             from audit_opening_probe import audit_probes
 
             detail.update(audit_probes(run, trace, directory))
+        if "opening_probe_lookahead_m" in run:
+            from audit_local_tracking import audit_tracking
+
+            detail.update(audit_tracking(run, logs, directory))
         return detail
 
     output.mkdir(parents=True, exist_ok=True)
@@ -285,6 +305,8 @@ def main():
                            "run_policy_goal_retention.py", "run_wait_margin_study.py")
         if args.stage in PROBE_STAGES:
             audited_scripts += ("audit_opening_probe.py", "audit_waypoint_visibility.py")
+        if args.stage == "opening_execution":
+            audited_scripts += ("audit_local_tracking.py",)
         manifest = dict(
             stage=args.stage, source_tree=tree, plan=PLAN, runs=runs, **parent_details,
             inputs=dict(rgb=digest(rgb),
@@ -312,7 +334,7 @@ def main():
                       else baselines[seed] if parent_updates == 0 else history[seed, parent_updates])
             if is_training and parent_updates and parent is None:
                 raise ValueError("Missing accepted predecessor checkpoint")
-            if args.recover_probe_audit:
+            if args.recover_probe_audit or (args.stage == "opening_execution" and not args.audit_only):
                 recover_probe_attempt(run, PLAN, package, rgb, output, parent, configure, audit)
             result, directory = trial(run, PLAN, package, rgb, output, parent,
                                       configure=configure, audit=audit, audit_only=args.audit_only)

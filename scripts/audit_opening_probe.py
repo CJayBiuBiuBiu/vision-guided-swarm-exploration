@@ -90,6 +90,8 @@ def audit_probes(run, events, directory):
         require(events[-1]["elapsed_sim_s"] - active["elapsed_sim_s"] <= timeout + 1,
                 "Probe continued beyond its timeout")
     waypoints = audit_waypoints(dict(run, waypoint_visibility_mode="corner_safe"), events, directory)
+    execution = {key: int(waypoints[key]) for key in ("probe_waypoints", "probe_waypoints_within_near_range")
+                 if key in waypoints}
     return dict(opening_probe_starts=len(start_times),
                 first_opening_probe_s=min(start_times, default=None),
                 opening_probe_reached=outcomes["reached"],
@@ -105,4 +107,4 @@ def audit_probes(run, events, directory):
                 opening_probe_checks_no_route=checks["no_route"],
                 opening_probe_checks_no_opening=checks["no_opening"],
                 audited_waypoints=waypoints["published_waypoints"],
-                audited_blocked_waypoints=waypoints["published_blocked_waypoints"])
+                audited_blocked_waypoints=waypoints["published_blocked_waypoints"], **execution)

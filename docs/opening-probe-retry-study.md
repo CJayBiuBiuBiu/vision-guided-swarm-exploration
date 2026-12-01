@@ -30,7 +30,8 @@ support a diagnostic comparison. The launch default is off.
 
 ## Reproduce
 
-Prepare through patch 34. Build and source the resulting ROS
+Use experiment runner revision `bf6d1fd`. Prepare through patch
+34. Build and source the resulting ROS
 workspace. Use the audited 64-update parent for
 `ALIGNED_RUNS`.
 

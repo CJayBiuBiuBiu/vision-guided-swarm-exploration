@@ -1,0 +1,98 @@
+diff --git a/turtlebot_ddpg/launch/gazebo_research_experiment.launch b/turtlebot_ddpg/launch/gazebo_research_experiment.launch
+index eee41c7..1ed32c4 100644
+--- a/turtlebot_ddpg/launch/gazebo_research_experiment.launch
++++ b/turtlebot_ddpg/launch/gazebo_research_experiment.launch
+@@ -134,6 +134,7 @@
+   <arg name="wait_retry_mode" default="off"/>
+   <arg name="recheck_progress_mode" default="off"/>
+   <arg name="opening_probe_mode" default="off"/>
++  <arg name="opening_probe_lookahead_m" default="2.5"/>
+   <arg name="policy_wait_margin" default="0.0"
+        doc="Recheck continuation on a deterministic WAIT within this logit margin (requires cancel mode)"/>
+   <arg name="network_action_trace_path" default=""/>
+@@ -288,6 +289,7 @@
+     <param name="wait_retry_mode" value="$(arg wait_retry_mode)"/>
+     <param name="recheck_progress_mode" value="$(arg recheck_progress_mode)"/>
+     <param name="opening_probe_mode" value="$(arg opening_probe_mode)"/>
++    <param name="opening_probe_lookahead_m" value="$(arg opening_probe_lookahead_m)"/>
+     <param name="policy_wait_margin" value="$(arg policy_wait_margin)"/>
+     <param name="starts_policy_training" value="$(arg start_mappo_training)"/>
+     <param name="starts_network_policy" value="$(arg start_network_policy)"/>
+diff --git a/turtlebot_ddpg/scripts/voronoi_exploration/exploration_coordinator.py b/turtlebot_ddpg/scripts/voronoi_exploration/exploration_coordinator.py
+index 29e16f2..8de2475 100755
+--- a/turtlebot_ddpg/scripts/voronoi_exploration/exploration_coordinator.py
++++ b/turtlebot_ddpg/scripts/voronoi_exploration/exploration_coordinator.py
+@@ -738,6 +738,10 @@ class Coordinator(object):
+         if self.policy_on_empty_frontiers and self.policy_wait_mode != 'cancel':
+             raise ValueError('Empty-frontier policy ticks require explicit waypoint cancellation')
+         self.opening_probe_mode = rospy.get_param('~opening_probe_mode', 'off')
++        self.opening_probe_lookahead = float(rospy.get_param(
++            '~opening_probe_lookahead_m', MAX_WAYPOINT_DIST))
++        if not 0.4 <= self.opening_probe_lookahead <= MAX_WAYPOINT_DIST:
++            raise ValueError('opening_probe_lookahead_m must be between 0.4 and 2.5 m')
+         if self.opening_probe_mode not in ('off', 'stalled', 'wait_retry'):
+             raise ValueError('Invalid opening_probe_mode')
+         if self.opening_probe_mode != 'off' and (
+@@ -1025,6 +1029,7 @@ class Coordinator(object):
+                 reward_only_coverage=self.reward_only_coverage,
+                 policy_on_empty_frontiers=self.policy_on_empty_frontiers,
+                 opening_probe_mode=self.opening_probe_mode,
++                opening_probe_lookahead_m=self.opening_probe_lookahead,
+                 policy_wait_hold_s=self.policy_wait_hold_s,
+                 policy_wait_margin=self.policy_wait_margin,
+                 depth_velocity_mode=self.depth_velocity_mode,
+@@ -1855,7 +1860,8 @@ class Coordinator(object):
+                 trigger='team_stall' if stalled else 'wait_retry',
+                 wait_cancellation_stamps=list(cancellations), map=map_evidence(grid, self.xs, self.ys))
+             cancellations.clear()
+-            self._publish_navigation_waypoint(name, pos, target, self.current_path[name])
++            self._publish_navigation_waypoint(name, pos, target, self.current_path[name],
++                                              lookahead=self.opening_probe_lookahead)
+             return True
+         self._trace_probe_check(name, now, clearance, 'no_route' if choices else 'no_opening')
+         return False
+@@ -1896,7 +1902,8 @@ class Coordinator(object):
+                 reason = 'blocked'
+             else:
+                 self.current_path[name] = [(self.xs[x], self.ys[y]) for x, y in path]
+-                self._publish_navigation_waypoint(name, pos, goal, self.current_path[name])
++                self._publish_navigation_waypoint(name, pos, goal, self.current_path[name],
++                                                  lookahead=self.opening_probe_lookahead)
+                 return True
+         elapsed, _ = self._frontier_trace_snapshot()
+         self.frontier_trace.record(
+@@ -1912,20 +1919,20 @@ class Coordinator(object):
+             self._retire_policy_waypoint(name)
+         return True
+ 
+-    def _next_waypoint(self, pos, target, path_xy):
++    def _next_waypoint(self, pos, target, path_xy, lookahead=MAX_WAYPOINT_DIST):
+         if path_xy:
+-            return waypoint_along_path(path_xy, pos, MAX_WAYPOINT_DIST)
++            return waypoint_along_path(path_xy, pos, lookahead)
+         direction = np.asarray(target) - pos
+         distance = np.linalg.norm(direction)
+-        return pos + direction * min(1.0, MAX_WAYPOINT_DIST / max(distance, 1e-9))
++        return pos + direction * min(1.0, lookahead / max(distance, 1e-9))
+ 
+-    def _publish_navigation_waypoint(self, name, pos, goal, path):
+-        requested = self._next_waypoint(pos, goal, path)
++    def _publish_navigation_waypoint(self, name, pos, goal, path, *, lookahead=MAX_WAYPOINT_DIST):
++        requested = self._next_waypoint(pos, goal, path, lookahead)
+         waypoint = requested
+         if self.waypoint_visibility_mode != 'off':
+             grid = self.grid.copy()
+             visible = visible_lookahead(grid, pos, path, requested, self._cell_index,
+-                                        MAX_WAYPOINT_DIST,
++                                        lookahead,
+                                         avoid_occupied_corners=self.waypoint_visibility_mode == 'corner_safe')
+             if self.waypoint_visibility_mode in ('shorten', 'corner_safe'):
+                 waypoint = visible
+@@ -1935,6 +1942,7 @@ class Coordinator(object):
+                     'waypoint_visibility', robot=name, elapsed_sim_s=elapsed,
+                     control_stamp=self._control_now(), frontier_id=int(self.current_goal_id[name]),
+                     origin_xy=pos.tolist(), target_xy=list(goal), path_xy=path,
++                    lookahead_m=lookahead,
+                     requested_xy=requested.tolist(),
+                     candidate_xy=None if visible is None else visible.tolist(),
+                     published_xy=None if waypoint is None else waypoint.tolist(),

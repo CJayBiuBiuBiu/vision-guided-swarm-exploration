@@ -29,6 +29,13 @@ def audit_waypoints(run, events, directory):
     require(events[0]["waypoint_visibility_mode"] == mode, "Waypoint mode differs")
     counts = dict(waypoint_checks=0, requested_blocked_waypoints=0, published_waypoints=0,
                   published_blocked_waypoints=0, shortened_waypoints=0, withheld_waypoints=0)
+    probe_limit = run.get("opening_probe_lookahead_m")
+    probes = {(e["robot"], e["frontier_id"]) for e in events if e["event"] == "opening_probe_start"}
+    if probe_limit is not None:
+        from near_goal_tracking import NEAR_GOAL_RANGE_M
+
+        require(events[0]["opening_probe_lookahead_m"] == probe_limit, "Opening lookahead differs")
+        counts.update(probe_waypoints=0, probe_waypoints_within_near_range=0)
     if run.get("corner_path_study"):
         counts.update(path_snapshots_with_occupied_corner=0, published_corner_crossings=0)
     for event in events:
@@ -45,12 +52,15 @@ def audit_waypoints(run, events, directory):
 
         pos = np.asarray(event["origin_xy"])
         path = event["path_xy"]
+        on_probe = (event["robot"], event.get("frontier_id")) in probes
+        lookahead = probe_limit if probe_limit is not None and on_probe else MAX_WAYPOINT_DIST
+        require(event.get("lookahead_m", MAX_WAYPOINT_DIST) == lookahead, "Waypoint lookahead differs")
         if path:
-            requested = waypoint_along_path(path, pos, MAX_WAYPOINT_DIST)
+            requested = waypoint_along_path(path, pos, lookahead)
         else:
             vector = np.asarray(event["target_xy"]) - pos
-            requested = pos + vector * min(1.0, MAX_WAYPOINT_DIST / max(np.linalg.norm(vector), 1e-9))
-        visible = visible_lookahead(grid, pos, path, requested, cell, MAX_WAYPOINT_DIST, **corner_options)
+            requested = pos + vector * min(1.0, lookahead / max(np.linalg.norm(vector), 1e-9))
+        visible = visible_lookahead(grid, pos, path, requested, cell, lookahead, **corner_options)
         issued = event["published_xy"]
         require(equal_point(event["requested_xy"], requested)
                 and equal_point(event["candidate_xy"], visible)
@@ -70,6 +80,9 @@ def audit_waypoints(run, events, directory):
         require(not blocked or mode == "observe", "Issued waypoint crosses occupied cells")
         counts["published_waypoints"] += 1
         counts["published_blocked_waypoints"] += blocked
+        if probe_limit is not None and on_probe:
+            counts["probe_waypoints"] += 1
+            counts["probe_waypoints_within_near_range"] += np.linalg.norm(np.asarray(issued) - pos) <= NEAR_GOAL_RANGE_M
         if run.get("corner_path_study"):
             end = cell(*issued)
             counts["published_corner_crossings"] += (

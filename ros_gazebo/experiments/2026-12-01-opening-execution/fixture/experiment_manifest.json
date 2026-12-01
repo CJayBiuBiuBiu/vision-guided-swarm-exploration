@@ -1,0 +1,268 @@
+{
+  "archive_sha256": "6ea999ee5a690ed9bceabf77a1d7f827a1c3ab620cd434a52cffd50335c058c6",
+  "cases": [
+    {
+      "archived_sample_s": 111.254,
+      "gate": [
+        31,
+        27
+      ],
+      "lookahead": 2.5,
+      "map": {
+        "cells": "eJzt1EESgCAIBVA/9z90jqZIoki1hJUx7+NGInJWclX48OHD/+f1X1FtADNSA62RPVp2zQE0no8J9arexH1G12Ml4jN7vuTBMbZY0DKge06czS8fmLXiZ7L0JwEJnN473/Y0eXO89Hv+ytP48XxfprcDIqw84W3Y4/tSOecfB+TSDtUaZdFRV0p6EZJr/6UuoF0GXw==",
+        "origin": [
+          -4.7,
+          -4.9
+        ],
+        "resolution": 0.20000000000000018,
+        "shape": [
+          50,
+          48
+        ]
+      },
+      "name": "start1_long",
+      "normal": [
+        0,
+        -1
+      ],
+      "spawn": [
+        0.9759142737794892,
+        1.3139067549545516,
+        -0.2959449206303775
+      ],
+      "stem": [
+        [
+          31,
+          27
+        ],
+        [
+          31,
+          26
+        ],
+        [
+          31,
+          25
+        ],
+        [
+          31,
+          24
+        ],
+        [
+          31,
+          23
+        ],
+        [
+          31,
+          22
+        ],
+        [
+          31,
+          21
+        ],
+        [
+          31,
+          20
+        ]
+      ]
+    },
+    {
+      "archived_sample_s": 111.254,
+      "gate": [
+        31,
+        27
+      ],
+      "lookahead": 0.85,
+      "map": {
+        "cells": "eJzt1EESgCAIBVA/9z90jqZIoki1hJUx7+NGInJWclX48OHD/+f1X1FtADNSA62RPVp2zQE0no8J9arexH1G12Ml4jN7vuTBMbZY0DKge06czS8fmLXiZ7L0JwEJnN473/Y0eXO89Hv+ytP48XxfprcDIqw84W3Y4/tSOecfB+TSDtUaZdFRV0p6EZJr/6UuoF0GXw==",
+        "origin": [
+          -4.7,
+          -4.9
+        ],
+        "resolution": 0.20000000000000018,
+        "shape": [
+          50,
+          48
+        ]
+      },
+      "name": "start1_short",
+      "normal": [
+        0,
+        -1
+      ],
+      "spawn": [
+        0.9759142737794892,
+        1.3139067549545516,
+        -0.2959449206303775
+      ],
+      "stem": [
+        [
+          31,
+          27
+        ],
+        [
+          31,
+          26
+        ],
+        [
+          31,
+          25
+        ],
+        [
+          31,
+          24
+        ],
+        [
+          31,
+          23
+        ],
+        [
+          31,
+          22
+        ],
+        [
+          31,
+          21
+        ],
+        [
+          31,
+          20
+        ]
+      ]
+    },
+    {
+      "archived_sample_s": 113.504,
+      "gate": [
+        31,
+        27
+      ],
+      "lookahead": 0.85,
+      "map": {
+        "cells": "eJzt1EsWgCAIBVBh/4uuNMQn/tCpjIguZOdEzM4Irrj++uuv3/NEFBD0fkWp8PqvPP93SSH6P+1zEkYxI00lizllXYQKadCM4aYa9IyeDW957bDj2z69WH2axnks6fqFhgrMH+Ccf3aepfHox3zLc3kRRrrl5w3QbD/hcbPH56Vyzl9uwKUtQgpx0SmtFHpowrU/iQcc/wZ8",
+        "origin": [
+          -4.7,
+          -4.9
+        ],
+        "resolution": 0.20000000000000018,
+        "shape": [
+          50,
+          48
+        ]
+      },
+      "name": "start2_short",
+      "normal": [
+        0,
+        -1
+      ],
+      "spawn": [
+        1.3520878488156718,
+        1.162328358305111,
+        -0.6123089001420767
+      ],
+      "stem": [
+        [
+          31,
+          27
+        ],
+        [
+          31,
+          26
+        ],
+        [
+          31,
+          25
+        ],
+        [
+          31,
+          24
+        ],
+        [
+          31,
+          23
+        ],
+        [
+          31,
+          22
+        ],
+        [
+          31,
+          21
+        ],
+        [
+          31,
+          20
+        ]
+      ]
+    },
+    {
+      "archived_sample_s": 113.504,
+      "gate": [
+        31,
+        27
+      ],
+      "lookahead": 2.5,
+      "map": {
+        "cells": "eJzt1EsWgCAIBVBh/4uuNMQn/tCpjIguZOdEzM4Irrj++uuv3/NEFBD0fkWp8PqvPP93SSH6P+1zEkYxI00lizllXYQKadCM4aYa9IyeDW957bDj2z69WH2axnks6fqFhgrMH+Ccf3aepfHox3zLc3kRRrrl5w3QbD/hcbPH56Vyzl9uwKUtQgpx0SmtFHpowrU/iQcc/wZ8",
+        "origin": [
+          -4.7,
+          -4.9
+        ],
+        "resolution": 0.20000000000000018,
+        "shape": [
+          50,
+          48
+        ]
+      },
+      "name": "start2_long",
+      "normal": [
+        0,
+        -1
+      ],
+      "spawn": [
+        1.3520878488156718,
+        1.162328358305111,
+        -0.6123089001420767
+      ],
+      "stem": [
+        [
+          31,
+          27
+        ],
+        [
+          31,
+          26
+        ],
+        [
+          31,
+          25
+        ],
+        [
+          31,
+          24
+        ],
+        [
+          31,
+          23
+        ],
+        [
+          31,
+          22
+        ],
+        [
+          31,
+          21
+        ],
+        [
+          31,
+          20
+        ]
+      ]
+    }
+  ],
+  "ddpg_sha256": "2eae93434e7cc755f15992a73edec561ae2569e0573c4b9faf6b4d85a443bc21",
+  "gazebo_seed": 84011,
+  "horizon_s": 17.0,
+  "reference_sha256": "c125ed959232e6ada1977043aafd762e609370a44d3ec53d1b27da2fc68c85f5",
+  "runner_sha256": "73690b8566dca6fa9e26ff194150c256b459b9aa3330547c54bcadca85165f1f",
+  "source_tree": "02779f0eb9c119b10e6ff9b8cd33fbfb0d5065a5",
+  "world_sha256": "b2380e60e96bfb930e17c60e620ee30e1320d91601c17225f6844936c1a315c4"
+}

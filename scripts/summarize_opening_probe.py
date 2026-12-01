@@ -44,6 +44,9 @@ def summarize(runs, output):
         row.update(first_opening_probe_s=run["first_opening_probe_s"], path_m=run["path_m"],
                    near_collision_events=run["near_collision_events"],
                    recovery_results=run["recovery_results"], recovery_successes=run["recovery_successes"])
+        if stage == "opening_execution":
+            row.update({key: run[key] for key in ("opening_probe_lookahead_m", "probe_waypoints",
+                        "probe_waypoints_within_near_range", "tracking_samples", "near_goal_samples")})
         rows.append(row)
         pairs.setdefault(key, {})[label] = row
 
