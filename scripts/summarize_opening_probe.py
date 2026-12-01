@@ -8,8 +8,31 @@ from statistics import mean
 from run_clearance_study import digest, preserve_json
 from run_frontier_release_study import schedule as passage_schedule
 from run_matched_vision_training import write_csv
+from run_policy_goal_retention import read_json_lines
 from run_wait_aligned_training import PROBE_STAGES, schedule
 from summarize_repeat64 import analyse, identify, read_runs
+
+
+def probe_execution(run, directory):
+    events = read_json_lines(directory / "decisions.jsonl")
+    ends = {e["frontier_id"]: e for e in events if e["event"] == "opening_probe_end"}
+    samples = {}
+    for start in (event for event in events if event["event"] == "opening_probe_start"):
+        robot = start["robot"]
+        if robot not in samples:
+            samples[robot] = read_json_lines(directory / "local_tracking" / f"{robot}.jsonl")
+        stop = ends.get(start["frontier_id"])
+        if stop is None:
+            finish = events[-1]["elapsed_sim_s"] + start["control_stamp"] - start["elapsed_sim_s"]
+        else:
+            finish = stop["control_stamp"]
+        active = [row for row in samples[robot] if start["control_stamp"] <= row["sim_s"] < finish]
+        yield dict(environment_seed=run["environment_seed"], arm=run["case_label"], robot=robot,
+                   frontier_id=start["frontier_id"], start_s=start["elapsed_sim_s"],
+                   outcome=stop["reason"] if stop else "horizon", duration_s=finish - start["control_stamp"],
+                   commands=len(active), near_goal_commands=sum(row["source"] == "near_goal" for row in active),
+                   ddpg_commands=sum(row["source"] == "ddpg" for row in active),
+                   min_laser_m=min((row["min_laser_m"] for row in active), default=None))
 
 
 def summarize(runs, output):
@@ -28,7 +51,7 @@ def summarize(runs, output):
     if len(accepted) != len(plan) or len(records) != len(plan):
         raise ValueError("Opening probe runs are missing or duplicated")
 
-    rows, pairs = [], {}
+    rows, pairs, execution = [], {}, []
     _, geometries = passage_schedule("formal")
     for planned in plan:
         key = identify(planned)
@@ -47,6 +70,7 @@ def summarize(runs, output):
         if stage == "opening_execution":
             row.update({key: run[key] for key in ("opening_probe_lookahead_m", "probe_waypoints",
                         "probe_waypoints_within_near_range", "tracking_samples", "near_goal_samples")})
+            execution.extend(probe_execution(run, directory))
         rows.append(row)
         pairs.setdefault(key, {})[label] = row
 
@@ -87,6 +111,8 @@ def summarize(runs, output):
     output.mkdir(parents=True, exist_ok=True)
     write_csv(output / "run_diagnostics.csv", rows)
     write_csv(output / "paired_differences.csv", differences)
+    if execution:
+        write_csv(output / "probe_execution.csv", execution)
     revision_path = runs / "audit_revision_manifest.json"
     audit_revision = {"audit_revision_sha256": digest(revision_path)} if revision_path.is_file() else {}
     preserve_json(output / "summary.json", dict(

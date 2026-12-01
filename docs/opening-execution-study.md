@@ -50,6 +50,39 @@ verifies local controller activation and the published
 laser-scaled command from the recorded inputs. The two cases
 provide a diagnostic comparison.
 
+| Environment seed | Coverage at 2.5 m | Coverage at 0.85 m | First crossing at 2.5 m | First crossing at 0.85 m |
+| --- | ---: | ---: | ---: | ---: |
+| 84011 | 39.87% | 56.61% | No crossing | 63.50 s |
+| 84000 | 58.64% | 74.07% | 56.75 s | 81.50 s |
+
+All four trials passed the second audit. Each of the 3,214
+issued waypoints passed its recorded scan-map check. On seed
+84011, 72 of 72 issued probe waypoints were within the 1 m
+geometric tracking range in the short arm, compared with 10
+of 15 in the long arm. On seed 84000 neither arm activated a
+probe. Differences in that pair reflect variation in the
+common controller. No run reached 90% coverage.
+
+[Coverage curves and paired diagnostics](../ros_gazebo/experiments/2026-12-01-opening-execution/analysis/).
+
+### After the crossing on seed 84011
+
+Robot 2 started the short probe at 51.503 s, crossed at
+63.502 s, and reached its temporary goal at 64.756 s.
+The near-goal tracker handled all 132 navigation commands
+in that probe. Team coverage grew by 1.98 percentage points
+in the first 30 s after crossing.
+
+After the probe, MAPPO gave robot 2 another 17 assignments.
+All ended on WAIT. Fourteen selected the same point. In a
+37 s window of this repeated-selection period, the median
+front clearance was 0.202 m. The median requested forward
+speed was 0.0485 m/s, and the speed shield reduced the
+median published forward speed to 0.00062 m/s. The clearance
+and command traces explain the late motion plateau in this
+rollout. The WAIT outcomes identify repeated target
+selection under those conditions.
+
 ## Reproduce
 
 Prepare the workspace through patch 35, then build and source

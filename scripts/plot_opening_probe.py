@@ -16,6 +16,8 @@ from summarize_repeat64 import read_runs
 def plot(runs, output):
     manifest = json.loads((runs / "experiment_manifest.json").read_text())
     labels = tuple(dict.fromkeys(run["case_label"] for run in manifest["runs"]))
+    legend = ("2.5 m lookahead", "0.85 m lookahead") if manifest["stage"] == "opening_execution" else (
+        "Probe off", "Probe enabled")
     pairs = defaultdict(dict)
     for run, directory in read_runs(runs, labels):
         pairs[run["environment_seed"]][run["case_label"]] = (
@@ -42,7 +44,7 @@ def plot(runs, output):
                 sample = max(i for i, time in enumerate(times) if time <= trigger)
                 ax.plot(trigger, coverage[sample], marker="D", ms=4.5,
                         markerfacecolor="white", markeredgecolor=color)
-        scene = pair["probe_off"][0]["scene"].replace("_", " ").capitalize()
+        scene = pair[labels[0]][0]["scene"].replace("_", " ").capitalize()
         ax.set_title(f"{scene} · Seed {seed}", loc="left", fontsize=10)
         ax.set_xlim(0, 120.25)
         ax.set_ylim(0, 100)
@@ -56,8 +58,8 @@ def plot(runs, output):
     fig.text(0.5, 0.14 if nrows == 1 else 0.12, "Simulation time (s)", ha="center")
     fig.text(0.025, 0.53, "Explored area", va="center", rotation="vertical")
     fig.legend(handles=[
-        Line2D([], [], color=colors["probe_off"], lw=1.6, label="Probe off"),
-        Line2D([], [], color=colors[labels[1]], lw=1.6, label="Probe enabled"),
+        Line2D([], [], color=colors[labels[0]], lw=1.6, label=legend[0]),
+        Line2D([], [], color=colors[labels[1]], lw=1.6, label=legend[1]),
         Line2D([], [], color="#3F4850", marker="o", linestyle="none", label="Confirmed crossing"),
         Line2D([], [], color=colors[labels[1]], marker="D", linestyle="none",
                markerfacecolor="white", label="First probe start"),
