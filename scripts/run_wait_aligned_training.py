@@ -60,9 +60,20 @@ def verify_curriculum_spawns(geometries):
                 raise ValueError(f"Curriculum spawn is obstructed or on the wrong side in {scene}")
 
 
+def repeat_schedule():
+    blocks = [run for run in schedule("formal")
+              if run["stage"] == "eval" and run["budget"] == 64]
+    for repeat, order in ((1, blocks), (2, reversed(blocks))):
+        for run in order:
+            yield dict(run, repeat=repeat, case_label=f"repeat_{repeat}")
+
+
 def schedule(stage):
     if stage == "curriculum":
         yield from curriculum_schedule()
+        return
+    if stage == "repeat64":
+        yield from repeat_schedule()
         return
     smoke = stage == "smoke"
     seeds = (62600,) if smoke else (62600, 62601, 62602)
@@ -90,10 +101,10 @@ def schedule(stage):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("stage", choices=("smoke", "formal", "curriculum"))
+    parser.add_argument("stage", choices=("smoke", "formal", "curriculum", "repeat64"))
     parser.add_argument("ros_project", type=Path)
     parser.add_argument("parent_output", type=Path,
-                        help="Archived 32-update baseline, or completed 64-update run for curriculum")
+                        help="Archived 32-update baseline, or completed 64-update run for continuation or retests")
     parser.add_argument("rgb", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--audit-only", action="store_true")
@@ -113,11 +124,13 @@ def main():
     runs = list(schedule(args.stage))
     _, geometries = passage_schedule("formal")
     curriculum = args.stage == "curriculum"
-    if curriculum:
+    use_aligned_parent = curriculum or args.stage == "repeat64"
+    if use_aligned_parent:
         parent_manifest = parent_output / "experiment_manifest.json"
         if (digest(parent_manifest) != CURRICULUM_PARENT_SHA256
                 or len(csv_rows(parent_output / "evaluation_runs.csv")) != 18):
-            raise ValueError("Curriculum requires the audited 64-update parent experiment")
+            raise ValueError("This stage requires the audited 64-update parent experiment")
+    if curriculum:
         _, route_geometries = route_schedule("formal")
         geometries["divided_rooms"] = route_geometries["divided_rooms"]
         verify_curriculum_spawns(geometries)
@@ -127,7 +140,7 @@ def main():
         record = json.loads(marker.read_text())
         path = parent_output / record["directory"] / "endpoint.pt"
         if digest(path) != record["result"]["endpoint_sha256"] or (
-                curriculum and record["result"]["updates"] != 64):
+                use_aligned_parent and record["result"]["updates"] != 64):
             raise ValueError(f"Parent checkpoint fingerprint or budget differs: {path}")
         baselines[seed] = path
 
@@ -189,14 +202,14 @@ def main():
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         scenes = {run["scene"] for run in runs if run.get("scene")}
         worlds = {scene: create_world(scene, geometries[scene], output) for scene in sorted(scenes)}
-        if curriculum:
+        if use_aligned_parent:
             prior_inputs = json.loads(parent_manifest.read_text())["inputs"]
             ddpg = package / "scripts/fd_replay/play_human_data/actormodel-450-500.h5"
             if (digest(rgb) != prior_inputs["rgb"] or digest(ddpg) != prior_inputs["ddpg"]
                     or any([digest(p) for p in worlds[scene]] != prior_inputs["runtime_worlds"][scene]
                            for scene in TEST_MAPS)):
-                raise ValueError("Curriculum must preserve the audited low-level model and evaluation worlds")
-        parent_details = {"parent_manifest_sha256": CURRICULUM_PARENT_SHA256} if curriculum else {}
+                raise ValueError("This stage must preserve the audited low-level model and evaluation worlds")
+        parent_details = {"parent_manifest_sha256": CURRICULUM_PARENT_SHA256} if use_aligned_parent else {}
         preserve_json(output / "experiment_manifest.json", dict(
             stage=args.stage, source_tree=tree, plan=PLAN, runs=runs, **parent_details,
             inputs=dict(rgb=digest(rgb),
@@ -211,7 +224,7 @@ def main():
         if args.plan_only:
             return
 
-        history = {(seed, 64): path for seed, path in baselines.items()} if curriculum else {}
+        history = {(seed, 64): path for seed, path in baselines.items()} if use_aligned_parent else {}
         training, evaluation = [], []
         for run in runs:
             seed = run["seed"]
@@ -238,7 +251,8 @@ def main():
         for scene in {row["scene"] for row in evaluation}:
             if len({row["coverage_mask_sha256"] for row in evaluation if row["scene"] == scene}) != 1:
                 raise ValueError(f"Reference masks differ for {scene}")
-        write_csv(output / "training_runs.csv", training)
+        if training:
+            write_csv(output / "training_runs.csv", training)
         write_csv(output / "evaluation_runs.csv", evaluation)
 
 
