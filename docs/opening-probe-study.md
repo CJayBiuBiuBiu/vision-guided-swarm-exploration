@@ -46,8 +46,9 @@ requires the event in both arms.
 
 ## Reproduce
 
-Prepare patch 33, build and source that ROS workspace, and set
-`ALIGNED_RUNS` to the audited 64-update parent directory.
+Use the experiment runner from commit `3965ae2`. Prepare the
+workspace through patch 33. Build and source that ROS workspace
+and set `ALIGNED_RUNS` to the audited 64-update parent directory.
 
 ```sh
 python3 scripts/run_wait_aligned_training.py opening_probe "$ROS_PROJECT" "$ALIGNED_RUNS" "$RGB" "$RUNS"
@@ -58,3 +59,21 @@ python3 scripts/summarize_opening_probe.py "$RUNS" "$ANALYSIS"
 For earlier studies, prepare a new workspace using
 `scripts/prepare_ros_gazebo.py DESTINATION --through-patch 32`
 or the patch number specified by the study.
+
+## Results
+
+All eight runs passed the second audit. The probe started zero
+times in four enabled runs. Final coverage averaged 56.85% with
+the probe off and 54.55% with it enabled. The corresponding
+first-crossing counts were two and one. The enabled runs never
+used the probe, so the observed differences give no evidence
+about the effect of an executed probe. No run reached 90%.
+
+Replay found that the 4 m total route limit excluded some
+known-free approaches. The team stall and route criteria could
+also occur at different times. For two enabled runs, the
+available replay snapshots had no eligible route even with a
+6 m limit. The first study therefore identifies both triggering
+and route availability as constraints.
+
+[Paired metrics and coverage trajectories](../ros_gazebo/experiments/2026-12-01-opening-probe/analysis/).

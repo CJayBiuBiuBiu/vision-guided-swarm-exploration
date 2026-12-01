@@ -1,0 +1,31 @@
+{
+  "arms": {
+    "probe_off": {
+      "approaches": 2,
+      "audited_waypoints": 2974,
+      "crossings": 2,
+      "crossings_by_60s": 1,
+      "mean_coverage_pct": 56.852450000000005,
+      "near_collision_events": 6,
+      "probe_goals_reached": 0,
+      "probe_starts": 0,
+      "reached_90_by_budget": 0,
+      "runs": 4,
+      "stuck_events": 31
+    },
+    "probe_stalled": {
+      "approaches": 1,
+      "audited_waypoints": 2610,
+      "crossings": 1,
+      "crossings_by_60s": 0,
+      "mean_coverage_pct": 54.547025,
+      "near_collision_events": 1,
+      "probe_goals_reached": 0,
+      "probe_starts": 0,
+      "reached_90_by_budget": 0,
+      "runs": 4,
+      "stuck_events": 25
+    }
+  },
+  "manifest_sha256": "5d10af08072bc2bb1cebe35f1457fbbcc408cda6ef4e7b056ef472f24c6f6feb"
+}
