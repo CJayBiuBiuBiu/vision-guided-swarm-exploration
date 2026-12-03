@@ -130,6 +130,8 @@ The [post-probe retry study](post-probe-retry-study.md) tests a
 robot-local cooldown after repeated low-clearance goal cancellations.
 The [applied-speed stall study](attenuated-stall-study.md) checks
 whether a robot can recover when the speed shield permits only slow motion.
+The [recovery window retest](recovery-window-retest.md) checks the
+clear-entry recovery in matched three-robot simulations.
 The [RGB encoder audit](rgb-encoder-audit.md) compares the checkpoints
 and tests whether their direction scores agree with the planar scan. The [closed-loop retest](rgb-encoder-retest.md)
 checks the corrected checkpoint with matched trials and a frozen actor.

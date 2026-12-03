@@ -28,7 +28,9 @@ OPENING_PROBE_FOLLOWUP_TREE = "111f400b1d2e71550bf2bdb377f1759345334767"
 OPENING_EXECUTION_TREE = "02779f0eb9c119b10e6ff9b8cd33fbfb0d5065a5"
 POST_PROBE_RETRY_TREE = "84e005c6a16e80dffb2a3ed0356b6a2460ff57a6"
 ATTENUATED_STALL_TREE = "40e21a3c9798056e6762ddb665789638db371c21"
-TRACKING_STAGES = ("opening_execution", "opening_exit_retry", "opening_escape")
+RECOVERY_WINDOW_TREE = "af6bdbb92463f26f878b6f579ae8b0b2c98de990"
+TRACKING_STAGES = ("opening_execution", "opening_exit_retry", "opening_escape", "opening_recovery_window")
+RECOVERY_STAGES = ("opening_escape", "opening_recovery_window")
 PROBE_STAGES = ("opening_probe", "opening_probe_followup", *TRACKING_STAGES)
 PROBE_FOLLOWUP_ORIGINAL_PLAN = "d6b322a06cfb8b3bf29e6676bb551fe77ebd0571a0571d9ab2154ba95f729827"
 CURRICULUM_SPAWNS = {
@@ -78,10 +80,19 @@ def repeat_schedule():
 
 def opening_probe_schedule(stage):
     if stage in TRACKING_STAGES:
-        seeds = (84011, 84000)
+        seeds = (84011, 84000, 84021) if stage == "opening_recovery_window" else (84011, 84000)
         blocks = {run["environment_seed"]: run for run in schedule("formal")
                   if run["stage"] == "eval" and run["budget"] == 64}
         for index, seed in enumerate(seeds):
+            if stage == "opening_recovery_window":
+                modes = ("stop", "clear") if index % 2 == 0 else ("clear", "stop")
+                for mode in modes:
+                    yield dict(blocks[seed], opening_probe_mode="wait_retry",
+                               opening_probe_lookahead_m=0.85, local_tracking_mode="near_goal",
+                               wait_retry_mode="post_probe_cooldown", stuck_continuity_mode="attenuated",
+                               recovery_motion_mode="displacement", recovery_entry_mode=mode,
+                               case_label=f"window_{mode}")
+                continue
             if stage == "opening_escape":
                 modes = ("shielded", "attenuated") if index == 0 else ("attenuated", "shielded")
                 for mode in modes:
@@ -214,7 +225,8 @@ def main():
                      "opening_probe_followup": OPENING_PROBE_FOLLOWUP_TREE,
                      "opening_execution": OPENING_EXECUTION_TREE,
                      "opening_exit_retry": POST_PROBE_RETRY_TREE,
-                     "opening_escape": ATTENUATED_STALL_TREE}.get(args.stage, SOURCE_TREE)
+                     "opening_escape": ATTENUATED_STALL_TREE,
+                     "opening_recovery_window": RECOVERY_WINDOW_TREE}.get(args.stage, SOURCE_TREE)
     if Path(found).resolve() != package or tree != expected_tree:
         raise ValueError("Use the ROS workspace matching the published source fingerprint")
 
@@ -261,6 +273,8 @@ def main():
         if "stuck_continuity_mode" in run:
             overrides.update(stuck_continuity_mode=run["stuck_continuity_mode"],
                              recovery_motion_mode=run["recovery_motion_mode"])
+        if "recovery_entry_mode" in run:
+            overrides["recovery_entry_mode"] = run["recovery_entry_mode"]
         if run.get("scene"):
             path, reference = worlds[run["scene"]]
             geometry = geometries[run["scene"]]
@@ -342,9 +356,9 @@ def main():
             audited_scripts += ("audit_opening_probe.py", "audit_waypoint_visibility.py")
         if args.stage in TRACKING_STAGES:
             audited_scripts += ("audit_local_tracking.py",)
-        if args.stage in ("opening_exit_retry", "opening_escape"):
+        if args.stage == "opening_exit_retry" or args.stage in RECOVERY_STAGES:
             audited_scripts += ("audit_wait_retry.py",)
-        if args.stage == "opening_escape":
+        if args.stage in RECOVERY_STAGES:
             audited_scripts += ("audit_shield_stall.py", "audit_recovery_displacement.py")
         manifest = dict(
             stage=args.stage, source_tree=tree, plan=PLAN, runs=runs, **parent_details,

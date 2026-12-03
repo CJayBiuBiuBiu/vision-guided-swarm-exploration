@@ -9,7 +9,7 @@ from run_clearance_study import digest, preserve_json
 from run_frontier_release_study import schedule as passage_schedule
 from run_matched_vision_training import write_csv
 from run_policy_goal_retention import read_json_lines
-from run_wait_aligned_training import PROBE_STAGES, TRACKING_STAGES, schedule
+from run_wait_aligned_training import PROBE_STAGES, RECOVERY_STAGES, TRACKING_STAGES, schedule
 from summarize_repeat64 import analyse, identify, read_runs
 
 
@@ -73,9 +73,11 @@ def summarize(runs, output):
             execution.extend(probe_execution(run, directory))
         if stage == "opening_exit_retry":
             row.update({key: value for key, value in run.items() if key.startswith("wait_retry_")})
-        if stage == "opening_escape":
+        if stage in RECOVERY_STAGES:
             row.update({key: value for key, value in run.items()
                         if key.startswith(("stall_recover", "motion_")) or key == "interrupted_shield_stalls"})
+        if stage == "opening_recovery_window":
+            row["recovery_entry_mode"] = run["recovery_entry_mode"]
         rows.append(row)
         pairs.setdefault(key, {})[label] = row
 
@@ -126,9 +128,13 @@ def summarize(runs, output):
             for key in ("wait_retry_failures", "wait_retry_cooldown_candidates",
                         "wait_retry_activations", "wait_retry_quick_reassignments"):
                 arms[label][key] = sum(row[key] for row in rows if row["source"] == label)
-    if stage == "opening_escape":
+    if stage in RECOVERY_STAGES:
+        metrics = ("interrupted_shield_stalls", "stall_recoveries_completed", "stall_recoveries_cleared")
+        if stage == "opening_recovery_window":
+            metrics += ("motion_completions", "motion_cleared_region", "motion_time_limit",
+                        "motion_insufficient_progress")
         for label in labels:
-            for key in ("interrupted_shield_stalls", "stall_recoveries_completed", "stall_recoveries_cleared"):
+            for key in metrics:
                 arms[label][key] = sum(row[key] for row in rows if row["source"] == label)
     preserve_json(output / "summary.json", dict(
         manifest_sha256=digest(manifest_path),

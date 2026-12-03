@@ -20,6 +20,7 @@ def plot(runs, output):
         "opening_execution": ("2.5 m lookahead", "0.85 m lookahead"),
         "opening_exit_retry": ("Observe retries", "Apply cooldown"),
         "opening_escape": ("Hard-stop detector", "Applied-speed detector"),
+        "opening_recovery_window": ("Original recovery", "Clear entry and progress window"),
     }.get(manifest["stage"], ("Probe off", "Probe enabled"))
     pairs = defaultdict(dict)
     for run, directory in read_runs(runs, labels):
@@ -30,8 +31,10 @@ def plot(runs, output):
         raise ValueError("Incomplete audited control and probe pairs")
 
     colors = dict(zip(labels, ("#555C66", "#006B77")))
-    nrows = len(pairs) // 2
+    nrows = (len(pairs) + 1) // 2
     fig, panels = plt.subplots(nrows, 2, figsize=(9, 3.15 * nrows), sharex=True, sharey=True)
+    for ax in list(panels.flat)[len(pairs):]:
+        ax.set_visible(False)
     for (seed, pair), ax in zip(sorted(pairs.items()), panels.flat):
         for label in labels:
             run, samples = pair[label]
