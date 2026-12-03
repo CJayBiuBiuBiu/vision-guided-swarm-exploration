@@ -29,6 +29,48 @@ the full observation window is available.
 
 [Frozen schedule and input hashes](../ros_gazebo/experiments/2026-12-03-recovery-window-retest/experiment_manifest.json).
 
+## Results
+
+All six simulations passed the second audit.
+
+| Seed | Original coverage | Refined coverage | Original first crossing | Refined first crossing | Original recoveries clearing the radius | Refined recoveries clearing the radius |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 84011 | 62.11% | 60.90% | 76.75 s | 94.50 s | No recovery | 1/1 |
+| 84000 | 95.37% | 78.09% | 37.25 s | 64.25 s | 3/6 | 5/5 |
+| 84021 | 50.66% | 57.71% | No crossing | 56.75 s | 4/4 | 6/7 |
+
+The original arm cleared the 0.65 m radius in 7 of 10
+completed recoveries. The refined arm cleared it in 12 of
+13. Its remaining recovery reached the time limit. These
+are event counts from the three runs per arm. Several
+events come from the same robot. The arms logged one and
+two LiDAR near-collision threshold events, respectively.
+
+Mean coverage was 69.38% in the original arm and 65.57%
+in the refined arm. The sole 90% attainment was in the
+original 84000 run at 97.504 s. Both arms crossed in that
+pair. The refined run crossed about 27 s later. Before
+the first crossing, the original run logged 5.2
+robot-seconds of recovery and the refined run logged
+10.6. Over the first 30 s after crossing, coverage grew by
+23.25 and 4.12 points, respectively. The timing and
+coverage traces describe these trajectories. Each arm has
+one launch per seed.
+
+On seed 84011, the refined arm also cleared the radius
+after an applied-speed stall. The robot moved 0.655 m in
+5.40 s. The team added 9.03 coverage points during the
+30 s after that escape. The event occurred before the
+team crossed the divider. After crossing, the refined
+run had less than 30 s left on the experiment clock.
+
+The refined mode remains an experimental option. This
+retest supports its ability to move beyond the failure
+radius in these runs. It leaves the 120 s coverage
+objective unresolved.
+
+[Coverage figure and diagnostics](../ros_gazebo/experiments/2026-12-03-recovery-window-retest/analysis/).
+
 ## Reproduce
 
 Prepare through patch 39 and source the built workspace.

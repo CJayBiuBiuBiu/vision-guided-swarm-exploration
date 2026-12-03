@@ -35,6 +35,8 @@ def plot(runs, output):
     fig, panels = plt.subplots(nrows, 2, figsize=(9, 3.15 * nrows), sharex=True, sharey=True)
     for ax in list(panels.flat)[len(pairs):]:
         ax.set_visible(False)
+    if len(pairs) > 1 and len(pairs) % 2:
+        panels.flat[len(pairs) - 2].tick_params(labelbottom=True)
     for (seed, pair), ax in zip(sorted(pairs.items()), panels.flat):
         for label in labels:
             run, samples = pair[label]
@@ -60,7 +62,9 @@ def plot(runs, output):
         ax.spines["top"].set_visible(False)
         ax.spines["right"].set_visible(False)
         ax.grid(False)
-    fig.suptitle("Coverage in matched opening-probe evaluations", y=0.975, fontsize=14)
+    title = ("Coverage in matched recovery evaluations" if manifest["stage"] == "opening_recovery_window"
+             else "Coverage in matched opening-probe evaluations")
+    fig.suptitle(title, y=0.975, fontsize=14)
     fig.text(0.5, 0.14 if nrows == 1 else 0.12, "Simulation time (s)", ha="center")
     fig.text(0.025, 0.53, "Explored area", va="center", rotation="vertical")
     fig.legend(handles=[
