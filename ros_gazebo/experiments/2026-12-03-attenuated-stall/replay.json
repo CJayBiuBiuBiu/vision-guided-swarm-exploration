@@ -1,0 +1,14 @@
+{
+  "attenuated": {
+    "replay_first_candidate_elapsed_s": 105.98,
+    "replay_max_active_s": 4.699,
+    "replay_max_interrupted_active_s": 4.699
+  },
+  "shielded": {
+    "replay_first_candidate_elapsed_s": null,
+    "replay_max_active_s": 1.7,
+    "replay_max_interrupted_active_s": 1.7
+  },
+  "trace_sha256": "2d674a553389241776b6281fdf47dde44d385d5956027a77c70ab02183b78a55",
+  "tracking_sha256": "098071eb48d3f8584b334c195d9af31c3f7914ca1ff7d341900034e6de6d13bf"
+}

@@ -73,6 +73,9 @@ def summarize(runs, output):
             execution.extend(probe_execution(run, directory))
         if stage == "opening_exit_retry":
             row.update({key: value for key, value in run.items() if key.startswith("wait_retry_")})
+        if stage == "opening_escape":
+            row.update({key: value for key, value in run.items()
+                        if key.startswith(("stall_recover", "motion_")) or key == "interrupted_shield_stalls"})
         rows.append(row)
         pairs.setdefault(key, {})[label] = row
 
@@ -122,6 +125,10 @@ def summarize(runs, output):
         for label in labels:
             for key in ("wait_retry_failures", "wait_retry_cooldown_candidates",
                         "wait_retry_activations", "wait_retry_quick_reassignments"):
+                arms[label][key] = sum(row[key] for row in rows if row["source"] == label)
+    if stage == "opening_escape":
+        for label in labels:
+            for key in ("interrupted_shield_stalls", "stall_recoveries_completed", "stall_recoveries_cleared"):
                 arms[label][key] = sum(row[key] for row in rows if row["source"] == label)
     preserve_json(output / "summary.json", dict(
         manifest_sha256=digest(manifest_path),

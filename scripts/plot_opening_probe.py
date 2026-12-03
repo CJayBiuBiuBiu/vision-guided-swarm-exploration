@@ -19,6 +19,7 @@ def plot(runs, output):
     legend = {
         "opening_execution": ("2.5 m lookahead", "0.85 m lookahead"),
         "opening_exit_retry": ("Observe retries", "Apply cooldown"),
+        "opening_escape": ("Hard-stop detector", "Applied-speed detector"),
     }.get(manifest["stage"], ("Probe off", "Probe enabled"))
     pairs = defaultdict(dict)
     for run, directory in read_runs(runs, labels):

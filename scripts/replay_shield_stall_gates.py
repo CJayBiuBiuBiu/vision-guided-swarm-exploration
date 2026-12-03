@@ -11,7 +11,7 @@ import sys
 from run_policy_goal_retention import read_json_lines
 
 
-def replay(trace, samples, robot, stall_class, min_speed):
+def replay(trace, samples, robot, stall_class, min_speed, sample_gate=None):
     # Align coordinator elapsed time with the local controller's simulation clock.
     offsets = Counter(round(event["control_stamp"] - event["elapsed_sim_s"], 3)
                       for event in trace if event["event"] == "waypoint_visibility")
@@ -28,6 +28,8 @@ def replay(trace, samples, robot, stall_class, min_speed):
             monitor.pause(stamp)
         eligible = (sample["front_laser_m"] <= 0.20 and sample["requested_mps"] >= min_speed
                     and 0 <= now - sample["scan_s"] <= 0.40)
+        if sample_gate is not None:
+            eligible = sample_gate(sample)
         ready = monitor.observe(now, sample["xy"], eligible)
         max_active_s = max(max_active_s, monitor.active_s)
         if monitor.interruptions:

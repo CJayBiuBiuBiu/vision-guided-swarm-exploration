@@ -67,7 +67,8 @@ recorded two LiDAR near-collision threshold events.
 
 ## Reproduce
 
-Prepare through patch 36. Build and source that workspace.
+Use experiment runner revision `3b23724`. Prepare through patch
+36. Build and source that workspace.
 Set `ARCHIVED_TRACE` to the decisions trace from the short arm
 on seed 84011 in the opening execution study.
 

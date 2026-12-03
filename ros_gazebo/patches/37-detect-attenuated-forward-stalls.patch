@@ -1,0 +1,91 @@
+diff --git a/turtlebot_ddpg/scripts/voronoi_exploration/multi_robot_explorer.py b/turtlebot_ddpg/scripts/voronoi_exploration/multi_robot_explorer.py
+index ecdeb99..1930dea 100755
+--- a/turtlebot_ddpg/scripts/voronoi_exploration/multi_robot_explorer.py
++++ b/turtlebot_ddpg/scripts/voronoi_exploration/multi_robot_explorer.py
+@@ -42,7 +42,7 @@ from motion_safety import (
+     clearance_guided_turn_direction, clearance_speed_scale,
+     frontal_clearance)
+ from near_goal_tracking import LOCAL_TRACKING_MODES, near_goal_command
+-from shield_stall import MIN_FORWARD_REQUEST_MPS, ShieldStall
++from shield_stall import ShieldStall, shield_stall_sample
+ 
+ STATE_DIM = 28
+ WEIGHTS_PATH = os.path.normpath(os.path.join(
+@@ -369,10 +369,10 @@ def main():
+         '~safety_slow_range', 0.35))
+     route_recovery_mode = rospy.get_param('~route_recovery_mode', 'legacy')
+     stuck_continuity = rospy.get_param('~stuck_continuity_mode', 'reset')
+-    if stuck_continuity not in ('reset', 'shielded'):
++    if stuck_continuity not in ('reset', 'shielded', 'attenuated'):
+         raise ValueError('Invalid stuck_continuity_mode')
+     shield_stall = None
+-    if stuck_continuity == 'shielded':
++    if stuck_continuity != 'reset':
+         if not safety_shield_enabled or route_recovery_mode != 'guarded':
+             raise ValueError('Shielded stall continuity requires the laser shield and guarded recovery')
+         shield_stall = ShieldStall(STUCK_CHECK_WINDOW, STUCK_DIST_THRESHOLD)
+@@ -515,9 +515,9 @@ def main():
+             interrupted_stall = False
+             if shield_stall is not None:
+                 scan_age = rospy.get_time() - agent.last_scan_stamp
+-                blocked = (0 <= scan_age <= 0.40 and
+-                           agent.last_requested_speed >= MIN_FORWARD_REQUEST_MPS and
+-                           agent.last_front_clearance <= agent.safety_stop_range)
++                blocked = shield_stall_sample(
++                    stuck_continuity, scan_age, agent.last_requested_speed, agent.prev_linear,
++                    agent.last_front_clearance, agent.safety_stop_range, agent.safety_slow_range)
+                 interrupted_stall = shield_stall.observe(now, pos, blocked)
+             moved = None
+             if stuck_check_pos is None:
+@@ -534,6 +534,9 @@ def main():
+                               robot_name, rospy.get_time(), shield_stall.active_s,
+                               shield_stall.interruptions, moved, agent.last_front_clearance,
+                               agent.last_requested_speed)
++                if stuck_continuity == 'attenuated':
++                    rospy.loginfo('[%s] attenuated stall evidence sim=%.6f applied_mps=%.6f scan_age_s=%.6f',
++                                  robot_name, rospy.get_time(), agent.prev_linear, scan_age)
+             if moved is not None and moved < STUCK_DIST_THRESHOLD:
+                 if shield_stall is not None:
+                     shield_stall.reset()
+diff --git a/turtlebot_ddpg/scripts/voronoi_exploration/shield_stall.py b/turtlebot_ddpg/scripts/voronoi_exploration/shield_stall.py
+index a0537dc..3a185dc 100644
+--- a/turtlebot_ddpg/scripts/voronoi_exploration/shield_stall.py
++++ b/turtlebot_ddpg/scripts/voronoi_exploration/shield_stall.py
+@@ -8,6 +8,17 @@ MAX_NAV_STEP_S = 0.30
+ MIN_FORWARD_REQUEST_MPS = 0.05
+ 
+ 
++def shield_stall_sample(mode, age_s, requested_mps, applied_mps, front_m,
++                        stop_range_m, slow_range_m):
++    if not (0 <= age_s <= 0.40 and requested_mps >= MIN_FORWARD_REQUEST_MPS
++            and math.isfinite(front_m) and math.isfinite(applied_mps)):
++        return False
++    if mode == 'attenuated':
++        nearby = stop_range_m + (slow_range_m - stop_range_m) / 3
++        return 0 <= applied_mps <= 0.10 * requested_mps and front_m <= nearby + 1e-9
++    return front_m <= stop_range_m
++
++
+ class ShieldStall:
+     def __init__(self, window_s, displacement_m):
+         self.window_s = window_s
+diff --git a/turtlebot_ddpg/tests/test_shield_stall.py b/turtlebot_ddpg/tests/test_shield_stall.py
+index 1260037..7af848b 100644
+--- a/turtlebot_ddpg/tests/test_shield_stall.py
++++ b/turtlebot_ddpg/tests/test_shield_stall.py
+@@ -36,3 +36,15 @@ class ShieldStallTests(unittest.TestCase):
+                     monitor.observe(1.7, (0, 0), False)
+                 self.assertEqual(monitor.active_s, 0)
+                 self.assertEqual(monitor.interruptions, 0)
++
++
++class AttenuatedStallTests(unittest.TestCase):
++    def test_near_zero_motion_at_the_stop_boundary(self):
++        from shield_stall import shield_stall_sample
++
++        self.assertTrue(shield_stall_sample('attenuated', 0.1, 0.20, 0.002, 0.201, 0.20, 0.35))
++        self.assertFalse(shield_stall_sample('shielded', 0.1, 0.20, 0.002, 0.201, 0.20, 0.35))
++        self.assertFalse(shield_stall_sample('attenuated', 0.1, 0.20, 0.04, 0.201, 0.20, 0.35))
++        self.assertFalse(shield_stall_sample('attenuated', 0.41, 0.20, 0.002, 0.201, 0.20, 0.35))
++        self.assertFalse(shield_stall_sample('attenuated', 0.1, 0.02, 0.001, 0.201, 0.20, 0.35))
++        self.assertFalse(shield_stall_sample('attenuated', 0.1, 0.20, 0.002, 0.26, 0.20, 0.35))

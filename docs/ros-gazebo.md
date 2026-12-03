@@ -128,6 +128,8 @@ The [opening execution study](opening-execution-study.md) measures
 whether shorter waypoints help the robot traverse a detected opening.
 The [post-probe retry study](post-probe-retry-study.md) tests a
 robot-local cooldown after repeated low-clearance goal cancellations.
+The [applied-speed stall study](attenuated-stall-study.md) checks
+whether a robot can recover when the speed shield permits only slow motion.
 The [RGB encoder audit](rgb-encoder-audit.md) compares the checkpoints
 and tests whether their direction scores agree with the planar scan. The [closed-loop retest](rgb-encoder-retest.md)
 checks the corrected checkpoint with matched trials and a frozen actor.
