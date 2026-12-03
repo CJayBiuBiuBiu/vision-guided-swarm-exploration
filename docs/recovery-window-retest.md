@@ -40,3 +40,11 @@ python3 scripts/run_wait_aligned_training.py opening_recovery_window "$ROS_PROJE
 python3 scripts/summarize_opening_probe.py "$RUNS" "$ANALYSIS"
 python3 scripts/plot_opening_probe.py "$RUNS" "$ANALYSIS/coverage.pdf"
 ```
+
+Append `--recover-probe-audit` to the runner commands for
+the archived experiment. Its first recovery exposed a
+timestamp difference between the per-node and combined
+logs. The [audit revision](../ros_gazebo/experiments/2026-12-03-recovery-window-retest/audit_revision_manifest.json)
+records the use of the simulation-stamped combined log.
+The runner revalidated the completed simulation in place
+and resumed from the next scheduled case.

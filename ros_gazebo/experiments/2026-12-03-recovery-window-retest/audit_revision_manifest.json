@@ -1,0 +1,8 @@
+{
+  "original_plan_sha256": "4878e1f3f4bf656afd939f4e109244df0457244582e7949bdb78b7bb30c5a61f",
+  "reason": "Read simulation-stamped recovery commands from the combined ROS launch log.",
+  "revised_scripts": {
+    "audit_recovery_displacement.py": "4befcca3482ca877ba2e9a861d2da3b3e983f91d536fdb798253e34546213c08",
+    "run_wait_aligned_training.py": "9fd6dfb9de1f8fccc69209561c067ad3afd200a7de45e23759d9b7ebc935c91d"
+  }
+}

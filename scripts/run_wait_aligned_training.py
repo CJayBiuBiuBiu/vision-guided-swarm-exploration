@@ -33,6 +33,7 @@ TRACKING_STAGES = ("opening_execution", "opening_exit_retry", "opening_escape", 
 RECOVERY_STAGES = ("opening_escape", "opening_recovery_window")
 PROBE_STAGES = ("opening_probe", "opening_probe_followup", *TRACKING_STAGES)
 PROBE_FOLLOWUP_ORIGINAL_PLAN = "d6b322a06cfb8b3bf29e6676bb551fe77ebd0571a0571d9ab2154ba95f729827"
+RECOVERY_WINDOW_ORIGINAL_PLAN = "4878e1f3f4bf656afd939f4e109244df0457244582e7949bdb78b7bb30c5a61f"
 CURRICULUM_SPAWNS = {
     "offset_pocket": [[-1.65, -4.0, 1.57], [0.0, -4.0, 1.57], [1.65, -4.0, 1.57]],
     "divided_rooms": [[-3.6, -4.15, 1.57], [-1.4, -4.15, 1.57], [2.0, -4.15, 1.57]],
@@ -161,8 +162,14 @@ def schedule(stage):
 
 def preserve_probe_audit_revision(output, expected):
     plan_path = output / "experiment_manifest.json"
-    if digest(plan_path) != PROBE_FOLLOWUP_ORIGINAL_PLAN:
-        raise ValueError("Audit recovery requires the original follow-up plan")
+    recovery_window = expected["stage"] == "opening_recovery_window"
+    prior = RECOVERY_WINDOW_ORIGINAL_PLAN if recovery_window else PROBE_FOLLOWUP_ORIGINAL_PLAN
+    audit_script = "audit_recovery_displacement.py" if recovery_window else "audit_opening_probe.py"
+    reason = ("Read simulation-stamped recovery commands from the combined ROS launch log."
+              if recovery_window else
+              "Copy the read-only scan map before replay and validate the finished attempt in place.")
+    if digest(plan_path) != prior:
+        raise ValueError("Audit recovery requires the original frozen plan")
     plan = json.loads(plan_path.read_text())
     original_scripts = plan["inputs"].pop("scripts")
     revised_scripts = expected["inputs"]["scripts"]
@@ -170,11 +177,10 @@ def preserve_probe_audit_revision(output, expected):
         name: value for name, value in expected["inputs"].items() if name != "scripts"})
     changed = {name for name in original_scripts if original_scripts[name] != revised_scripts.get(name)}
     if (plan != expected_without_scripts or original_scripts.keys() != revised_scripts.keys()
-            or changed != {"run_wait_aligned_training.py", "audit_opening_probe.py"}):
+            or changed != {"run_wait_aligned_training.py", audit_script}):
         raise ValueError("Audit recovery cannot change runtime settings or other scripts")
     preserve_json(output / "audit_revision_manifest.json", dict(
-        original_plan_sha256=PROBE_FOLLOWUP_ORIGINAL_PLAN,
-        reason="Copy the read-only scan map before replay and validate the finished attempt in place.",
+        original_plan_sha256=prior, reason=reason,
         revised_scripts={name: revised_scripts[name] for name in sorted(changed)}))
 
 
@@ -212,8 +218,8 @@ def main():
     parser.add_argument("--recover-probe-audit", action="store_true",
                         help="resume the frozen follow-up plan after correcting the scan-map audit")
     args = parser.parse_args()
-    if args.recover_probe_audit and args.stage != "opening_probe_followup":
-        parser.error("--recover-probe-audit requires opening_probe_followup")
+    if args.recover_probe_audit and args.stage not in ("opening_probe_followup", "opening_recovery_window"):
+        parser.error("--recover-probe-audit requires the original follow-up or recovery-window study")
     project, parent_output, rgb, output = (p.resolve() for p in (
         args.ros_project, args.parent_output, args.rgb, args.output))
     package = project / "turtlebot_ddpg"

@@ -8,7 +8,7 @@ OUTCOME = re.compile(
     r"recovery outcome=(\w+) start=([\d.]+) end=([\d.]+) distance=([\d.]+)")
 RECOVERY_TIMESTAMP_SKEW_S = 0.15
 COMMAND = re.compile(
-    r"\[[\d.]+,\s*([\d.]+)\]:.*guarded recovery phase=(\w+) front=(\S+) "
+    r"\[[\d.]+,\s*([\d.]+)\]:\s*\[(robot\d+)\] guarded recovery phase=(\w+) front=(\S+) "
     r"side=\S+ elapsed=([\d.]+) heading=([-\d.]+) forward=([\d.]+) turn=([-\d.]+)")
 
 
@@ -40,11 +40,14 @@ def audit_displacement(run, events, metrics, logs, directory):
     entry = run.get("recovery_entry_mode")
     commands = {}
     if entry is not None:
+        launch = (directory / "launch.log").read_text(errors="replace")
+        by_robot = defaultdict(list)
+        for stamp, robot, phase, front, elapsed, heading, forward, turn in COMMAND.findall(launch):
+            by_robot[robot].append((float(stamp), phase, front, float(elapsed), float(heading),
+                                    float(forward), float(turn)))
         for robot, log in logs.items():
             require(f"[{robot}] recovery entry mode={entry}" in log, "Recovery entry mode differs")
-            commands[robot] = [(float(stamp), phase, front, float(elapsed), float(heading),
-                                float(forward), float(turn))
-                               for stamp, phase, front, elapsed, heading, forward, turn in COMMAND.findall(log)]
+            commands[robot] = by_robot[robot]
             for _, phase, front, elapsed, heading, forward, turn in commands[robot]:
                 if forward > 0:
                     require(phase == "escape" and (float(front) >= 0.35 if entry == "clear" else float(front) > 0.20)
