@@ -85,7 +85,8 @@ selection under those conditions.
 
 ## Reproduce
 
-Prepare the workspace through patch 35, then build and source
+Use experiment runner revision `fdd7189`. Prepare the workspace
+through patch 35, then build and source
 it. Set `ARCHIVED_TRACE` to the preserved decisions trace for
 seed 84011 in the enabled arm of the opening-probe retry study.
 

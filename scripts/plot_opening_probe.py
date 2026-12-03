@@ -16,8 +16,10 @@ from summarize_repeat64 import read_runs
 def plot(runs, output):
     manifest = json.loads((runs / "experiment_manifest.json").read_text())
     labels = tuple(dict.fromkeys(run["case_label"] for run in manifest["runs"]))
-    legend = ("2.5 m lookahead", "0.85 m lookahead") if manifest["stage"] == "opening_execution" else (
-        "Probe off", "Probe enabled")
+    legend = {
+        "opening_execution": ("2.5 m lookahead", "0.85 m lookahead"),
+        "opening_exit_retry": ("Observe retries", "Apply cooldown"),
+    }.get(manifest["stage"], ("Probe off", "Probe enabled"))
     pairs = defaultdict(dict)
     for run, directory in read_runs(runs, labels):
         pairs[run["environment_seed"]][run["case_label"]] = (

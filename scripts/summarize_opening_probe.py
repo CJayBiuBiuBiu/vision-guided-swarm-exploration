@@ -9,7 +9,7 @@ from run_clearance_study import digest, preserve_json
 from run_frontier_release_study import schedule as passage_schedule
 from run_matched_vision_training import write_csv
 from run_policy_goal_retention import read_json_lines
-from run_wait_aligned_training import PROBE_STAGES, schedule
+from run_wait_aligned_training import PROBE_STAGES, TRACKING_STAGES, schedule
 from summarize_repeat64 import analyse, identify, read_runs
 
 
@@ -67,10 +67,12 @@ def summarize(runs, output):
         row.update(first_opening_probe_s=run["first_opening_probe_s"], path_m=run["path_m"],
                    near_collision_events=run["near_collision_events"],
                    recovery_results=run["recovery_results"], recovery_successes=run["recovery_successes"])
-        if stage == "opening_execution":
+        if stage in TRACKING_STAGES:
             row.update({key: run[key] for key in ("opening_probe_lookahead_m", "probe_waypoints",
                         "probe_waypoints_within_near_range", "tracking_samples", "near_goal_samples")})
             execution.extend(probe_execution(run, directory))
+        if stage == "opening_exit_retry":
+            row.update({key: value for key, value in run.items() if key.startswith("wait_retry_")})
         rows.append(row)
         pairs.setdefault(key, {})[label] = row
 

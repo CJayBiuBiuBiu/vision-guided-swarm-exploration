@@ -1,0 +1,90 @@
+{
+  "assignments_in_cooldown": [
+    {
+      "assignment_s": 85.255,
+      "robot": "robot2",
+      "target_xy": [
+        0.3000000000000007,
+        -2.5
+      ]
+    },
+    {
+      "assignment_s": 88.504,
+      "robot": "robot2",
+      "target_xy": [
+        0.3000000000000007,
+        -2.5
+      ]
+    },
+    {
+      "assignment_s": 91.755,
+      "robot": "robot2",
+      "target_xy": [
+        0.3000000000000007,
+        -2.5
+      ]
+    },
+    {
+      "assignment_s": 95.006,
+      "robot": "robot2",
+      "target_xy": [
+        0.3000000000000007,
+        -2.5
+      ]
+    },
+    {
+      "assignment_s": 98.257,
+      "robot": "robot2",
+      "target_xy": [
+        0.3000000000000007,
+        -2.5
+      ]
+    },
+    {
+      "assignment_s": 101.755,
+      "robot": "robot2",
+      "target_xy": [
+        0.3000000000000007,
+        -2.5
+      ]
+    },
+    {
+      "assignment_s": 104.758,
+      "robot": "robot2",
+      "target_xy": [
+        0.3000000000000007,
+        -2.5
+      ]
+    },
+    {
+      "assignment_s": 111.26,
+      "robot": "robot2",
+      "target_xy": [
+        0.3000000000000007,
+        -2.5
+      ]
+    },
+    {
+      "assignment_s": 114.506,
+      "robot": "robot2",
+      "target_xy": [
+        0.3000000000000007,
+        -2.5
+      ]
+    },
+    {
+      "assignment_s": 117.506,
+      "robot": "robot2",
+      "target_xy": [
+        0.3000000000000007,
+        -2.5
+      ]
+    }
+  ],
+  "counts": {
+    "completed_probes": 1,
+    "cooldown_opportunities": 6,
+    "eligible_waits": 13
+  },
+  "trace_sha256": "eb2071aa28a72070b82565b45691d755c1a251466a65afa470cf019495f989f6"
+}

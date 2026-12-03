@@ -1,0 +1,109 @@
+diff --git a/turtlebot_ddpg/scripts/voronoi_exploration/exploration_coordinator.py b/turtlebot_ddpg/scripts/voronoi_exploration/exploration_coordinator.py
+index 8de2475..e072f0b 100755
+--- a/turtlebot_ddpg/scripts/voronoi_exploration/exploration_coordinator.py
++++ b/turtlebot_ddpg/scripts/voronoi_exploration/exploration_coordinator.py
+@@ -88,7 +88,8 @@ from opening_probe import (
+     ProbeGate, openings, probe_route)
+ from motion_safety import recovery_succeeded
+ from policy_goal import (
+-    POLICY_IDLE_Z, RECHECK_LIMIT_S, RECHECK_PROGRESS_EXTRA_S, WAIT_MODES,
++    POLICY_IDLE_Z, POST_PROBE_RETRY_MODES, RECHECK_LIMIT_S, RECHECK_PROGRESS_EXTRA_S, WAIT_MODES,
++    WAIT_RETRY_ENFORCED_MODES, post_probe_retry_reason,
+     WAIT_RETRY_MODES, RecheckProgress, WaitRetryMemory, wait_hold_gate)
+ from recovery_memory import (FRONTIER_RELEASE_MODES, FRONTIER_RELEASE_RADIUS_M,
+                              FrontierReleaseGate, TimedSpatialBlacklist)
+@@ -766,11 +767,16 @@ class Coordinator(object):
+         self.wait_retry_mode = rospy.get_param('~wait_retry_mode', 'off')
+         if self.wait_retry_mode not in WAIT_RETRY_MODES:
+             raise ValueError('Invalid wait_retry_mode')
+-        if self.wait_retry_mode != 'off' and (
+-                self.policy_wait_mode != 'cancel' or self.policy_wait_margin <= 0.0
+-                or not self.guarded_route_recovery):
+-            raise ValueError('WAIT retry tracking requires traced guarded MAPPO rechecks')
++        if self.wait_retry_mode != 'off':
++            if self.policy_wait_mode != 'cancel' or not self.guarded_route_recovery:
++                raise ValueError('WAIT retry tracking requires guarded MAPPO and explicit cancellation')
++            if self.wait_retry_mode in POST_PROBE_RETRY_MODES:
++                if self.opening_probe_mode == 'off' or self.policy_wait_margin != 0.0:
++                    raise ValueError('Post-probe retry requires traced opening probes and plain WAIT')
++            elif self.policy_wait_margin <= 0.0:
++                raise ValueError('WAIT retry tracking requires traced guarded MAPPO rechecks')
+         self.wait_retries = WaitRetryMemory() if self.wait_retry_mode != 'off' else None
++        self.last_opening_probe_reached = {}
+         self.policy_waypoints = set()
+         if trace_path and Path(trace_path).resolve() == Path(self.metrics_path).resolve():
+             raise ValueError('frontier_trace_path must differ from metrics_path')
+@@ -1472,7 +1478,7 @@ class Coordinator(object):
+             retry_after=deadline, reason=reason)
+ 
+     def _retry_target_available(self, name, target):
+-        return (getattr(self, 'wait_retry_mode', 'off') != 'cooldown' or
++        return (getattr(self, 'wait_retry_mode', 'off') not in WAIT_RETRY_ENFORCED_MODES or
+                 self.wait_retries.available(name, target, self._control_now()))
+ 
+     def _route_available_indices(self, name, frontiers, indices):
+@@ -1829,7 +1835,8 @@ class Coordinator(object):
+         for opening in choices[:6]:
+             ix, iy = opening.stem[-1]
+             target = (self.xs[ix], self.ys[iy])
+-            if not self._route_target_available(name, target):
++            if (not self._route_target_available(name, target)
++                    or not self._retry_target_available(name, target)):
+                 continue
+             path = self._probe_path(grid.copy(), start, opening)
+             if not path:
+@@ -1887,6 +1894,7 @@ class Coordinator(object):
+         elif math.dist(pos, goal) < ARRIVE_THRESH:
+             reason = 'reached'
+             self.goals_reached += 1
++            self.last_opening_probe_reached[name] = now
+         elif now - probe['start'] >= self._probe_timeout():
+             reason = 'timeout'
+         else:
+@@ -2051,7 +2059,12 @@ class Coordinator(object):
+         elif getattr(self, 'wait_retries', None) is not None and goal is not None:
+             continuation = self.passage_continuations.get(name)
+             if continuation is None or not continuation['steps']:
+-                recorded, expiry = self.wait_retries.record(name, goal, now, reason, age)
++                retry_reason = reason
++                if self.wait_retry_mode in POST_PROBE_RETRY_MODES:
++                    retry_reason = post_probe_retry_reason(
++                        now, self.last_opening_probe_reached.get(name), clearance,
++                        self.near_collision_clear_range)
++                recorded, expiry = self.wait_retries.record(name, goal, now, retry_reason, age)
+                 if recorded:
+                     self.frontier_trace.record(
+                         'wait_retry_failure', robot=name, elapsed_sim_s=elapsed, control_stamp=now,
+@@ -3326,7 +3339,7 @@ td, th {{ border: 1px solid #ccc; padding: 6px 14px; text-align: left; }}
+                     if self.guarded_route_recovery:
+                         inspection_owner = owner.copy()
+                         inspection_owner[~available[i]] = -1
+-                        if self.wait_retry_mode == 'cooldown':
++                        if self.wait_retry_mode in WAIT_RETRY_ENFORCED_MODES:
+                             for index in np.flatnonzero(inspection_owner == i):
+                                 if not self._retry_target_available(name, frontiers[index]):
+                                     inspection_owner[index] = -1
+diff --git a/turtlebot_ddpg/scripts/voronoi_exploration/policy_goal.py b/turtlebot_ddpg/scripts/voronoi_exploration/policy_goal.py
+index 9b48d65..21b3bd9 100644
+--- a/turtlebot_ddpg/scripts/voronoi_exploration/policy_goal.py
++++ b/turtlebot_ddpg/scripts/voronoi_exploration/policy_goal.py
+@@ -67,7 +67,18 @@ class RecheckProgress:
+         return (before, latest) if recheck_is_progressing(before, latest, now) else None
+ 
+ 
+-WAIT_RETRY_MODES = ('off', 'observe', 'cooldown')
++POST_PROBE_RETRY_MODES = ('post_probe_observe', 'post_probe_cooldown')
++WAIT_RETRY_MODES = ('off', 'observe', 'cooldown', *POST_PROBE_RETRY_MODES)
++WAIT_RETRY_ENFORCED_MODES = ('cooldown', 'post_probe_cooldown')
++POST_PROBE_RETRY_S = 60.0
++
++
++def post_probe_retry_reason(now, probe_reached_at, clearance_m, clearance_threshold):
++    if (probe_reached_at is not None and 0.0 <= now - probe_reached_at < POST_PROBE_RETRY_S
++            and clearance_m is not None and math.isfinite(clearance_m)
++            and 0.0 <= clearance_m <= clearance_threshold):
++        return 'clearance_low'
++    return None
+ EARLY_WAIT_S = 3.0
+ WAIT_RETRY_RADIUS_M = 0.40
+ WAIT_RETRY_WINDOW_S = 6.0
