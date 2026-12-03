@@ -38,8 +38,16 @@ def audit_waypoints(run, events, directory):
         counts.update(probe_waypoints=0, probe_waypoints_within_near_range=0)
     if run.get("corner_path_study"):
         counts.update(path_snapshots_with_occupied_corner=0, published_corner_crossings=0)
+    region_goals = {}
     for event in events:
-        if event["event"] != "waypoint_visibility":
+        kind = event["event"]
+        robot = event.get("robot")
+        if run.get("region_followup_mode") == "on":
+            if kind == "assigned" and event["selection_source"] == "region_followup":
+                region_goals[robot] = event["selected_frontier_id"]
+            elif kind == "outcome":
+                region_goals.pop(robot, None)
+        if kind != "waypoint_visibility":
             continue
         grid, xs, ys = restore_map(event["map"])
         require(abs(event["map"]["resolution"] - GRID_RES) < 1e-7
@@ -53,7 +61,9 @@ def audit_waypoints(run, events, directory):
         pos = np.asarray(event["origin_xy"])
         path = event["path_xy"]
         on_probe = (event["robot"], event.get("frontier_id")) in probes
-        lookahead = probe_limit if probe_limit is not None and on_probe else MAX_WAYPOINT_DIST
+        on_region = robot in region_goals and region_goals[robot] == event.get("frontier_id")
+        lookahead = (probe_limit if probe_limit is not None and (on_probe or on_region)
+                     else MAX_WAYPOINT_DIST)
         require(event.get("lookahead_m", MAX_WAYPOINT_DIST) == lookahead, "Waypoint lookahead differs")
         if path:
             requested = waypoint_along_path(path, pos, lookahead)

@@ -1,0 +1,10 @@
+{
+  "original_plan_sha256": "f9c7496c8a852f5dff6215dc6b105fec355c6277b455dc41bc79add0c45627cb",
+  "previous_audit_revision_sha256": "01f61e631bc8511ee4ee7fc4af4b715c6cd7603746e809b91ee57665b92fb885",
+  "reason": "Use the coordinator's recorded displacement threshold for region triggers.",
+  "revised_scripts": {
+    "audit_region_followup.py": "11bbd8b28eebb5f54884e63fdc2f0b9636e07abd8bb039d625b082fb35c6ba7b",
+    "audit_waypoint_visibility.py": "62179dc0f13149f550fae0ae548c0d937d3f5bf31dcba069ba028d7436efcac7",
+    "run_wait_aligned_training.py": "a4c20e9036e596f86c014b089a94a11f2dc55e601707c53feefebab35d810a94"
+  }
+}

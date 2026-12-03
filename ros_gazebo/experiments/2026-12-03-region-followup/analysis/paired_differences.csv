@@ -1,0 +1,4 @@
+seed,scene,environment_seed,coverage_difference_pp,approach_difference_s,crossing_difference_s,added_coverage_30s_difference_pp,path_difference_m,stuck_difference,near_collision_difference
+62600,staggered_pocket,84000,-18.312799999999996,57.0,57.251,,-25.7408,-1,0
+62601,offset_switchback,84011,-8.3701,,,,-18.161299999999997,-2,-1
+62602,offset_switchback,84021,0.0,,,,9.9055,5,1

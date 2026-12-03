@@ -1,0 +1,4 @@
+environment_seed,arm,robot,frontier_id,start_s,outcome,duration_s,commands,near_goal_commands,ddpg_commands,min_laser_m
+84011,region_off,robot3,26,45.762,blocked,1.4949999999999974,15,15,0,0.7350425720214844
+84011,region_off,robot3,33,86.003,blocked,18.50099999999999,185,185,0,0.3640877306461334
+84011,region_on,robot3,26,56.509,blocked,0.4969999999999999,5,5,0,0.6649680137634277

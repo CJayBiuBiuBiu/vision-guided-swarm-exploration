@@ -2,12 +2,13 @@
 
 import argparse
 import json
+import math
 from pathlib import Path
 from statistics import mean
 
 from run_clearance_study import digest, preserve_json
 from run_frontier_release_study import schedule as passage_schedule
-from run_matched_vision_training import write_csv
+from run_matched_vision_training import csv_rows, write_csv
 from run_policy_goal_retention import read_json_lines
 from run_wait_aligned_training import (
     PROBE_STAGES, RECOVERY_STAGES, REGION_FOLLOWUP_STAGE, TRACKING_STAGES, schedule)
@@ -36,6 +37,43 @@ def probe_execution(run, directory):
                    min_laser_m=min((row["min_laser_m"] for row in active), default=None))
 
 
+def region_execution(run, directory):
+    events = read_json_lines(directory / "decisions.jsonl")
+    active_goals, windows, episodes = {}, {}, []
+    overlapping = 0
+    for event in events:
+        kind, robot = event["event"], event.get("robot")
+        if kind == "assigned":
+            target = event["selected_xy"]
+            overlapping += any(math.dist(target, goal) < 1.2
+                               for peer, goal in active_goals.items() if peer != robot)
+            active_goals[robot] = target
+        elif kind == "outcome":
+            active_goals.pop(robot, None)
+        elif kind == "region_followup_start":
+            windows[robot] = (event, [])
+        elif kind == "region_followup_goal":
+            windows[robot][1].append(event)
+        elif kind == "region_followup_end":
+            start, goals = windows.pop(robot)
+            episodes.append((start, goals, event))
+    episodes.extend((start, goals, events[-1]) for start, goals in windows.values())
+    metrics = csv_rows(directory / "metrics.csv")
+    samples = [(float(row["elapsed_sim_s"]), float(row["coverage_pct"])) for row in metrics]
+    rows = []
+    for start, goals, end in episodes:
+        first, last = start["elapsed_sim_s"], end["elapsed_sim_s"]
+        at_start = max((value for stamp, value in samples if stamp <= first), default=None)
+        at_end = max((value for stamp, value in samples if stamp <= last), default=None)
+        rows.append(dict(environment_seed=run["environment_seed"], arm=run["case_label"],
+                         robot=start["robot"], trigger=start["trigger"], start_s=first, end_s=last,
+                         outcome=end["reason"], assignments=len(goals),
+                         estimated_gain_cells=sum(goal["gain_cells"] for goal in goals),
+                         team_coverage_gain_pp=(None if at_start is None or at_end is None
+                                                else at_end - at_start)))
+    return rows, overlapping
+
+
 def summarize(runs, output):
     manifest_path = runs / "experiment_manifest.json"
     manifest = json.loads(manifest_path.read_text())
@@ -52,7 +90,7 @@ def summarize(runs, output):
     if len(accepted) != len(plan) or len(records) != len(plan):
         raise ValueError("Opening probe runs are missing or duplicated")
 
-    rows, pairs, execution = [], {}, []
+    rows, pairs, execution, regions = [], {}, [], []
     _, geometries = passage_schedule("formal")
     for planned in plan:
         key = identify(planned)
@@ -81,6 +119,9 @@ def summarize(runs, output):
             row["recovery_entry_mode"] = run["recovery_entry_mode"]
         if stage == REGION_FOLLOWUP_STAGE:
             row.update({key: value for key, value in run.items() if key.startswith("region_")})
+            episodes, overlapping = region_execution(run, directory)
+            regions.extend(episodes)
+            row["overlapping_goal_assignments"] = overlapping
         rows.append(row)
         pairs.setdefault(key, {})[label] = row
 
@@ -123,8 +164,13 @@ def summarize(runs, output):
     write_csv(output / "paired_differences.csv", differences)
     if execution:
         write_csv(output / "probe_execution.csv", execution)
+    if regions:
+        write_csv(output / "region_execution.csv", regions)
     revision_path = runs / "audit_revision_manifest.json"
     audit_revision = {"audit_revision_sha256": digest(revision_path)} if revision_path.is_file() else {}
+    region_revision = runs / "region_audit_revision_manifest.json"
+    if region_revision.is_file():
+        audit_revision["region_audit_revision_sha256"] = digest(region_revision)
     arms = {label: totals([row for row in rows if row["source"] == label]) for label in labels}
     if stage == "opening_exit_retry":
         for label in labels:
@@ -144,7 +190,7 @@ def summarize(runs, output):
             entries = [row for row in rows if row["source"] == label]
             for key in ("region_windows", "region_probe_windows", "region_recovery_windows",
                         "region_goals", "region_goals_reached", "region_no_progress",
-                        "region_no_feasible_goal"):
+                        "region_no_feasible_goal", "overlapping_goal_assignments"):
                 arms[label][key] = sum(row[key] for row in entries)
     preserve_json(output / "summary.json", dict(
         manifest_sha256=digest(manifest_path),

@@ -1,0 +1,8 @@
+{
+  "original_plan_sha256": "f9c7496c8a852f5dff6215dc6b105fec355c6277b455dc41bc79add0c45627cb",
+  "reason": "Replay region follow-up goals with their configured short lookahead.",
+  "revised_scripts": {
+    "audit_waypoint_visibility.py": "62179dc0f13149f550fae0ae548c0d937d3f5bf31dcba069ba028d7436efcac7",
+    "run_wait_aligned_training.py": "f4aff70e1f323810b51dba3d57b1b7f8ec851d13bcac11427f17a37e342ed5ba"
+  }
+}

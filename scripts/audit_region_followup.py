@@ -4,10 +4,16 @@ from collections import Counter
 import math
 
 
-def audit_region_followup(run, events, directory):
+def audit_region_followup(run, events, metrics, directory):
+    from motion_safety import recovery_succeeded
     from passage_information import MIN_GAIN_CELLS
     from region_followup import MAX_GOALS, OVERLAP_RADIUS_M, WINDOW_S, RegionFollowup
 
+    thresholds = {float(row["recovery_success_distance_m"]) for row in metrics}
+    if len(thresholds) != 1:
+        raise ValueError(f"Recovery threshold changed in {directory}")
+    minimum_distance, = thresholds
+    recovery_succeeded(0.0, minimum_distance)
     mode = run["region_followup_mode"]
     if events[0]["region_followup_mode"] != mode:
         raise ValueError(f"Region follow-up mode differs in {directory}")
@@ -16,7 +22,7 @@ def audit_region_followup(run, events, directory):
                   and event["reason"] == "reached"}
     recovered = {(event["robot"], event["control_stamp"])
                  for event in events if event["event"] == "route_recovery_resume"
-                 and event["displacement_m"] >= 0.65}
+                 and recovery_succeeded(event["displacement_m"], minimum_distance)}
     counts = Counter()
     active, attempts = {}, {}
     for event in events:

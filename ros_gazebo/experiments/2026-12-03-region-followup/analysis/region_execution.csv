@@ -1,0 +1,8 @@
+environment_seed,arm,robot,trigger,start_s,end_s,outcome,assignments,estimated_gain_cells,team_coverage_gain_pp
+84000,region_on,robot2,recovery,57.501000000000005,70.504,region_no_feasible_goal,2,61,3.8064999999999998
+84000,region_on,robot1,recovery,117.501,117.754,region_no_feasible_goal,0,0,0.0
+84021,region_on,robot1,recovery,11.25,24.506,region_goal_limit,3,103,24.008799999999997
+84021,region_on,robot2,recovery,24.25,31.503,blocked,2,114,4.625599999999999
+84021,region_on,robot3,recovery,50.001000000000005,50.251000000000005,region_no_feasible_goal,0,0,0.0
+84021,region_on,robot2,recovery,53.5,53.755,region_no_feasible_goal,0,0,0.0
+84021,region_on,robot2,recovery,84.75,85.00800000000001,region_no_feasible_goal,0,0,0.0
