@@ -21,6 +21,7 @@ def plot(runs, output):
         "opening_exit_retry": ("Observe retries", "Apply cooldown"),
         "opening_escape": ("Hard-stop detector", "Applied-speed detector"),
         "opening_recovery_window": ("Original recovery", "Clear entry and progress window"),
+        "opening_region_followup": ("MAPPO control", "Region follow-up"),
     }.get(manifest["stage"], ("Probe off", "Probe enabled"))
     pairs = defaultdict(dict)
     for run, directory in read_runs(runs, labels):
@@ -62,8 +63,10 @@ def plot(runs, output):
         ax.spines["top"].set_visible(False)
         ax.spines["right"].set_visible(False)
         ax.grid(False)
-    title = ("Coverage in matched recovery evaluations" if manifest["stage"] == "opening_recovery_window"
-             else "Coverage in matched opening-probe evaluations")
+    title = {
+        "opening_recovery_window": "Coverage in matched recovery evaluations",
+        "opening_region_followup": "Coverage in matched region follow-up evaluations",
+    }.get(manifest["stage"], "Coverage in matched opening-probe evaluations")
     fig.suptitle(title, y=0.975, fontsize=14)
     fig.text(0.5, 0.14 if nrows == 1 else 0.12, "Simulation time (s)", ha="center")
     fig.text(0.025, 0.53, "Explored area", va="center", rotation="vertical")

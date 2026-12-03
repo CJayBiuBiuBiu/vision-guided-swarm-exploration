@@ -29,8 +29,11 @@ OPENING_EXECUTION_TREE = "02779f0eb9c119b10e6ff9b8cd33fbfb0d5065a5"
 POST_PROBE_RETRY_TREE = "84e005c6a16e80dffb2a3ed0356b6a2460ff57a6"
 ATTENUATED_STALL_TREE = "40e21a3c9798056e6762ddb665789638db371c21"
 RECOVERY_WINDOW_TREE = "af6bdbb92463f26f878b6f579ae8b0b2c98de990"
-TRACKING_STAGES = ("opening_execution", "opening_exit_retry", "opening_escape", "opening_recovery_window")
-RECOVERY_STAGES = ("opening_escape", "opening_recovery_window")
+REGION_FOLLOWUP_TREE = "d442b3fee272d1af4e65c57e241e33a83f62d428"
+REGION_FOLLOWUP_STAGE = "opening_region_followup"
+TRACKING_STAGES = ("opening_execution", "opening_exit_retry", "opening_escape",
+                   "opening_recovery_window", REGION_FOLLOWUP_STAGE)
+RECOVERY_STAGES = ("opening_escape", "opening_recovery_window", REGION_FOLLOWUP_STAGE)
 PROBE_STAGES = ("opening_probe", "opening_probe_followup", *TRACKING_STAGES)
 PROBE_FOLLOWUP_ORIGINAL_PLAN = "d6b322a06cfb8b3bf29e6676bb551fe77ebd0571a0571d9ab2154ba95f729827"
 RECOVERY_WINDOW_ORIGINAL_PLAN = "4878e1f3f4bf656afd939f4e109244df0457244582e7949bdb78b7bb30c5a61f"
@@ -81,10 +84,19 @@ def repeat_schedule():
 
 def opening_probe_schedule(stage):
     if stage in TRACKING_STAGES:
-        seeds = (84011, 84000, 84021) if stage == "opening_recovery_window" else (84011, 84000)
+        seeds = (84011, 84000, 84021) if stage in ("opening_recovery_window", REGION_FOLLOWUP_STAGE) else (84011, 84000)
         blocks = {run["environment_seed"]: run for run in schedule("formal")
                   if run["stage"] == "eval" and run["budget"] == 64}
         for index, seed in enumerate(seeds):
+            if stage == REGION_FOLLOWUP_STAGE:
+                modes = ("off", "on") if index % 2 == 0 else ("on", "off")
+                for mode in modes:
+                    yield dict(blocks[seed], opening_probe_mode="wait_retry",
+                               opening_probe_lookahead_m=0.85, local_tracking_mode="near_goal",
+                               wait_retry_mode="post_probe_cooldown", stuck_continuity_mode="attenuated",
+                               recovery_motion_mode="displacement", recovery_entry_mode="stop",
+                               region_followup_mode=mode, case_label=f"region_{mode}")
+                continue
             if stage == "opening_recovery_window":
                 modes = ("stop", "clear") if index % 2 == 0 else ("clear", "stop")
                 for mode in modes:
@@ -232,7 +244,8 @@ def main():
                      "opening_execution": OPENING_EXECUTION_TREE,
                      "opening_exit_retry": POST_PROBE_RETRY_TREE,
                      "opening_escape": ATTENUATED_STALL_TREE,
-                     "opening_recovery_window": RECOVERY_WINDOW_TREE}.get(args.stage, SOURCE_TREE)
+                     "opening_recovery_window": RECOVERY_WINDOW_TREE,
+                     REGION_FOLLOWUP_STAGE: REGION_FOLLOWUP_TREE}.get(args.stage, SOURCE_TREE)
     if Path(found).resolve() != package or tree != expected_tree:
         raise ValueError("Use the ROS workspace matching the published source fingerprint")
 
@@ -281,6 +294,8 @@ def main():
                              recovery_motion_mode=run["recovery_motion_mode"])
         if "recovery_entry_mode" in run:
             overrides["recovery_entry_mode"] = run["recovery_entry_mode"]
+        if "region_followup_mode" in run:
+            overrides["region_followup_mode"] = run["region_followup_mode"]
         if run.get("scene"):
             path, reference = worlds[run["scene"]]
             geometry = geometries[run["scene"]]
@@ -341,6 +356,10 @@ def main():
 
             detail.update(audit_shield_stalls(run, trace, logs, directory))
             detail.update(audit_displacement(run, trace, metrics, logs, directory))
+        if "region_followup_mode" in run:
+            from audit_region_followup import audit_region_followup
+
+            detail.update(audit_region_followup(run, trace, directory))
         return detail
 
     output.mkdir(parents=True, exist_ok=True)
@@ -366,6 +385,8 @@ def main():
             audited_scripts += ("audit_wait_retry.py",)
         if args.stage in RECOVERY_STAGES:
             audited_scripts += ("audit_shield_stall.py", "audit_recovery_displacement.py")
+        if args.stage == REGION_FOLLOWUP_STAGE:
+            audited_scripts += ("audit_region_followup.py",)
         manifest = dict(
             stage=args.stage, source_tree=tree, plan=PLAN, runs=runs, **parent_details,
             inputs=dict(rgb=digest(rgb),

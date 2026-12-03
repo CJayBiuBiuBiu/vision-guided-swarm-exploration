@@ -9,7 +9,8 @@ from run_clearance_study import digest, preserve_json
 from run_frontier_release_study import schedule as passage_schedule
 from run_matched_vision_training import write_csv
 from run_policy_goal_retention import read_json_lines
-from run_wait_aligned_training import PROBE_STAGES, RECOVERY_STAGES, TRACKING_STAGES, schedule
+from run_wait_aligned_training import (
+    PROBE_STAGES, RECOVERY_STAGES, REGION_FOLLOWUP_STAGE, TRACKING_STAGES, schedule)
 from summarize_repeat64 import analyse, identify, read_runs
 
 
@@ -78,6 +79,8 @@ def summarize(runs, output):
                         if key.startswith(("stall_recover", "motion_")) or key == "interrupted_shield_stalls"})
         if stage == "opening_recovery_window":
             row["recovery_entry_mode"] = run["recovery_entry_mode"]
+        if stage == REGION_FOLLOWUP_STAGE:
+            row.update({key: value for key, value in run.items() if key.startswith("region_")})
         rows.append(row)
         pairs.setdefault(key, {})[label] = row
 
@@ -136,6 +139,13 @@ def summarize(runs, output):
         for label in labels:
             for key in metrics:
                 arms[label][key] = sum(row[key] for row in rows if row["source"] == label)
+    if stage == REGION_FOLLOWUP_STAGE:
+        for label in labels:
+            entries = [row for row in rows if row["source"] == label]
+            for key in ("region_windows", "region_probe_windows", "region_recovery_windows",
+                        "region_goals", "region_goals_reached", "region_no_progress",
+                        "region_no_feasible_goal"):
+                arms[label][key] = sum(row[key] for row in entries)
     preserve_json(output / "summary.json", dict(
         manifest_sha256=digest(manifest_path),
         **audit_revision,

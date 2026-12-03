@@ -1,0 +1,336 @@
+diff --git a/turtlebot_ddpg/launch/gazebo_research_experiment.launch b/turtlebot_ddpg/launch/gazebo_research_experiment.launch
+index 94a542c..612ed39 100644
+--- a/turtlebot_ddpg/launch/gazebo_research_experiment.launch
++++ b/turtlebot_ddpg/launch/gazebo_research_experiment.launch
+@@ -135,6 +135,7 @@
+   <arg name="wait_retry_mode" default="off"/>
+   <arg name="recheck_progress_mode" default="off"/>
+   <arg name="opening_probe_mode" default="off"/>
++  <arg name="region_followup_mode" default="off"/>
+   <arg name="opening_probe_lookahead_m" default="2.5"/>
+   <arg name="policy_wait_margin" default="0.0"
+        doc="Recheck continuation on a deterministic WAIT within this logit margin (requires cancel mode)"/>
+@@ -290,6 +291,7 @@
+     <param name="wait_retry_mode" value="$(arg wait_retry_mode)"/>
+     <param name="recheck_progress_mode" value="$(arg recheck_progress_mode)"/>
+     <param name="opening_probe_mode" value="$(arg opening_probe_mode)"/>
++    <param name="region_followup_mode" value="$(arg region_followup_mode)"/>
+     <param name="opening_probe_lookahead_m" value="$(arg opening_probe_lookahead_m)"/>
+     <param name="policy_wait_margin" value="$(arg policy_wait_margin)"/>
+     <param name="starts_policy_training" value="$(arg start_mappo_training)"/>
+diff --git a/turtlebot_ddpg/scripts/voronoi_exploration/exploration_coordinator.py b/turtlebot_ddpg/scripts/voronoi_exploration/exploration_coordinator.py
+index e072f0b..2d790c7 100755
+--- a/turtlebot_ddpg/scripts/voronoi_exploration/exploration_coordinator.py
++++ b/turtlebot_ddpg/scripts/voronoi_exploration/exploration_coordinator.py
+@@ -86,6 +86,9 @@ from opening_probe import (
+     MIN_PROGRESS_M, NO_PROGRESS_S, PROBE_COOLDOWN_S, PROBE_TIMEOUT_S,
+     RETRY_MAX_ROUTE_M, RETRY_TIMEOUT_S, WAIT_CANCELS, MAX_ROUTE_M,
+     ProbeGate, openings, probe_route)
++from region_followup import (
++    MAX_CANDIDATES as REGION_MAX_CANDIDATES, MAX_GOALS as REGION_MAX_GOALS,
++    OVERLAP_RADIUS_M, WINDOW_S as REGION_WINDOW_S, RegionFollowup, travel_seconds)
+ from motion_safety import recovery_succeeded
+ from policy_goal import (
+     POLICY_IDLE_Z, POST_PROBE_RETRY_MODES, RECHECK_LIMIT_S, RECHECK_PROGRESS_EXTRA_S, WAIT_MODES,
+@@ -756,6 +759,15 @@ class Coordinator(object):
+         self.opening_probe = None
+         self.probe_checked_at = {}
+         self.probed_gates = []
++        self.region_followup_mode = rospy.get_param('~region_followup_mode', 'off')
++        if self.region_followup_mode not in ('off', 'on'):
++            raise ValueError('Invalid region_followup_mode')
++        if self.region_followup_mode == 'on' and (
++                self.opening_probe_mode == 'off' or not self.displacement_recovery
++                or self.mapping_mode != 'laser_scan' or self.depth_active
++                or not math.isfinite(self.max_simulation_seconds) or self.max_simulation_seconds <= 0):
++            raise ValueError('Region follow-up requires bounded scan-map probe/recovery evaluation')
++        self.region_followups = {}
+         self.recheck_progress_mode = rospy.get_param('~recheck_progress_mode', 'off')
+         if self.recheck_progress_mode not in ('off', 'extend'):
+             raise ValueError('Invalid recheck_progress_mode')
+@@ -1036,6 +1048,7 @@ class Coordinator(object):
+                 policy_on_empty_frontiers=self.policy_on_empty_frontiers,
+                 opening_probe_mode=self.opening_probe_mode,
+                 opening_probe_lookahead_m=self.opening_probe_lookahead,
++                region_followup_mode=self.region_followup_mode,
+                 policy_wait_hold_s=self.policy_wait_hold_s,
+                 policy_wait_margin=self.policy_wait_margin,
+                 depth_velocity_mode=self.depth_velocity_mode,
+@@ -1391,6 +1404,7 @@ class Coordinator(object):
+             goal_id = self.current_goal_id.get(name)
+             self.stuck_events[name] += 1
+             self.route_failures.record(name, position, goal, now)
++            self._end_region_followup(name, 'recovery_started', clear_goal=False)
+             if getattr(self, 'displacement_recovery', False):
+                 self.route_pause_until[name] = now + EXTENDED_RECOVERY_PAUSE_S
+                 self.route_report_stamp[name] = reported
+@@ -1459,6 +1473,10 @@ class Coordinator(object):
+                 report_stamp=reported, result_stamp=received,
+                 displacement_m=displacement, pause_until=resume)
+ 
++            if (getattr(self, 'region_followup_mode', 'off') == 'on'
++                    and recovery_succeeded(displacement, self.recovery_success_distance)):
++                self._arm_region_followup(name, now, self.positions[name])
++
+     def _route_target_available(self, name, target):
+         return (not getattr(self, 'guarded_route_recovery', False) or
+                 self.route_failures.available(name, target, self._control_now()))
+@@ -1895,6 +1913,11 @@ class Coordinator(object):
+             reason = 'reached'
+             self.goals_reached += 1
+             self.last_opening_probe_reached[name] = now
++
++            if self.region_followup_mode == 'on':
++                opening = probe['opening']
++                gate = (self.xs[opening.gate[0]], self.ys[opening.gate[1]])
++                self._arm_region_followup(name, now, pos, gate, opening.out)
+         elif now - probe['start'] >= self._probe_timeout():
+             reason = 'timeout'
+         else:
+@@ -1927,6 +1950,154 @@ class Coordinator(object):
+             self._retire_policy_waypoint(name)
+         return True
+ 
++    def _arm_region_followup(self, name, now, position, gate=None, normal=None):
++        if getattr(self, 'region_followup_mode', 'off') == 'off':
++            return
++        deadline = min(now + REGION_WINDOW_S, self.start_control_time + self.max_simulation_seconds)
++        if deadline <= now:
++            return
++        self._end_region_followup(name, 'superseded')
++        trigger = 'probe' if gate is not None else 'recovery'
++        self.region_followups[name] = RegionFollowup(tuple(position), deadline, trigger, gate, normal)
++        elapsed, _ = self._frontier_trace_snapshot()
++        self.frontier_trace.record(
++            'region_followup_start', robot=name, elapsed_sim_s=elapsed, control_stamp=now,
++            trigger=trigger, deadline=deadline, origin_xy=list(position), gate_xy=gate, normal=normal)
++
++    def _end_region_followup(self, name, reason, clear_goal=True):
++        state = getattr(self, 'region_followups', {}).pop(name, None)
++        if state is None:
++            return
++        if clear_goal and state.goal_id is not None and self.current_goal_id[name] == state.goal_id:
++            self._finish_frontier_attempt(name, reason)
++            self.current_goal[name] = None
++            self.current_goal_id[name] = None
++            self.current_path[name] = None
++            self._retire_policy_waypoint(name)
++        elapsed, _ = self._frontier_trace_snapshot()
++        self.frontier_trace.record(
++            'region_followup_end', robot=name, elapsed_sim_s=elapsed,
++            control_stamp=self._control_now(), reason=reason, goals=len(state.tried))
++
++    def _reserve_region_frontiers(self, frontiers, owner, available):
++        """Avoid offering neighbours of an active follow-up goal to teammates."""
++        reserved = set()
++        now = self._control_now()
++        for i, name in enumerate(self.robot_names):
++            state = self.region_followups.get(name)
++            goal = self.current_goal.get(name)
++            if (state is None or state.goal_id is None or self.current_goal_id[name] != state.goal_id
++                    or goal is None or now >= state.deadline):
++                continue
++            for index, point in enumerate(frontiers):
++                if (index not in reserved and available[i, index] and state.contains(point)
++                        and math.dist(point, goal) <= OVERLAP_RADIUS_M):
++                    owner[index] = i
++                    reserved.add(index)
++        return reserved
++
++    def _region_path(self, grid, start, pos, target):
++        end = self._cell_index(*target)
++        if grid[end[1], end[0]] == 2:
++            return None, None
++        path = astar_grid(grid, start, end, avoid_occupied_corners=True)
++        if not path or len(path) < 2:
++            return None, None
++        waypoints = [(self.xs[x], self.ys[y]) for x, y in path]
++        return waypoints, math.dist(pos, waypoints[0]) + route_length(waypoints, 1.0)
++
++    def _advance_region_followup(self, name, pos, frontiers, frontier_ids, owner, robot_index,
++                                 reserved):
++        state = self.region_followups.get(name)
++        if state is None:
++            return False
++        now = self._control_now()
++        self.last_consumed_policy_action[name] = now
++        if now >= state.deadline:
++            self._end_region_followup(name, 'region_deadline')
++            return False
++
++        grid = self.grid.copy()
++        start = self._cell_index(*pos)
++        grid[start[1], start[0]] = 1
++        if state.goal_id is not None:
++            goal = self.current_goal.get(name)
++            if goal is None or self.current_goal_id[name] != state.goal_id:
++                self._end_region_followup(name, 'region_invalidated')
++                return False
++            if math.dist(pos, goal) >= ARRIVE_THRESH:
++                waypoints, remaining = self._region_path(grid, start, pos, goal)
++                if not waypoints:
++                    self.goals_dropped_blocked += 1
++                    self._end_region_followup(name, 'blocked')
++                    return False
++                if state.stalled(now, remaining):
++                    self.route_failures.record(name, pos, goal, now)
++                    self._end_region_followup(name, 'region_no_progress')
++                    return False
++                self.current_path[name] = waypoints
++                self._publish_navigation_waypoint(name, pos, goal, waypoints,
++                                                  lookahead=self.opening_probe_lookahead)
++                return True
++            self.goals_reached += 1
++            self._finish_frontier_attempt(name, 'reached')
++            self.current_goal[name] = None
++            self.current_goal_id[name] = None
++            self.current_path[name] = None
++            state.goal_id = None
++
++        if len(state.tried) >= REGION_MAX_GOALS:
++            self._end_region_followup(name, 'region_goal_limit')
++            self._retire_policy_waypoint(name)
++            return False
++        peer_goals = [goal for peer, goal in self.current_goal.items() if peer != name and goal is not None]
++        indices = self._route_available_indices(name, frontiers, range(len(frontiers)))
++        candidates = []
++        for index in indices:
++            target = frontiers[index]
++            if (index not in reserved or owner[index] == robot_index) and state.eligible(pos, target, peer_goals):
++                gain = unknown_corridor_cells(grid, self.xs, self.ys, pos, target)
++                if gain >= MIN_GAIN_CELLS:
++                    candidates.append((int(index), gain))
++        candidates.sort(key=lambda row: (-row[1] / math.dist(pos, frontiers[row[0]]), row[0]))
++        options = []
++        for index, gain in candidates[:REGION_MAX_CANDIDATES]:
++            target = frontiers[index]
++            waypoints, remaining = self._region_path(grid, start, pos, target)
++            if not waypoints:
++                continue
++            first_step = waypoints[min(2, len(waypoints) - 1)]
++            bearing = angle_delta(heading(pos, first_step), self.yaws.get(name, 0.0))
++            seconds = travel_seconds(remaining, bearing)
++            if seconds <= state.deadline - now:
++                options.append((-gain / seconds, index, waypoints, remaining, gain, seconds))
++        if not options:
++            self._end_region_followup(name, 'region_no_feasible_goal')
++            self._retire_policy_waypoint(name)
++            return False
++        _, index, waypoints, remaining, gain, seconds = min(options)
++        goal = tuple(frontiers[index])
++        goal_id = int(frontier_ids[index])
++        state.assign(goal_id, goal, now, remaining)
++        self.current_goal[name] = goal
++        self.current_goal_id[name] = goal_id
++        self.goal_set_time[name] = now
++        self.current_path[name] = waypoints
++        self.goal_assignments += 1
++        elapsed, area = self._frontier_trace_snapshot()
++        self.frontier_trace.assign(
++            name, elapsed, area, selection_source='region_followup',
++            selected_frontier_id=goal_id, selected_xy=list(goal),
++            candidate_frontier_ids=[goal_id], candidate_owners=[name],
++            **self._goal_clearance_trace(name, pos, goal))
++        self.frontier_trace.record(
++            'region_followup_goal', robot=name, elapsed_sim_s=elapsed, control_stamp=now,
++            frontier_id=goal_id, gain_cells=gain, expected_travel_s=seconds,
++            path_m=remaining, target_xy=list(goal), other_goals=[list(other) for other in peer_goals])
++        self._publish_navigation_waypoint(name, pos, goal, waypoints,
++                                          lookahead=self.opening_probe_lookahead)
++        return True
++
+     def _next_waypoint(self, pos, target, path_xy, lookahead=MAX_WAYPOINT_DIST):
+         if path_xy:
+             return waypoint_along_path(path_xy, pos, lookahead)
+@@ -3311,6 +3482,7 @@ td, th {{ border: 1px solid #ccc; padding: 6px 14px; text-align: left; }}
+                 self.adaptive_execution_weight = 0.0
+                 owner = self.voronoi_owner(
+                     frontiers, self.robot_names, robot_positions)
++            reserved = set()
+             if self.guarded_route_recovery:
+                 if self.unreachable_frontiers is not None:
+                     self.unreachable_frontiers.expire(self._control_now())
+@@ -3319,6 +3491,9 @@ td, th {{ border: 1px solid #ccc; padding: 6px 14px; text-align: left; }}
+                      and self._unreachable_target_available(name, point) for point in frontiers]
+                     for name in self.robot_names], dtype=bool)
+                 owner = available_owner(owner, effective_ownership_costs, available)
++
++                if self.region_followups:
++                    reserved = self._reserve_region_frontiers(frontiers, owner, available)
+             self._publish_policy_observations(
+                 coverage if reference_control or self.reward_only_coverage else 0.0,
+                 frontiers, frontier_ids, owner,
+@@ -3332,6 +3507,10 @@ td, th {{ border: 1px solid #ccc; padding: 6px 14px; text-align: left; }}
+                         and self._control_now() < self.route_pause_until.get(name, -math.inf)):
+                     self._retire_policy_waypoint(name)
+                     continue
++                if self.region_followups and self._advance_region_followup(
++                        name, pos, frontiers, frontier_ids, owner, i, reserved):
++                    reserved = self._reserve_region_frontiers(frontiers, owner, available)
++                    continue
+                 goal = self.current_goal.get(name)
+                 inspection_choice = None
+                 if name in self.passage_inspections:
+diff --git a/turtlebot_ddpg/scripts/voronoi_exploration/region_followup.py b/turtlebot_ddpg/scripts/voronoi_exploration/region_followup.py
+new file mode 100644
+index 0000000..84d683d
+--- /dev/null
++++ b/turtlebot_ddpg/scripts/voronoi_exploration/region_followup.py
+@@ -0,0 +1,57 @@
++"""Bounded exploration of a scan-map region after a probe or local recovery."""
++
++from dataclasses import dataclass, field
++import math
++
++
++REGION_RADIUS_M = 2.8
++OVERLAP_RADIUS_M = 1.2
++MIN_TARGET_DISTANCE_M = 0.65
++MAX_TARGET_DISTANCE_M = 2.5
++WINDOW_S = 20.0
++MIN_PROGRESS_M = 0.15
++NO_PROGRESS_S = 5.0
++MAX_GOALS = 3
++ASSUMED_SPEED_MPS = 0.16
++ASSUMED_TURN_RADPS = 0.8
++MAX_CANDIDATES = 8
++
++
++@dataclass
++class RegionFollowup:
++    origin: tuple
++    deadline: float
++    trigger: str
++    gate: tuple = None
++    normal: tuple = None
++    tried: list = field(default_factory=list)
++    goal_id: int = None
++    progress_at: float = 0.0
++    best_remaining_m: float = math.inf
++
++    def contains(self, point):
++        return math.dist(point, self.origin) <= REGION_RADIUS_M and (
++            self.gate is None
++            or sum((v - g) * n for v, g, n in zip(point, self.gate, self.normal)) > 0.2)
++
++    def eligible(self, position, point, peer_goals):
++        return (self.contains(point)
++                and MIN_TARGET_DISTANCE_M <= math.dist(position, point) <= MAX_TARGET_DISTANCE_M
++                and all(math.dist(point, peer) >= OVERLAP_RADIUS_M for peer in peer_goals)
++                and all(math.dist(point, previous) >= MIN_TARGET_DISTANCE_M for previous in self.tried))
++
++    def assign(self, goal_id, point, now, remaining):
++        self.tried.append(tuple(point))
++        self.goal_id = goal_id
++        self.progress_at = now
++        self.best_remaining_m = remaining
++
++    def stalled(self, now, remaining):
++        if remaining <= self.best_remaining_m - MIN_PROGRESS_M:
++            self.progress_at = now
++            self.best_remaining_m = remaining
++        return now - self.progress_at >= NO_PROGRESS_S
++
++
++def travel_seconds(path_m, first_heading_error):
++    return path_m / ASSUMED_SPEED_MPS + abs(first_heading_error) / ASSUMED_TURN_RADPS
