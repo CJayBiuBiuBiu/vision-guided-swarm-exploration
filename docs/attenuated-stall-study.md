@@ -69,6 +69,38 @@ recovery motion separately from the trigger.
 
 [Coverage curves and fixed-pose evidence](../ros_gazebo/experiments/2026-12-03-attenuated-stall/).
 
+## Turn before advancing
+
+Patch 38 adds an optional recovery entry condition. It
+continues the scan-guarded turn until the front sector
+reaches the existing full-speed clearance threshold of
+0.35 m. At the recorded robot 1 stall, the original recovery
+moved 0.008 m in the fixed-pose fixture. Waiting for the
+clear front sector moved 0.142 m, but the old progress timer
+ended recovery at 2.50 s. The position at that check showed
+only 0.118 m of displacement because the turn had taken
+part of the window.
+
+Patch 39 starts the early progress check after the first
+forward recovery command in clear-entry mode. It keeps the
+6.25 s limit measured from the start of recovery. At the
+same recorded pose, the refined arm crossed the 0.65 m
+recovery radius at 6.10 s and stopped with 0.691 m final
+displacement. Its paired original recovery moved 0.036 m.
+Each arm recorded one LiDAR near-collision threshold entry.
+The 0.65 m result is one fixed-pose case. The earlier team
+comparison used the original recovery, so the effect of
+the refined recovery on coverage has yet to be measured.
+
+For an experimental launch, use `recovery_entry_mode:=clear`
+with `route_recovery_mode:=guarded`,
+`recovery_motion_mode:=displacement` and
+`safety_shield_enabled:=true`. Use
+`stuck_continuity_mode:=attenuated` to enable the new detector.
+
+[Turn-entry fixture](../ros_gazebo/experiments/2026-12-03-attenuated-stall/turn_fixture/)
+· [Translation-window fixture](../ros_gazebo/experiments/2026-12-03-attenuated-stall/translation_window_fixture/).
+
 ## Reproduce
 
 For the archived comparison and original fixture, use
@@ -85,4 +117,14 @@ python3 scripts/run_wait_aligned_training.py opening_escape "$ROS_PROJECT" "$ALI
 python3 scripts/run_wait_aligned_training.py opening_escape "$ROS_PROJECT" "$ALIGNED_RUNS" "$RGB" "$RUNS" --audit-only
 python3 scripts/summarize_opening_probe.py "$RUNS" "$ANALYSIS"
 python3 scripts/plot_opening_probe.py "$RUNS" "$ANALYSIS/coverage.pdf"
+```
+
+Use the current runner for the turn-entry fixtures. They use
+the enabled 84011 run from the paired comparison. To test the clear-entry condition
+alone, prepare through patch 38 and pass `--turn-entry 76.471`.
+For the refined progress window, prepare through patch 39.
+
+```sh
+python3 scripts/run_attenuated_escape_fixture.py "$ROS_PROJECT" "$ENABLED_84011_RUN" "$FIXTURE" --turn-entry 76.471 --translation-window
+python3 scripts/run_attenuated_escape_fixture.py "$ROS_PROJECT" "$ENABLED_84011_RUN" "$FIXTURE" --turn-entry 76.471 --translation-window --audit-only
 ```

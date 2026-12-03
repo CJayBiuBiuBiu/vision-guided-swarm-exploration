@@ -1,0 +1,147 @@
+diff --git a/turtlebot_ddpg/launch/gazebo_research_experiment.launch b/turtlebot_ddpg/launch/gazebo_research_experiment.launch
+index 1ed32c4..94a542c 100644
+--- a/turtlebot_ddpg/launch/gazebo_research_experiment.launch
++++ b/turtlebot_ddpg/launch/gazebo_research_experiment.launch
+@@ -76,6 +76,7 @@
+   <arg name="gazebo_lockstep" default="false"/>
+   <arg name="route_recovery_mode" default="legacy"/>
+   <arg name="recovery_motion_mode" default="fixed"/>
++  <arg name="recovery_entry_mode" default="stop"/>
+   <arg name="waypoint_visibility_mode" default="off"/>
+   <arg name="unreachable_frontier_mode" default="off"/>
+   <arg name="local_tracking_mode" default="ddpg"/>
+@@ -340,6 +341,7 @@
+     <param name="recovery_motion_mode" value="$(arg recovery_motion_mode)"/>
+     <param name="local_tracking_mode" value="$(arg local_tracking_mode)"/>
+     <param name="stuck_continuity_mode" value="$(arg stuck_continuity_mode)"/>
++    <param name="recovery_entry_mode" value="$(arg recovery_entry_mode)"/>
+     <param name="local_tracking_trace_dir" value="$(arg local_tracking_trace_dir)" type="str"/>
+     <param name="depth_velocity_mode" value="$(arg depth_velocity_mode)"/>
+     <param name="depth_velocity_trace_dir" value="$(arg depth_velocity_trace_dir)" type="str"/>
+@@ -359,6 +361,7 @@
+     <param name="recovery_motion_mode" value="$(arg recovery_motion_mode)"/>
+     <param name="local_tracking_mode" value="$(arg local_tracking_mode)"/>
+     <param name="stuck_continuity_mode" value="$(arg stuck_continuity_mode)"/>
++    <param name="recovery_entry_mode" value="$(arg recovery_entry_mode)"/>
+     <param name="local_tracking_trace_dir" value="$(arg local_tracking_trace_dir)" type="str"/>
+     <param name="depth_velocity_mode" value="$(arg depth_velocity_mode)"/>
+     <param name="depth_velocity_trace_dir" value="$(arg depth_velocity_trace_dir)" type="str"/>
+@@ -378,6 +381,7 @@
+     <param name="recovery_motion_mode" value="$(arg recovery_motion_mode)"/>
+     <param name="local_tracking_mode" value="$(arg local_tracking_mode)"/>
+     <param name="stuck_continuity_mode" value="$(arg stuck_continuity_mode)"/>
++    <param name="recovery_entry_mode" value="$(arg recovery_entry_mode)"/>
+     <param name="local_tracking_trace_dir" value="$(arg local_tracking_trace_dir)" type="str"/>
+     <param name="depth_velocity_mode" value="$(arg depth_velocity_mode)"/>
+     <param name="depth_velocity_trace_dir" value="$(arg depth_velocity_trace_dir)" type="str"/>
+@@ -396,6 +400,7 @@
+     <param name="recovery_motion_mode" value="$(arg recovery_motion_mode)"/>
+     <param name="local_tracking_mode" value="$(arg local_tracking_mode)"/>
+     <param name="stuck_continuity_mode" value="$(arg stuck_continuity_mode)"/>
++    <param name="recovery_entry_mode" value="$(arg recovery_entry_mode)"/>
+     <param name="local_tracking_trace_dir" value="$(arg local_tracking_trace_dir)" type="str"/>
+     <param name="depth_velocity_mode" value="$(arg depth_velocity_mode)"/>
+     <param name="depth_velocity_trace_dir" value="$(arg depth_velocity_trace_dir)" type="str"/>
+@@ -414,6 +419,7 @@
+     <param name="recovery_motion_mode" value="$(arg recovery_motion_mode)"/>
+     <param name="local_tracking_mode" value="$(arg local_tracking_mode)"/>
+     <param name="stuck_continuity_mode" value="$(arg stuck_continuity_mode)"/>
++    <param name="recovery_entry_mode" value="$(arg recovery_entry_mode)"/>
+     <param name="local_tracking_trace_dir" value="$(arg local_tracking_trace_dir)" type="str"/>
+     <param name="depth_velocity_mode" value="$(arg depth_velocity_mode)"/>
+     <param name="depth_velocity_trace_dir" value="$(arg depth_velocity_trace_dir)" type="str"/>
+@@ -432,6 +438,7 @@
+     <param name="recovery_motion_mode" value="$(arg recovery_motion_mode)"/>
+     <param name="local_tracking_mode" value="$(arg local_tracking_mode)"/>
+     <param name="stuck_continuity_mode" value="$(arg stuck_continuity_mode)"/>
++    <param name="recovery_entry_mode" value="$(arg recovery_entry_mode)"/>
+     <param name="local_tracking_trace_dir" value="$(arg local_tracking_trace_dir)" type="str"/>
+     <param name="depth_velocity_mode" value="$(arg depth_velocity_mode)"/>
+     <param name="depth_velocity_trace_dir" value="$(arg depth_velocity_trace_dir)" type="str"/>
+@@ -450,6 +457,7 @@
+     <param name="recovery_motion_mode" value="$(arg recovery_motion_mode)"/>
+     <param name="local_tracking_mode" value="$(arg local_tracking_mode)"/>
+     <param name="stuck_continuity_mode" value="$(arg stuck_continuity_mode)"/>
++    <param name="recovery_entry_mode" value="$(arg recovery_entry_mode)"/>
+     <param name="local_tracking_trace_dir" value="$(arg local_tracking_trace_dir)" type="str"/>
+     <param name="depth_velocity_mode" value="$(arg depth_velocity_mode)"/>
+     <param name="depth_velocity_trace_dir" value="$(arg depth_velocity_trace_dir)" type="str"/>
+diff --git a/turtlebot_ddpg/scripts/voronoi_exploration/multi_robot_explorer.py b/turtlebot_ddpg/scripts/voronoi_exploration/multi_robot_explorer.py
+index 1930dea..3cfc0dd 100755
+--- a/turtlebot_ddpg/scripts/voronoi_exploration/multi_robot_explorer.py
++++ b/turtlebot_ddpg/scripts/voronoi_exploration/multi_robot_explorer.py
+@@ -378,6 +378,10 @@ def main():
+         shield_stall = ShieldStall(STUCK_CHECK_WINDOW, STUCK_DIST_THRESHOLD)
+     if route_recovery_mode not in ('legacy', 'guarded'):
+         raise ValueError('route_recovery_mode must be legacy or guarded')
++    recovery_entry_mode = rospy.get_param('~recovery_entry_mode', 'stop')
++    if recovery_entry_mode not in ('stop', 'clear') or (
++            recovery_entry_mode == 'clear' and (route_recovery_mode != 'guarded' or not safety_shield_enabled)):
++        raise ValueError('Clear recovery entry requires guarded recovery with the laser shield')
+     recovery_motion_mode = rospy.get_param('~recovery_motion_mode', 'fixed')
+     if recovery_motion_mode not in RECOVERY_MOTION_MODES:
+         raise ValueError('recovery_motion_mode must be fixed or displacement')
+@@ -409,6 +413,7 @@ def main():
+                   robot_name, safety_shield_enabled,
+                   safety_stop_range, safety_slow_range)
+     rospy.loginfo('[%s] route recovery mode=%s', robot_name, route_recovery_mode)
++    rospy.loginfo('[%s] recovery entry mode=%s', robot_name, recovery_entry_mode)
+     rospy.loginfo('[%s] recovery motion mode=%s', robot_name, recovery_motion_mode)
+     rospy.loginfo('[%s] recovery direction: mode=%s',
+                   robot_name, recovery_direction_mode)
+@@ -488,7 +493,8 @@ def main():
+                     cmd.linear.x, cmd.angular.z, front, side, phase = guarded_recovery_command(
+                         scan.ranges, scan.angle_min, scan.angle_increment, scan.range_max,
+                         rospy.get_time() - scan.header.stamp.to_sec(), elapsed, heading_change,
+-                        recovery_turn_dir, agent.safety_stop_range, agent.safety_slow_range)
++                        recovery_turn_dir, agent.safety_stop_range, agent.safety_slow_range,
++                        require_clear_front=recovery_entry_mode == 'clear')
+                 rospy.loginfo(
+                     '[%s] guarded recovery phase=%s front=%s side=%s elapsed=%.4f heading=%.4f forward=%.4f turn=%.4f',
+                     robot_name, phase, front, side, elapsed, heading_change, cmd.linear.x, cmd.angular.z)
+diff --git a/turtlebot_ddpg/scripts/voronoi_exploration/route_recovery.py b/turtlebot_ddpg/scripts/voronoi_exploration/route_recovery.py
+index fbdfde7..aacc1fa 100644
+--- a/turtlebot_ddpg/scripts/voronoi_exploration/route_recovery.py
++++ b/turtlebot_ddpg/scripts/voronoi_exploration/route_recovery.py
+@@ -105,7 +105,7 @@ def available_owner(owner, costs, available):
+ 
+ def guarded_recovery_command(ranges, angle_min, angle_increment, range_max,
+                              scan_age_s, elapsed_s, heading_change, turn_direction,
+-                             stop_range, slow_range):
++                             stop_range, slow_range, *, require_clear_front=False):
+     """Turn before moving through a fresh, clear forward sector."""
+     if (not 0 <= scan_age_s <= MAX_RECOVERY_SCAN_AGE_S
+             or angle_increment <= 0 or range_max <= 0):
+@@ -123,8 +123,9 @@ def guarded_recovery_command(ranges, angle_min, angle_increment, range_max,
+ 
+     front = sector(0.0, math.pi / 6)
+     side = sector(turn_direction * math.pi / 3, math.pi / 6)
++    forward_ready = front >= slow_range if require_clear_front else front > stop_range
+     if (elapsed_s >= RECOVERY_TURN_MIN_S and heading_change >= RECOVERY_HEADING_MIN_RAD
+-            and front > stop_range):
++            and forward_ready):
+         speed_scale = min(1.0, (front - stop_range) / (slow_range - stop_range))
+         return 0.15 * speed_scale, 0.0, front, side, 'escape'
+     turn_scale = min(1.0, max(0.0, (side - stop_range) / (slow_range - stop_range)))
+diff --git a/turtlebot_ddpg/tests/test_route_recovery.py b/turtlebot_ddpg/tests/test_route_recovery.py
+index bd00e3f..1747a0f 100644
+--- a/turtlebot_ddpg/tests/test_route_recovery.py
++++ b/turtlebot_ddpg/tests/test_route_recovery.py
+@@ -181,3 +181,17 @@ class RouteRecoveryTests(unittest.TestCase):
+ 
+ if __name__ == '__main__':
+     unittest.main()
++
++
++class ClearRecoveryEntryTests(unittest.TestCase):
++    def test_turn_continues_until_the_forward_sector_clears(self):
++        from route_recovery import guarded_recovery_command
++
++        angle_step = math.pi / 12
++        scan = [0.24 if abs(-math.pi + i * angle_step) <= math.pi / 6 + 1e-9 else 0.7
++                for i in range(24)]
++        args = (scan, -math.pi, angle_step, 3.5, 0.1, 1.0, 0.6, 1.0, 0.2, 0.35)
++        self.assertEqual(guarded_recovery_command(*args)[-1], 'escape')
++        self.assertEqual(guarded_recovery_command(*args, require_clear_front=True)[-1], 'turn')
++        scan[:] = [0.7] * 24
++        self.assertEqual(guarded_recovery_command(*args, require_clear_front=True)[-1], 'escape')

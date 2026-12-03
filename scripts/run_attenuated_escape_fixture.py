@@ -20,17 +20,21 @@ from run_rgb_passage_study import check_idle, logs_environment, stop_launch
 
 
 SOURCE_TREE = "40e21a3c9798056e6762ddb665789638db371c21"
+CLEAR_ENTRY_TREE = "e095807ce4158110f8e1e2af8df291eff757f975"
+TRANSLATION_WINDOW_TREE = "af6bdbb92463f26f878b6f579ae8b0b2c98de990"
 SEED = 84011
 SCENE = "offset_switchback"
 HORIZON_S = 7.0
 
 
-def fixture_cases(run):
-    samples = read_json_lines(run / "local_tracking/robot2.jsonl")
+def fixture_cases(run, turn_entry=None, translation_window=False):
+    robot = "robot1" if turn_entry is not None else "robot2"
+    samples = read_json_lines(run / f"local_tracking/{robot}.jsonl")
     waypoints = [event for event in read_json_lines(run / "decisions.jsonl")
-                 if event["event"] == "waypoint_visibility" and event["robot"] == "robot2"
+                 if event["event"] == "waypoint_visibility" and event["robot"] == robot
                  and event["published_xy"] is not None]
-    for i, time in enumerate((103.0, 106.16), 1):
+    times = (turn_entry,) if turn_entry is not None else (103.0, 106.16)
+    for i, time in enumerate(times, 1):
         row = min(samples, key=lambda sample: abs(sample["sim_s"] - time))
         waypoint = max((event for event in waypoints if event["control_stamp"] <= row["sim_s"]),
                        key=lambda event: event["control_stamp"])
@@ -40,10 +44,13 @@ def fixture_cases(run):
             raise ValueError("Recorded waypoint and local command do not match")
         heading = math.atan2(v - y, u - x) - row["bearing_rad"]
         yaw = (heading + math.pi) % (2 * math.pi) - math.pi
-        modes = ("pursue", "recover") if i == 1 else ("recover", "pursue")
+        if turn_entry is not None:
+            modes = ("recover", "clear_window" if translation_window else "clear")
+        else:
+            modes = ("pursue", "recover") if i == 1 else ("recover", "pursue")
         for mode in modes:
             yield dict(case=f"pose_{i}_{mode}", mode=mode, spawn=[x, y, yaw], target=[u, v],
-                       sample_s=row["sim_s"])
+                       sample_s=row["sim_s"], robot=robot)
 
 
 def drive(agent, actor, case, teleport):
@@ -80,6 +87,7 @@ def drive(agent, actor, case, teleport):
     start = rospy.get_time()
     now = start
     outcome = None
+    translation_start = None
     rate = rospy.Rate(10)
     while not rospy.is_shutdown():
         x, y, yaw = agent.get_pose()
@@ -91,8 +99,11 @@ def drive(agent, actor, case, teleport):
             forward, turn, phase = agent.prev_linear, agent.prev_angular, "pursue"
         else:
             agent.build_state(motion_context="fixture")
-            if case["mode"] == "recover":
-                outcome = outcome or displacement_recovery_stop(elapsed, displacement)
+            if case["mode"] != "pursue":
+                timing = {}
+                if case["mode"] == "clear_window":
+                    timing["translation_s"] = now - translation_start if translation_start is not None else 0.0
+                outcome = outcome or displacement_recovery_stop(elapsed, displacement, **timing)
             cmd = Twist()
             phase = "end" if terminal else "hold"
             if outcome is None and not terminal:
@@ -103,7 +114,10 @@ def drive(agent, actor, case, teleport):
                         scan.ranges, scan.angle_min, scan.angle_increment, scan.range_max,
                         rospy.get_time() - scan.header.stamp.to_sec(), elapsed,
                         direction * delta(yaw, p0[2]), direction,
-                        agent.safety_stop_range, agent.safety_slow_range)
+                        agent.safety_stop_range, agent.safety_slow_range,
+                        **({"require_clear_front": True} if case["mode"] in ("clear", "clear_window") else {}))
+                    if cmd.linear.x > 0 and translation_start is None:
+                        translation_start = now
             agent.pub.publish(cmd)
             forward, turn = cmd.linear.x, cmd.angular.z
         yield dict(elapsed_s=elapsed, x_m=x, y_m=y, yaw_rad=yaw, displacement_m=displacement,
@@ -145,7 +159,7 @@ def collect(cases, output):
     K.set_session(session)
     actor = build_actor_model()
     actor.load_weights(WEIGHTS_PATH)
-    agent = RobotAgent("robot2", experiment_seed=SEED, safety_shield_enabled=True,
+    agent = RobotAgent(cases[0]["robot"], experiment_seed=SEED, safety_shield_enabled=True,
                        local_tracking_mode="near_goal")
     rospy.wait_for_service("/gazebo/set_model_state", timeout=25)
     teleport = rospy.ServiceProxy("/gazebo/set_model_state", SetModelState)
@@ -178,21 +192,28 @@ def main():
     parser.add_argument("ros_project", type=Path)
     parser.add_argument("archived_run", type=Path)
     parser.add_argument("output", type=Path)
+    parser.add_argument("--turn-entry", type=float, help="simulation timestamp of the recorded robot1 stall")
+    parser.add_argument("--translation-window", action="store_true",
+                        help="start the recovery progress window at the first forward command")
     flags = parser.add_mutually_exclusive_group()
     flags.add_argument("--collect", action="store_true")
     flags.add_argument("--audit-only", action="store_true")
     args = parser.parse_args()
+    if args.translation_window and args.turn_entry is None:
+        parser.error("--translation-window requires --turn-entry")
     project, archive, output = (path.resolve() for path in (args.ros_project, args.archived_run, args.output))
     package = project / "turtlebot_ddpg"
     sys.path.insert(0, str(package / "scripts/voronoi_exploration"))
-    cases = list(fixture_cases(archive))
+    cases = list(fixture_cases(archive, args.turn_entry, args.translation_window))
     if args.collect:
         collect(cases, output)
         return
     tree = subprocess.check_output(["git", "-C", str(project), "write-tree"], text=True).strip()
     found = subprocess.check_output(["rospack", "find", "turtlebot_ddpg"], text=True).strip()
     subprocess.run(["git", "-C", str(project), "diff", "--quiet", "--", "turtlebot_ddpg"], check=True)
-    if tree != SOURCE_TREE or Path(found).resolve() != package:
+    expected = SOURCE_TREE if args.turn_entry is None else (
+        TRANSLATION_WINDOW_TREE if args.translation_window else CLEAR_ENTRY_TREE)
+    if tree != expected or Path(found).resolve() != package:
         raise ValueError("Use the prepared and sourced workspace for this study")
     output.mkdir(parents=True, exist_ok=True)
     with (Path.home() / ".vision_gazebo_experiment.lock").open("a") as lock:
@@ -202,7 +223,7 @@ def main():
             source_tree=tree, runner_sha256=digest(Path(__file__)), world_sha256=digest(world),
             reference_sha256=digest(reference), gazebo_seed=SEED, horizon_s=HORIZON_S,
             trace_sha256=digest(archive / "decisions.jsonl"),
-            tracking_sha256=digest(archive / "local_tracking/robot2.jsonl"),
+            tracking_sha256=digest(archive / f"local_tracking/{cases[0]['robot']}.jsonl"),
             ddpg_sha256=digest(package / "scripts/fd_replay/play_human_data/actormodel-450-500.h5"),
             cases=cases))
         paths = [output / f"{case['case']}.csv" for case in cases]
@@ -222,8 +243,13 @@ def main():
                                            stdout=log, stderr=subprocess.STDOUT)
                 try:
                     with (attempt / "collector.log").open("xb") as collector:
-                        subprocess.run([sys.executable, str(Path(__file__)), str(project), str(archive),
-                                        str(output), "--collect"], env=env, stdout=collector,
+                        command = [sys.executable, str(Path(__file__)), str(project), str(archive),
+                                   str(output), "--collect"]
+                        if args.turn_entry is not None:
+                            command += ["--turn-entry", str(args.turn_entry)]
+                        if args.translation_window:
+                            command += ["--translation-window"]
+                        subprocess.run(command, env=env, stdout=collector,
                                        stderr=subprocess.STDOUT, timeout=180, check=True)
                     if process.poll() is not None:
                         raise ValueError("Gazebo exited during the fixture")

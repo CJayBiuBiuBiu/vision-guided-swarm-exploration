@@ -1,0 +1,80 @@
+diff --git a/turtlebot_ddpg/scripts/voronoi_exploration/multi_robot_explorer.py b/turtlebot_ddpg/scripts/voronoi_exploration/multi_robot_explorer.py
+index 3cfc0dd..625ba09 100755
+--- a/turtlebot_ddpg/scripts/voronoi_exploration/multi_robot_explorer.py
++++ b/turtlebot_ddpg/scripts/voronoi_exploration/multi_robot_explorer.py
+@@ -442,6 +442,7 @@ def main():
+     recovery_start_pos = None
+     recovery_start_time = 0.0
+     recovery_start_yaw = 0.0
++    recovery_translation_start = None
+ 
+     while not rospy.is_shutdown():
+         now = control_time()
+@@ -452,7 +453,11 @@ def main():
+             displacement = math.hypot(
+                 x - recovery_start_pos[0], y - recovery_start_pos[1])
+             if displacement_recovery:
+-                finish = displacement_recovery_stop(now - recovery_start_time, displacement)
++                translation_s = None
++                if recovery_entry_mode == 'clear':
++                    translation_s = now - recovery_translation_start if recovery_translation_start is not None else 0.0
++                finish = displacement_recovery_stop(now - recovery_start_time, displacement,
++                                                    translation_s=translation_s)
+             else:
+                 finish = 'fixed_duration'
+         if finish is not None:
+@@ -495,6 +500,8 @@ def main():
+                         rospy.get_time() - scan.header.stamp.to_sec(), elapsed, heading_change,
+                         recovery_turn_dir, agent.safety_stop_range, agent.safety_slow_range,
+                         require_clear_front=recovery_entry_mode == 'clear')
++                if cmd.linear.x > 0.0 and recovery_translation_start is None:
++                    recovery_translation_start = now
+                 rospy.loginfo(
+                     '[%s] guarded recovery phase=%s front=%s side=%s elapsed=%.4f heading=%.4f forward=%.4f turn=%.4f',
+                     robot_name, phase, front, side, elapsed, heading_change, cmd.linear.x, cmd.angular.z)
+@@ -556,6 +563,7 @@ def main():
+                 recovering_until = now + recovery_duration
+                 recovery_start_pos = pos
+                 recovery_start_time = now
++                recovery_translation_start = None
+                 if route_recovery_mode == 'guarded':
+                     _, _, recovery_start_yaw = agent.get_pose()
+                 random_direction = agent.rng.choice([-1.0, 1.0])
+diff --git a/turtlebot_ddpg/scripts/voronoi_exploration/route_recovery.py b/turtlebot_ddpg/scripts/voronoi_exploration/route_recovery.py
+index aacc1fa..e880199 100644
+--- a/turtlebot_ddpg/scripts/voronoi_exploration/route_recovery.py
++++ b/turtlebot_ddpg/scripts/voronoi_exploration/route_recovery.py
+@@ -22,13 +22,14 @@ RECOVERY_HEADING_MIN_RAD = 0.35
+ MAX_RECOVERY_SCAN_AGE_S = 0.40
+ 
+ 
+-def displacement_recovery_stop(elapsed_s, displacement_m):
++def displacement_recovery_stop(elapsed_s, displacement_m, *, translation_s=None):
+     """Continue beyond the fixed window only if the robot has made progress."""
+     if displacement_m >= FAILED_ROUTE_RADIUS_M:
+         return 'cleared_region'
+     if elapsed_s >= EXTENDED_RECOVERY_DURATION_S:
+         return 'time_limit'
+-    if elapsed_s >= GUARDED_RECOVERY_DURATION_S and displacement_m < MIN_RECOVERY_PROGRESS_M:
++    progress_window = elapsed_s if translation_s is None else translation_s
++    if progress_window >= GUARDED_RECOVERY_DURATION_S and displacement_m < MIN_RECOVERY_PROGRESS_M:
+         return 'insufficient_progress'
+     return None
+ 
+diff --git a/turtlebot_ddpg/tests/test_route_recovery.py b/turtlebot_ddpg/tests/test_route_recovery.py
+index 1747a0f..d48d674 100644
+--- a/turtlebot_ddpg/tests/test_route_recovery.py
++++ b/turtlebot_ddpg/tests/test_route_recovery.py
+@@ -195,3 +195,12 @@ class ClearRecoveryEntryTests(unittest.TestCase):
+         self.assertEqual(guarded_recovery_command(*args, require_clear_front=True)[-1], 'turn')
+         scan[:] = [0.7] * 24
+         self.assertEqual(guarded_recovery_command(*args, require_clear_front=True)[-1], 'escape')
++
++
++    def test_translation_window_starts_after_turn_and_keeps_the_total_cap(self):
++        from route_recovery import displacement_recovery_stop
++
++        self.assertIsNone(displacement_recovery_stop(2.5, 0.118, translation_s=1.0))
++        self.assertEqual(displacement_recovery_stop(4.0, 0.08, translation_s=2.5),
++                         'insufficient_progress')
++        self.assertEqual(displacement_recovery_stop(6.25, 0.08, translation_s=0.0), 'time_limit')

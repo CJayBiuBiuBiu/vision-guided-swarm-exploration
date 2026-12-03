@@ -1,0 +1,3 @@
+case,mode,final_displacement_m,cleared_at_s,outcome,min_laser_m,laser_threshold_entries
+pose_1_recover,recover,0.035925018348240405,,insufficient_progress,0.1519102305173874,1
+pose_1_clear_window,clear_window,0.6907765696769455,6.1,cleared_region,0.14662811160087585,1

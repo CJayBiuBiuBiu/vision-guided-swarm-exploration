@@ -1,0 +1,43 @@
+{
+  "cases": [
+    {
+      "case": "pose_1_recover",
+      "mode": "recover",
+      "robot": "robot1",
+      "sample_s": 76.471,
+      "spawn": [
+        -3.4918186892118106,
+        0.5057488496349979,
+        -0.9734404767035034
+      ],
+      "target": [
+        -3.5707106778686546,
+        2.970710677868655
+      ]
+    },
+    {
+      "case": "pose_1_clear_window",
+      "mode": "clear_window",
+      "robot": "robot1",
+      "sample_s": 76.471,
+      "spawn": [
+        -3.4918186892118106,
+        0.5057488496349979,
+        -0.9734404767035034
+      ],
+      "target": [
+        -3.5707106778686546,
+        2.970710677868655
+      ]
+    }
+  ],
+  "ddpg_sha256": "2eae93434e7cc755f15992a73edec561ae2569e0573c4b9faf6b4d85a443bc21",
+  "gazebo_seed": 84011,
+  "horizon_s": 7.0,
+  "reference_sha256": "c125ed959232e6ada1977043aafd762e609370a44d3ec53d1b27da2fc68c85f5",
+  "runner_sha256": "248e3d960a52d79ca58c8645304c647d9c20b7c907d3500e15a1fd5fa7095aa1",
+  "source_tree": "af6bdbb92463f26f878b6f579ae8b0b2c98de990",
+  "trace_sha256": "7b686cd029c019b501ca54b532f439e6349a3aa788e048fb71c8316977851d39",
+  "tracking_sha256": "1edfde3841311e782bd044cca5425bb3169929444b3835167d5e730e7d302b27",
+  "world_sha256": "b2380e60e96bfb930e17c60e620ee30e1320d91601c17225f6844936c1a315c4"
+}
