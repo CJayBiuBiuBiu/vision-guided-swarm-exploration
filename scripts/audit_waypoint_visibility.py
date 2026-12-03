@@ -42,7 +42,7 @@ def audit_waypoints(run, events, directory):
     for event in events:
         kind = event["event"]
         robot = event.get("robot")
-        if run.get("region_followup_mode") == "on":
+        if run.get("region_followup_mode") in ("on", "fixture"):
             if kind == "assigned" and event["selection_source"] == "region_followup":
                 region_goals[robot] = event["selected_frontier_id"]
             elif kind == "outcome":

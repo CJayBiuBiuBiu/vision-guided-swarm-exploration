@@ -31,9 +31,12 @@ ATTENUATED_STALL_TREE = "40e21a3c9798056e6762ddb665789638db371c21"
 RECOVERY_WINDOW_TREE = "af6bdbb92463f26f878b6f579ae8b0b2c98de990"
 REGION_FOLLOWUP_TREE = "d442b3fee272d1af4e65c57e241e33a83f62d428"
 REGION_FOLLOWUP_STAGE = "opening_region_followup"
+POST_CROSSING_STAGE = "opening_post_crossing_fixture"
+POST_CROSSING_TREE = "39db06b62bf58db6430af5d4c0cc6e69d7d0f19c"
 TRACKING_STAGES = ("opening_execution", "opening_exit_retry", "opening_escape",
-                   "opening_recovery_window", REGION_FOLLOWUP_STAGE)
-RECOVERY_STAGES = ("opening_escape", "opening_recovery_window", REGION_FOLLOWUP_STAGE)
+                   "opening_recovery_window", REGION_FOLLOWUP_STAGE, POST_CROSSING_STAGE)
+RECOVERY_STAGES = ("opening_escape", "opening_recovery_window",
+                   REGION_FOLLOWUP_STAGE, POST_CROSSING_STAGE)
 PROBE_STAGES = ("opening_probe", "opening_probe_followup", *TRACKING_STAGES)
 PROBE_FOLLOWUP_ORIGINAL_PLAN = "d6b322a06cfb8b3bf29e6676bb551fe77ebd0571a0571d9ab2154ba95f729827"
 REGION_FOLLOWUP_ORIGINAL_PLAN = "f9c7496c8a852f5dff6215dc6b105fec355c6277b455dc41bc79add0c45627cb"
@@ -139,12 +142,42 @@ def opening_probe_schedule(stage):
             yield dict(run, opening_probe_mode=mode, case_label=f"probe_{mode}")
 
 
+def post_crossing_schedule():
+    _, geometries = passage_schedule("formal")
+    blocks = {run["environment_seed"]: run for run in schedule("formal")
+              if run["stage"] == "eval" and run["budget"] == 64}
+    for index, (seed, gate_index) in enumerate(((84011, 1), (84000, 0), (84021, 0))):
+        base = blocks[seed]
+        geometry = geometries[base["scene"]]
+        lo, hi = geometry["openings"][gate_index]
+        wall = geometry["wall_y"]
+        poses = [[(lo + hi) / 2, wall - 0.9, geometry["spawn_yaw"]],
+                 [0.0, geometry["spawn_y"], geometry["spawn_yaw"]],
+                 [1.65, geometry["spawn_y"], geometry["spawn_yaw"]]]
+        xmin, ymin, xmax, ymax = geometry["arena"]
+        for x, y, _ in poses:
+            if (min(x - xmin, xmax - x, y - ymin, ymax - y) < 0.3
+                    or any(left - 0.3 <= x <= right + 0.3 and bottom - 0.3 <= y <= top + 0.3
+                           for left, bottom, right, top in geometry["obstacles"])):
+                raise ValueError(f"Fixture pose lacks clearance in {base['scene']}")
+        modes = ("off", "fixture") if index % 2 == 0 else ("fixture", "off")
+        for mode in modes:
+            yield dict(base, horizon=45, spawn_poses=poses, region_fixture_gate_y=wall,
+                       opening_probe_mode="off", opening_probe_lookahead_m=0.85,
+                       local_tracking_mode="near_goal", stuck_continuity_mode="attenuated",
+                       recovery_motion_mode="displacement", recovery_entry_mode="stop",
+                       region_followup_mode=mode, case_label=f"post_crossing_{mode}")
+
+
 def schedule(stage):
     if stage == "curriculum":
         yield from curriculum_schedule()
         return
     if stage == "repeat64":
         yield from repeat_schedule()
+        return
+    if stage == POST_CROSSING_STAGE:
+        yield from post_crossing_schedule()
         return
     if stage in PROBE_STAGES:
         yield from opening_probe_schedule(stage)
@@ -266,7 +299,8 @@ def main():
                      "opening_exit_retry": POST_PROBE_RETRY_TREE,
                      "opening_escape": ATTENUATED_STALL_TREE,
                      "opening_recovery_window": RECOVERY_WINDOW_TREE,
-                     REGION_FOLLOWUP_STAGE: REGION_FOLLOWUP_TREE}.get(args.stage, SOURCE_TREE)
+                     REGION_FOLLOWUP_STAGE: REGION_FOLLOWUP_TREE,
+                     POST_CROSSING_STAGE: POST_CROSSING_TREE}.get(args.stage, SOURCE_TREE)
     if Path(found).resolve() != package or tree != expected_tree:
         raise ValueError("Use the ROS workspace matching the published source fingerprint")
 
@@ -317,6 +351,8 @@ def main():
             overrides["recovery_entry_mode"] = run["recovery_entry_mode"]
         if "region_followup_mode" in run:
             overrides["region_followup_mode"] = run["region_followup_mode"]
+        if "region_fixture_gate_y" in run:
+            overrides["region_fixture_gate_y"] = run["region_fixture_gate_y"]
         if run.get("scene"):
             path, reference = worlds[run["scene"]]
             geometry = geometries[run["scene"]]
@@ -406,7 +442,7 @@ def main():
             audited_scripts += ("audit_wait_retry.py",)
         if args.stage in RECOVERY_STAGES:
             audited_scripts += ("audit_shield_stall.py", "audit_recovery_displacement.py")
-        if args.stage == REGION_FOLLOWUP_STAGE:
+        if args.stage in (REGION_FOLLOWUP_STAGE, POST_CROSSING_STAGE):
             audited_scripts += ("audit_region_followup.py",)
         manifest = dict(
             stage=args.stage, source_tree=tree, plan=PLAN, runs=runs, **parent_details,
