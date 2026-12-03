@@ -36,6 +36,35 @@ eligibility on that sequence.
 [Archived replay](../ros_gazebo/experiments/2026-12-03-post-probe-retry/replay.json)
 · [Frozen paired protocol](../ros_gazebo/experiments/2026-12-03-post-probe-retry/experiment_manifest.json).
 
+## Paired results
+
+All four runs passed the second audit.
+
+| Seed | Observe coverage | Cooldown coverage | Observe first crossing | Cooldown first crossing | Enforced windows |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 84011 | 50.55% | 56.17% | No crossing | 72.00 s | 4 |
+| 84000 | 54.53% | 87.45% | 115.00 s | 44.00 s | 0 |
+
+No run reached 90%. On seed 84000 the cooldown did not
+activate. On seed 84011 the intervention crossed before the
+first cooldown and the observe arm never crossed. This leaves
+no pair with comparable exposure after a crossing.
+
+The enabled 84011 run added 3.85 coverage points during the
+first 30 s beyond the divider. After each enforced window
+began, the next assigned point was 1.41–1.61 m away from the
+cooled target. The team gained no coverage after the first
+window began at 97.75 s. In the navigation samples between
+98 s and 119 s on the ROS clock, robot 2's median front
+clearance was 0.201 m and the median published forward speed
+was 0.00053 m/s. The robot stayed close to the same position
+while the allocator assigned different targets. This case
+shows that the cooldown can change assignments while the
+low-clearance motion problem persists. The enabled case
+recorded two LiDAR near-collision threshold events.
+
+[Coverage curves and per-run diagnostics](../ros_gazebo/experiments/2026-12-03-post-probe-retry/analysis/).
+
 ## Reproduce
 
 Prepare through patch 36. Build and source that workspace.

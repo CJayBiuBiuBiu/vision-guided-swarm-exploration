@@ -1,0 +1,47 @@
+{
+  "arms": {
+    "exit_cooldown": {
+      "approaches": 2,
+      "audited_waypoints": 1652,
+      "crossings": 2,
+      "crossings_by_60s": 1,
+      "mean_coverage_pct": 71.80799999999999,
+      "near_collision_events": 2,
+      "probe_goals_reached": 1,
+      "probe_starts": 2,
+      "reached_90_by_budget": 0,
+      "rejected_for_clearance": 20,
+      "rejected_for_opening": 47,
+      "rejected_for_route": 4,
+      "runs": 2,
+      "stuck_events": 2,
+      "wait_retry_activations": 4,
+      "wait_retry_cooldown_candidates": 4,
+      "wait_retry_failures": 10,
+      "wait_retry_quick_reassignments": 4,
+      "wait_retry_starts": 2
+    },
+    "exit_observe": {
+      "approaches": 1,
+      "audited_waypoints": 1529,
+      "crossings": 1,
+      "crossings_by_60s": 0,
+      "mean_coverage_pct": 52.5387,
+      "near_collision_events": 0,
+      "probe_goals_reached": 2,
+      "probe_starts": 3,
+      "reached_90_by_budget": 0,
+      "rejected_for_clearance": 6,
+      "rejected_for_opening": 34,
+      "rejected_for_route": 13,
+      "runs": 2,
+      "stuck_events": 6,
+      "wait_retry_activations": 0,
+      "wait_retry_cooldown_candidates": 0,
+      "wait_retry_failures": 0,
+      "wait_retry_quick_reassignments": 0,
+      "wait_retry_starts": 2
+    }
+  },
+  "manifest_sha256": "8becfeffa34509774b7a341461c63f2b02fc5e0d0f9a2169d9e31dfc3e9148c6"
+}

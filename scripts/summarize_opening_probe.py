@@ -117,10 +117,16 @@ def summarize(runs, output):
         write_csv(output / "probe_execution.csv", execution)
     revision_path = runs / "audit_revision_manifest.json"
     audit_revision = {"audit_revision_sha256": digest(revision_path)} if revision_path.is_file() else {}
+    arms = {label: totals([row for row in rows if row["source"] == label]) for label in labels}
+    if stage == "opening_exit_retry":
+        for label in labels:
+            for key in ("wait_retry_failures", "wait_retry_cooldown_candidates",
+                        "wait_retry_activations", "wait_retry_quick_reassignments"):
+                arms[label][key] = sum(row[key] for row in rows if row["source"] == label)
     preserve_json(output / "summary.json", dict(
         manifest_sha256=digest(manifest_path),
         **audit_revision,
-        arms={label: totals([row for row in rows if row["source"] == label]) for label in labels}))
+        arms=arms))
 
 
 def main():
