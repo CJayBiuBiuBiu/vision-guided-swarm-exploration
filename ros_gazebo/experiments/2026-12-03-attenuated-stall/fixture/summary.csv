@@ -1,0 +1,5 @@
+case,mode,final_displacement_m,cleared_at_s,outcome,min_laser_m,laser_threshold_entries
+pose_1_pursue,pursue,0.01933158557860603,,,0.1386769562959671,1
+pose_1_recover,recover,0.0014549677969797207,,insufficient_progress,0.13166771829128265,1
+pose_2_recover,recover,0.0034709675352626885,,insufficient_progress,0.13703426718711853,1
+pose_2_pursue,pursue,0.3074883200008067,,,0.1459144651889801,1

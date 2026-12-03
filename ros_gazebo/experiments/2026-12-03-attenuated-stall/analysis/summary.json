@@ -1,0 +1,45 @@
+{
+  "arms": {
+    "escape_attenuated": {
+      "approaches": 2,
+      "audited_waypoints": 1856,
+      "crossings": 2,
+      "crossings_by_60s": 1,
+      "interrupted_shield_stalls": 1,
+      "mean_coverage_pct": 74.27799999999999,
+      "near_collision_events": 3,
+      "probe_goals_reached": 2,
+      "probe_starts": 5,
+      "reached_90_by_budget": 0,
+      "rejected_for_clearance": 2,
+      "rejected_for_opening": 26,
+      "rejected_for_route": 1,
+      "runs": 2,
+      "stall_recoveries_cleared": 0,
+      "stall_recoveries_completed": 1,
+      "stuck_events": 5,
+      "wait_retry_starts": 4
+    },
+    "escape_shielded": {
+      "approaches": 2,
+      "audited_waypoints": 1669,
+      "crossings": 2,
+      "crossings_by_60s": 2,
+      "interrupted_shield_stalls": 0,
+      "mean_coverage_pct": 69.79684999999999,
+      "near_collision_events": 1,
+      "probe_goals_reached": 0,
+      "probe_starts": 3,
+      "reached_90_by_budget": 0,
+      "rejected_for_clearance": 14,
+      "rejected_for_opening": 56,
+      "rejected_for_route": 1,
+      "runs": 2,
+      "stall_recoveries_cleared": 0,
+      "stall_recoveries_completed": 0,
+      "stuck_events": 3,
+      "wait_retry_starts": 3
+    }
+  },
+  "manifest_sha256": "fc1cca89199951a2090edff0095dd34f91e47dc01aa7ba08fc071ee5e04d5ecf"
+}

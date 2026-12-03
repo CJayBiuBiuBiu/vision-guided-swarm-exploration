@@ -41,9 +41,39 @@ detector and team assignment logic.
 
 [Replay and paired manifest](../ros_gazebo/experiments/2026-12-03-attenuated-stall/).
 
+## Paired results
+
+All four simulations passed the second audit. No run reached 90%.
+
+| Seed | Hard-stop coverage | Applied-speed coverage | Added recovery triggers | Added recoveries clearing the region |
+| --- | ---: | ---: | ---: | ---: |
+| 84011 | 59.14% | 62.44% | 1 | 0 |
+| 84000 | 80.45% | 86.11% | 0 | 0 |
+
+On seed 84011 the new detector triggered at ROS simulation
+time 76.471 s. The existing recovery turned towards a side
+with available clearance. It switched to forward motion
+as soon as the front sector was just above the 0.20 m stop
+threshold. The shield permitted little forward motion.
+The recovery stopped after 2.50 s and 0.014 m displacement.
+On seed 84000 the detector never triggered. Both pairs
+therefore give limited evidence on coverage. The applied-speed
+arm logged three LiDAR near-collision threshold events across
+the two runs, compared with one in the hard-stop arm.
+
+In the four fixed-pose checks from the earlier robot 2
+stall, immediate use of the same guarded recovery moved
+the robot 1.5 mm and 3.5 mm. Neither approach cleared the
+0.65 m failure region. These checks support examining the
+recovery motion separately from the trigger.
+
+[Coverage curves and fixed-pose evidence](../ros_gazebo/experiments/2026-12-03-attenuated-stall/).
+
 ## Reproduce
 
-Prepare through patch 37 and source the built workspace.
+For the archived comparison and original fixture, use
+experiment runner revision `0a195ce`. Prepare through patch 37
+and source the built workspace.
 `ARCHIVED_RUN` is the enabled seed 84011 run from the post-probe
 cooldown study.
 
