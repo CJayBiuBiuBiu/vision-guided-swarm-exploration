@@ -8,6 +8,7 @@ from pathlib import Path
 import subprocess
 import sys
 
+from cooldown_holdout_plan import HOLDOUT_STAGES, cooldown_schedule, geometries as cooldown_geometries
 from run_clearance_study import digest, preserve_json
 from run_dynamic_passage_study import create_world, crossing_audit
 from run_frontier_release_study import HOLDOUT, schedule as passage_schedule
@@ -39,10 +40,10 @@ BLOCK_SNAPSHOT_TREE = "3594acf100a0b28f9fad9486ffbae275fe095366"
 POST_CROSSING_TREE = "39db06b62bf58db6430af5d4c0cc6e69d7d0f19c"
 TRACKING_STAGES = ("opening_execution", "opening_exit_retry", "opening_escape",
                    "opening_recovery_window", REGION_FOLLOWUP_STAGE, POST_CROSSING_STAGE,
-                   BLOCK_SNAPSHOT_STAGE, COVERAGE_HORIZON_STAGE, PATHLESS_RETRY_STAGE)
+                   BLOCK_SNAPSHOT_STAGE, COVERAGE_HORIZON_STAGE, PATHLESS_RETRY_STAGE, *HOLDOUT_STAGES)
 RECOVERY_STAGES = ("opening_escape", "opening_recovery_window",
                    REGION_FOLLOWUP_STAGE, POST_CROSSING_STAGE, BLOCK_SNAPSHOT_STAGE,
-                   COVERAGE_HORIZON_STAGE, PATHLESS_RETRY_STAGE)
+                   COVERAGE_HORIZON_STAGE, PATHLESS_RETRY_STAGE, *HOLDOUT_STAGES)
 PROBE_STAGES = ("opening_probe", "opening_probe_followup", *TRACKING_STAGES)
 PROBE_FOLLOWUP_ORIGINAL_PLAN = "d6b322a06cfb8b3bf29e6676bb551fe77ebd0571a0571d9ab2154ba95f729827"
 REGION_FOLLOWUP_ORIGINAL_PLAN = "f9c7496c8a852f5dff6215dc6b105fec355c6277b455dc41bc79add0c45627cb"
@@ -181,6 +182,9 @@ def schedule(stage):
         return
     if stage == "repeat64":
         yield from repeat_schedule()
+        return
+    if stage in HOLDOUT_STAGES:
+        yield from cooldown_schedule(stage)
         return
     if stage == PATHLESS_RETRY_STAGE:
         base = next(run for run in schedule(COVERAGE_HORIZON_STAGE)
@@ -327,13 +331,16 @@ def main():
                      POST_CROSSING_STAGE: POST_CROSSING_TREE,
                      BLOCK_SNAPSHOT_STAGE: BLOCK_SNAPSHOT_TREE,
                      COVERAGE_HORIZON_STAGE: BLOCK_SNAPSHOT_TREE,
-                     PATHLESS_RETRY_STAGE: BLOCK_SNAPSHOT_TREE}.get(args.stage, SOURCE_TREE)
+                     PATHLESS_RETRY_STAGE: BLOCK_SNAPSHOT_TREE,
+                     **dict.fromkeys(HOLDOUT_STAGES, BLOCK_SNAPSHOT_TREE)}.get(args.stage, SOURCE_TREE)
     if Path(found).resolve() != package or tree != expected_tree:
         raise ValueError("Use the ROS workspace matching the published source fingerprint")
 
     sys.path.insert(0, str(package / "scripts/voronoi_exploration"))
     runs = list(schedule(args.stage))
     _, geometries = passage_schedule("formal")
+    if args.stage in HOLDOUT_STAGES:
+        geometries.update(cooldown_geometries())
     curriculum = args.stage == "curriculum"
     use_aligned_parent = curriculum or args.stage in ("repeat64", *PROBE_STAGES)
     if use_aligned_parent:
@@ -442,7 +449,7 @@ def main():
 
             detail.update(audit_shield_stalls(run, trace, logs, directory))
             detail.update(audit_displacement(run, trace, metrics, logs, directory))
-        if args.stage in (BLOCK_SNAPSHOT_STAGE, COVERAGE_HORIZON_STAGE, PATHLESS_RETRY_STAGE):
+        if args.stage in (BLOCK_SNAPSHOT_STAGE, COVERAGE_HORIZON_STAGE, PATHLESS_RETRY_STAGE, *HOLDOUT_STAGES):
             from replay_blocked_opening_probes import audit_blocked_maps
 
             detail.update(audit_blocked_maps(trace, directory))
@@ -464,9 +471,11 @@ def main():
         if use_aligned_parent:
             prior_inputs = json.loads(parent_manifest.read_text())["inputs"]
             ddpg = package / "scripts/fd_replay/play_human_data/actormodel-450-500.h5"
+            prior_worlds = prior_inputs["runtime_worlds"]
+            expected_worlds = scenes if args.stage not in HOLDOUT_STAGES else scenes & prior_worlds.keys()
             if (digest(rgb) != prior_inputs["rgb"] or digest(ddpg) != prior_inputs["ddpg"]
-                    or any([digest(p) for p in worlds[scene]] != prior_inputs["runtime_worlds"][scene]
-                           for scene in scenes)):
+                    or any([digest(p) for p in worlds[scene]] != prior_worlds[scene]
+                           for scene in expected_worlds)):
                 raise ValueError("This stage must preserve the audited low-level model and evaluation worlds")
         parent_details = {"parent_manifest_sha256": CURRICULUM_PARENT_SHA256} if use_aligned_parent else {}
         audited_scripts = (Path(__file__).name, "run_matched_vision_training.py",
@@ -481,10 +490,13 @@ def main():
             audited_scripts += ("audit_shield_stall.py", "audit_recovery_displacement.py")
         if args.stage in (REGION_FOLLOWUP_STAGE, POST_CROSSING_STAGE):
             audited_scripts += ("audit_region_followup.py",)
-        if args.stage in (BLOCK_SNAPSHOT_STAGE, COVERAGE_HORIZON_STAGE, PATHLESS_RETRY_STAGE):
+        if args.stage in (BLOCK_SNAPSHOT_STAGE, COVERAGE_HORIZON_STAGE, PATHLESS_RETRY_STAGE, *HOLDOUT_STAGES):
             audited_scripts += ("replay_blocked_opening_probes.py",)
-        if args.stage == PATHLESS_RETRY_STAGE:
+        if args.stage in (PATHLESS_RETRY_STAGE, *HOLDOUT_STAGES):
             audited_scripts += ("audit_unreachable_frontiers.py",)
+        if args.stage in HOLDOUT_STAGES:
+            audited_scripts += ("cooldown_holdout_plan.py",)
+            audited_scripts += ("run_dynamic_passage_study.py",)
         manifest = dict(
             stage=args.stage, source_tree=tree, plan=PLAN, runs=runs, **parent_details,
             inputs=dict(rgb=digest(rgb),
