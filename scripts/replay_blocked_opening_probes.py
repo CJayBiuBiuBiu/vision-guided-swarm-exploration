@@ -58,6 +58,74 @@ def replay(run, directory, geometry):
                        replanned_route_m_on_last_snapshot=route_m)
 
 
+def blocked_evidence(events, directory):
+    from exploration_coordinator import GRID_RES, astar_grid
+    from opening_probe import Opening, RETRY_MAX_ROUTE_M, probe_route
+    from passage_information import restore_map
+
+    started, snapshots = {}, {}
+    for event in events:
+        kind = event["event"]
+        key = event.get("robot"), event.get("frontier_id")
+        if kind == "opening_probe_start":
+            started[key] = event
+        elif kind == "opening_probe_blocked_map":
+            if key not in started or key in snapshots:
+                raise ValueError(f"Blocked snapshot has no unique active probe in {directory}")
+            snapshots[key] = event
+        elif kind == "opening_probe_end":
+            probe = started.pop(key)
+            evidence = snapshots.pop(key, None)
+            if (event["reason"] == "blocked") != (evidence is not None):
+                raise ValueError(f"Blocked exit and map evidence differ in {directory}")
+            if evidence is None:
+                continue
+            if event["control_stamp"] != evidence["control_stamp"]:
+                raise ValueError(f"Blocked map is not from the terminating tick in {directory}")
+            grid, xs, ys = restore_map(evidence["map"])
+            start = tuple(evidence["origin_cell"])
+            opening = Opening(tuple(probe["gate"]), tuple(probe["normal"]),
+                              tuple(tuple(cell) for cell in probe["stem"]))
+            gate_x, gate_y = opening.gate
+            target_x, target_y = opening.stem[-1]
+            crossed_plane = sum((v - g) * n for v, g, n in zip(start, opening.gate, opening.out)) >= 0
+            if probe_route(grid, start, opening, astar_grid, GRID_RES, RETRY_MAX_ROUTE_M) is not None:
+                raise ValueError(f"Blocked decision has an executable route in {directory}")
+            occupied_stem = [(x, y) for x, y in opening.stem if grid[y, x] == 2]
+            if grid[target_y, target_x] == 2:
+                reason = "target_occupied"
+            elif crossed_plane:
+                reason = "no_route_after_gate"
+            elif grid[gate_y, gate_x] != 1:
+                reason = "gate_not_free"
+            elif occupied_stem:
+                reason = "stem_occupied"
+            elif astar_grid(grid, start, opening.gate, avoid_occupied_corners=True):
+                reason = "route_length_limit"
+            else:
+                reason = "no_known_approach"
+            yield dict(robot=key[0], probe_id=key[1], probe_start_s=probe["elapsed_sim_s"],
+                       stop_s=event["elapsed_sim_s"], clearance_m=evidence["clearance_m"],
+                       exit_x=event["xy"][0], exit_y=event["xy"][1],
+                       gate_x=float(xs[gate_x]), gate_y=float(ys[gate_y]),
+                       gate_value=int(grid[gate_y, gate_x]),
+                       target_value=int(grid[target_y, target_x]),
+                       occupied_stem_cells=len(occupied_stem), failure=reason)
+    if snapshots:
+        raise ValueError(f"Unmatched blocked maps in {directory}")
+
+
+def audit_blocked_maps(events, directory):
+    from collections import Counter
+
+    rows = list(blocked_evidence(events, directory))
+    counts = Counter(row["failure"] for row in rows)
+    return dict(blocked_probe_maps=len(rows), **{
+        "blocked_" + reason: counts[reason] for reason in (
+            "target_occupied", "no_route_after_gate", "gate_not_free", "stem_occupied",
+            "route_length_limit", "no_known_approach")})
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("ros_project", type=Path)

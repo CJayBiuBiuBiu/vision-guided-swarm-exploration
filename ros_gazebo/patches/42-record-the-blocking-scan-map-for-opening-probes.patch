@@ -1,0 +1,26 @@
+diff --git a/turtlebot_ddpg/scripts/voronoi_exploration/exploration_coordinator.py b/turtlebot_ddpg/scripts/voronoi_exploration/exploration_coordinator.py
+index c5b8d1f..422b883 100755
+--- a/turtlebot_ddpg/scripts/voronoi_exploration/exploration_coordinator.py
++++ b/turtlebot_ddpg/scripts/voronoi_exploration/exploration_coordinator.py
+@@ -1939,13 +1939,20 @@ class Coordinator(object):
+             if math.dist(pos, probe['progress_xy']) >= MIN_PROGRESS_M:
+                 probe['progress_at'], probe['progress_xy'] = now, pos.copy()
+             clearance = self.clearance_telemetry.recent_clearance(name, now)
+-            path = self._probe_path(self.grid.copy(), self._cell_index(*pos), probe['opening'])
++            grid = self.grid.copy()
++            start_cell = self._cell_index(*pos)
++            path = self._probe_path(grid, start_cell, probe['opening'])
+             if clearance is None or clearance <= self.near_collision_clear_range:
+                 reason = 'clearance'
+             elif now - probe['progress_at'] >= NO_PROGRESS_S:
+                 reason = 'no_progress'
+             elif not path:
+                 reason = 'blocked'
++                elapsed, _ = self._frontier_trace_snapshot()
++                self.frontier_trace.record(
++                    'opening_probe_blocked_map', robot=name, elapsed_sim_s=elapsed,
++                    control_stamp=now, frontier_id=probe['goal_id'], origin_cell=list(start_cell),
++                    clearance_m=clearance, map=map_evidence(grid, self.xs, self.ys))
+             else:
+                 self.current_path[name] = [(self.xs[x], self.ys[y]) for x, y in path]
+                 self._publish_navigation_waypoint(name, pos, goal, self.current_path[name],
