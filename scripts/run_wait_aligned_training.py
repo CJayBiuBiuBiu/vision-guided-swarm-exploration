@@ -34,14 +34,15 @@ REGION_FOLLOWUP_STAGE = "opening_region_followup"
 POST_CROSSING_STAGE = "opening_post_crossing_fixture"
 BLOCK_SNAPSHOT_STAGE = "opening_block_snapshot"
 COVERAGE_HORIZON_STAGE = "opening_coverage_horizon"
+PATHLESS_RETRY_STAGE = "opening_pathless_retry_pilot"
 BLOCK_SNAPSHOT_TREE = "3594acf100a0b28f9fad9486ffbae275fe095366"
 POST_CROSSING_TREE = "39db06b62bf58db6430af5d4c0cc6e69d7d0f19c"
 TRACKING_STAGES = ("opening_execution", "opening_exit_retry", "opening_escape",
                    "opening_recovery_window", REGION_FOLLOWUP_STAGE, POST_CROSSING_STAGE,
-                   BLOCK_SNAPSHOT_STAGE, COVERAGE_HORIZON_STAGE)
+                   BLOCK_SNAPSHOT_STAGE, COVERAGE_HORIZON_STAGE, PATHLESS_RETRY_STAGE)
 RECOVERY_STAGES = ("opening_escape", "opening_recovery_window",
                    REGION_FOLLOWUP_STAGE, POST_CROSSING_STAGE, BLOCK_SNAPSHOT_STAGE,
-                   COVERAGE_HORIZON_STAGE)
+                   COVERAGE_HORIZON_STAGE, PATHLESS_RETRY_STAGE)
 PROBE_STAGES = ("opening_probe", "opening_probe_followup", *TRACKING_STAGES)
 PROBE_FOLLOWUP_ORIGINAL_PLAN = "d6b322a06cfb8b3bf29e6676bb551fe77ebd0571a0571d9ab2154ba95f729827"
 REGION_FOLLOWUP_ORIGINAL_PLAN = "f9c7496c8a852f5dff6215dc6b105fec355c6277b455dc41bc79add0c45627cb"
@@ -180,6 +181,11 @@ def schedule(stage):
         return
     if stage == "repeat64":
         yield from repeat_schedule()
+        return
+    if stage == PATHLESS_RETRY_STAGE:
+        base = next(run for run in schedule(COVERAGE_HORIZON_STAGE)
+                    if run["environment_seed"] == 84021)
+        yield dict(base, unreachable_frontier_mode="cooldown", case_label="coverage_300s_cooldown")
         return
     if stage == COVERAGE_HORIZON_STAGE:
         for run in schedule(REGION_FOLLOWUP_STAGE):
@@ -320,7 +326,8 @@ def main():
                      REGION_FOLLOWUP_STAGE: REGION_FOLLOWUP_TREE,
                      POST_CROSSING_STAGE: POST_CROSSING_TREE,
                      BLOCK_SNAPSHOT_STAGE: BLOCK_SNAPSHOT_TREE,
-                     COVERAGE_HORIZON_STAGE: BLOCK_SNAPSHOT_TREE}.get(args.stage, SOURCE_TREE)
+                     COVERAGE_HORIZON_STAGE: BLOCK_SNAPSHOT_TREE,
+                     PATHLESS_RETRY_STAGE: BLOCK_SNAPSHOT_TREE}.get(args.stage, SOURCE_TREE)
     if Path(found).resolve() != package or tree != expected_tree:
         raise ValueError("Use the ROS workspace matching the published source fingerprint")
 
@@ -364,6 +371,8 @@ def main():
                              local_tracking_trace_dir=directory / "local_tracking")
         if "wait_retry_mode" in run:
             overrides["wait_retry_mode"] = run["wait_retry_mode"]
+        if "unreachable_frontier_mode" in run:
+            overrides["unreachable_frontier_mode"] = run["unreachable_frontier_mode"]
         if "stuck_continuity_mode" in run:
             overrides.update(stuck_continuity_mode=run["stuck_continuity_mode"],
                              recovery_motion_mode=run["recovery_motion_mode"])
@@ -433,10 +442,14 @@ def main():
 
             detail.update(audit_shield_stalls(run, trace, logs, directory))
             detail.update(audit_displacement(run, trace, metrics, logs, directory))
-        if args.stage in (BLOCK_SNAPSHOT_STAGE, COVERAGE_HORIZON_STAGE):
+        if args.stage in (BLOCK_SNAPSHOT_STAGE, COVERAGE_HORIZON_STAGE, PATHLESS_RETRY_STAGE):
             from replay_blocked_opening_probes import audit_blocked_maps
 
             detail.update(audit_blocked_maps(trace, directory))
+        if "unreachable_frontier_mode" in run:
+            from audit_unreachable_frontiers import audit_unreachable_frontiers
+
+            detail.update(audit_unreachable_frontiers(run, trace, directory))
         if "region_followup_mode" in run:
             from audit_region_followup import audit_region_followup
 
@@ -468,8 +481,10 @@ def main():
             audited_scripts += ("audit_shield_stall.py", "audit_recovery_displacement.py")
         if args.stage in (REGION_FOLLOWUP_STAGE, POST_CROSSING_STAGE):
             audited_scripts += ("audit_region_followup.py",)
-        if args.stage in (BLOCK_SNAPSHOT_STAGE, COVERAGE_HORIZON_STAGE):
+        if args.stage in (BLOCK_SNAPSHOT_STAGE, COVERAGE_HORIZON_STAGE, PATHLESS_RETRY_STAGE):
             audited_scripts += ("replay_blocked_opening_probes.py",)
+        if args.stage == PATHLESS_RETRY_STAGE:
+            audited_scripts += ("audit_unreachable_frontiers.py",)
         manifest = dict(
             stage=args.stage, source_tree=tree, plan=PLAN, runs=runs, **parent_details,
             inputs=dict(rgb=digest(rgb),

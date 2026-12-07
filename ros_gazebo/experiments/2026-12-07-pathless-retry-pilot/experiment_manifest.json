@@ -1,0 +1,65 @@
+{
+  "inputs": {
+    "ddpg": "2eae93434e7cc755f15992a73edec561ae2569e0573c4b9faf6b4d85a443bc21",
+    "legacy": {
+      "62602": "2796cc7109b91d8e2a1077bc2c8d440c6817df1bdd4b5dc6050314662ac7edca"
+    },
+    "rgb": "b3115535d34539e380d69335be76f7822ab2eeb9afab5a10674c951030217d21",
+    "runtime_worlds": {
+      "offset_switchback": [
+        "b2380e60e96bfb930e17c60e620ee30e1320d91601c17225f6844936c1a315c4",
+        "c125ed959232e6ada1977043aafd762e609370a44d3ec53d1b27da2fc68c85f5"
+      ]
+    },
+    "scripts": {
+      "audit_local_tracking.py": "1a0c99fdaf179c74ad0def9b02f677107c0e1a67b28faffa753e6533a904b813",
+      "audit_opening_probe.py": "faeb136f241561b7ce431fdead762c9cdc3fd052485b5665de940cf3922dc9a2",
+      "audit_recovery_displacement.py": "4befcca3482ca877ba2e9a861d2da3b3e983f91d536fdb798253e34546213c08",
+      "audit_shield_stall.py": "5e4751ff73a768800441e649baa27a80b70214d3ae17c651080d9d00a5c43f43",
+      "audit_unreachable_frontiers.py": "1bcb9d92a9a3d0491f6cf90d48239130231452b9299cb3bea91488a99b4e215f",
+      "audit_wait_retry.py": "fa722cb6449408957fab4e34bb295a4eaa4754148a53728334dded91eae7bb39",
+      "audit_waypoint_visibility.py": "0c99a78cd57bb429ddf8a8e32afe1da81700d5b13e0741fa10095ee54f84ab81",
+      "replay_blocked_opening_probes.py": "da590edbc488c3e277d8e25726ae92c1abe5e5fce769f42e52865a743f4dfc3c",
+      "run_matched_vision_training.py": "9cf602265988337a8c465fe9d360eba52270bc3bd91c4f9eb3e94b651f2f714b",
+      "run_policy_goal_retention.py": "17cf11a237080376a76df5bc785dab722cb708c65691b334416a58cf2a567f9f",
+      "run_wait_aligned_training.py": "be72b5ea4a8149be95c6eea0e3cc78eec4f0376b41db85d5b4b5ed39e27c1471",
+      "run_wait_margin_study.py": "7493399402c3a5ef06609c6c7e7252d855e8f7c3bc235795e70a06411784b2aa"
+    },
+    "training_worlds": {
+      "hu_aligned": "ce359b4f610a93165142bb39546dc4a7d631c36cd9c48a9b967ddfdd1e81d0c7",
+      "hu_layout_c": "dae9dcfc27d97f5b09182f27a42ee8a78c797b9da66ee14f448f212767188f44"
+    }
+  },
+  "parent_manifest_sha256": "5c970a8008e0db57319bfb57d4ed827e422e77eb199d0312159cf52a35742462",
+  "plan": {
+    "decision_interval_s": 1.5,
+    "rollout_steps": 12,
+    "updates_per_episode": 4
+  },
+  "runs": [
+    {
+      "budget": 64,
+      "case_label": "coverage_300s_cooldown",
+      "cue": "lidar",
+      "environment_seed": 84021,
+      "horizon": 300,
+      "layout": "passage_audit",
+      "local_tracking_mode": "near_goal",
+      "opening_probe_lookahead_m": 0.85,
+      "opening_probe_mode": "wait_retry",
+      "recovery_entry_mode": "stop",
+      "recovery_motion_mode": "displacement",
+      "rule_cue": "lidar",
+      "scene": "offset_switchback",
+      "seed": 62602,
+      "stage": "eval",
+      "strategy": "cancel",
+      "stuck_continuity_mode": "attenuated",
+      "unreachable_frontier_mode": "cooldown",
+      "wait_mode": "cancel",
+      "wait_retry_mode": "post_probe_cooldown"
+    }
+  ],
+  "source_tree": "3594acf100a0b28f9fad9486ffbae275fe095366",
+  "stage": "opening_pathless_retry_pilot"
+}
