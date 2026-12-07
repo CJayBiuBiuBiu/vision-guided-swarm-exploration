@@ -11,7 +11,8 @@ from run_frontier_release_study import schedule as passage_schedule
 from run_matched_vision_training import csv_rows, write_csv
 from run_policy_goal_retention import read_json_lines
 from run_wait_aligned_training import (
-    PROBE_STAGES, RECOVERY_STAGES, REGION_FOLLOWUP_STAGE, TRACKING_STAGES, schedule)
+    POST_CROSSING_STAGE, PROBE_STAGES, RECOVERY_STAGES, REGION_FOLLOWUP_STAGE,
+    TRACKING_STAGES, schedule)
 from summarize_repeat64 import analyse, identify, read_runs
 
 
@@ -41,6 +42,7 @@ def region_execution(run, directory):
     events = read_json_lines(directory / "decisions.jsonl")
     active_goals, windows, episodes = {}, {}, []
     overlapping = 0
+    fixture_coverage = {}
     for event in events:
         kind, robot = event["event"], event.get("robot")
         if kind == "assigned":
@@ -50,6 +52,8 @@ def region_execution(run, directory):
             active_goals[robot] = target
         elif kind == "outcome":
             active_goals.pop(robot, None)
+        elif kind == "region_fixture_start":
+            fixture_coverage[(robot, event["control_stamp"])] = event["coverage_pct"]
         elif kind == "region_followup_start":
             windows[robot] = (event, [])
         elif kind == "region_followup_goal":
@@ -63,7 +67,9 @@ def region_execution(run, directory):
     rows = []
     for start, goals, end in episodes:
         first, last = start["elapsed_sim_s"], end["elapsed_sim_s"]
-        at_start = max((value for stamp, value in samples if stamp <= first), default=None)
+        at_start = fixture_coverage.get((start["robot"], start["control_stamp"]))
+        if at_start is None:
+            at_start = max((value for stamp, value in samples if stamp <= first), default=None)
         at_end = max((value for stamp, value in samples if stamp <= last), default=None)
         rows.append(dict(environment_seed=run["environment_seed"], arm=run["case_label"],
                          robot=start["robot"], trigger=start["trigger"], start_s=first, end_s=last,
@@ -117,8 +123,9 @@ def summarize(runs, output):
                         if key.startswith(("stall_recover", "motion_")) or key == "interrupted_shield_stalls"})
         if stage == "opening_recovery_window":
             row["recovery_entry_mode"] = run["recovery_entry_mode"]
-        if stage == REGION_FOLLOWUP_STAGE:
-            row.update({key: value for key, value in run.items() if key.startswith("region_")})
+        if stage in (REGION_FOLLOWUP_STAGE, POST_CROSSING_STAGE):
+            row.update({key: value for key, value in run.items()
+                        if key.startswith(("region_", "fixture_"))})
             episodes, overlapping = region_execution(run, directory)
             regions.extend(episodes)
             row["overlapping_goal_assignments"] = overlapping
@@ -133,7 +140,7 @@ def summarize(runs, output):
         off, probe = [pair[label] for label in labels]
         if off["coverage_mask_sha256"] != probe["coverage_mask_sha256"]:
             raise ValueError(f"Coverage masks differ in pair {env}")
-        differences.append(dict(seed=seed, scene=scene, environment_seed=env,
+        diff = dict(seed=seed, scene=scene, environment_seed=env,
                                 coverage_difference_pp=difference(off, probe, "coverage_pct"),
                                 approach_difference_s=difference(off, probe, "first_approach_s"),
                                 crossing_difference_s=difference(off, probe, "first_crossing_s"),
@@ -141,7 +148,13 @@ def summarize(runs, output):
                                     off, probe, "first_30s_after_crossing_gain_pp"),
                                 path_difference_m=difference(off, probe, "path_m"),
                                 stuck_difference=difference(off, probe, "stuck_events"),
-                                near_collision_difference=difference(off, probe, "near_collision_events")))
+                                near_collision_difference=difference(off, probe, "near_collision_events"))
+        if stage == POST_CROSSING_STAGE:
+            diff.update(initial_coverage_difference_pp=difference(
+                off, probe, "fixture_initial_coverage_pct"),
+                first_30s_gain_difference_pp=difference(off, probe, "fixture_gain_30s_pp"),
+                final_gain_difference_pp=difference(off, probe, "fixture_final_gain_pp"))
+        differences.append(diff)
 
     def totals(entries):
         return dict(runs=len(entries), mean_coverage_pct=mean(row["coverage_pct"] for row in entries),
@@ -185,13 +198,19 @@ def summarize(runs, output):
         for label in labels:
             for key in metrics:
                 arms[label][key] = sum(row[key] for row in rows if row["source"] == label)
-    if stage == REGION_FOLLOWUP_STAGE:
+    if stage in (REGION_FOLLOWUP_STAGE, POST_CROSSING_STAGE):
         for label in labels:
             entries = [row for row in rows if row["source"] == label]
             for key in ("region_windows", "region_probe_windows", "region_recovery_windows",
                         "region_goals", "region_goals_reached", "region_no_progress",
                         "region_no_feasible_goal", "overlapping_goal_assignments"):
                 arms[label][key] = sum(row[key] for row in entries)
+            if stage == POST_CROSSING_STAGE:
+                arms[label].update(mean_fixture_initial_coverage_pct=mean(
+                    row["fixture_initial_coverage_pct"] for row in entries),
+                    mean_fixture_30s_gain_pp=mean(row["fixture_gain_30s_pp"] for row in entries),
+                    mean_fixture_final_gain_pp=mean(row["fixture_final_gain_pp"] for row in entries),
+                    fixture_windows=sum(row["region_fixture_windows"] for row in entries))
     preserve_json(output / "summary.json", dict(
         manifest_sha256=digest(manifest_path),
         **audit_revision,

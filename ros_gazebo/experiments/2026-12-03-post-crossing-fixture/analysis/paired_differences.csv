@@ -1,0 +1,4 @@
+seed,scene,environment_seed,coverage_difference_pp,approach_difference_s,crossing_difference_s,added_coverage_30s_difference_pp,path_difference_m,stuck_difference,near_collision_difference,initial_coverage_difference_pp,first_30s_gain_difference_pp,final_gain_difference_pp
+62600,staggered_pocket,84000,1.9546999999999954,,,,0.3661999999999992,-1,0,0.0,7.716099999999997,1.9546999999999883
+62601,offset_switchback,84011,-0.9911999999999992,,,,-0.232899999999999,0,0,0.0,2.3126999999999995,-0.9911999999999992
+62602,offset_switchback,84021,0.7708999999999975,,,,-0.8826,1,-1,0.0,1.652000000000001,0.7708999999999975

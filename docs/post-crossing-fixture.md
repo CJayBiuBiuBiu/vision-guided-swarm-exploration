@@ -10,6 +10,21 @@ The previous six-run comparison recorded three blocked opening probes, all on se
 
 [Replayed routes and map timestamps](../ros_gazebo/experiments/2026-12-03-post-crossing-fixture/blocked_probe_replay.csv).
 
+## Results
+
+All six runs passed the paired input, initial-pose, waypoint and speed-guard audits. Initial coverage matched within each pair. The enabled condition activated the initial region in all three runs. Six of seven region goals were reached.
+
+| Environment seed | Additional 30 s coverage, enabled minus control | Control at 45 s | Enabled at 45 s |
+| --- | ---: | ---: | ---: |
+| 84000 | +7.72 pp | 63.27% | 65.23% |
+| 84011 | +2.31 pp | 54.30% | 53.30% |
+| 84021 | +1.65 pp | 59.80% | 60.57% |
+| Mean | +3.89 pp | 59.12% | 59.70% |
+
+Mean team coverage added in the first 30 seconds was 37.53 percentage points with MAPPO and 41.42 with region follow-up. The mean advantage was 0.58 points at the 45-second horizon. The experiment recorded one LiDAR near-collision entry in the control arm and none in the enabled arm. The sample size supports a diagnostic comparison. The launch starts from beyond the gate and gives both arms its approximate plane. Autonomous gate finding and long-horizon coverage remain separate questions.
+
+[Coverage curves](../ros_gazebo/experiments/2026-12-03-post-crossing-fixture/analysis/coverage.pdf) and [paired differences](../ros_gazebo/experiments/2026-12-03-post-crossing-fixture/analysis/paired_differences.csv).
+
 ## Reproduce
 
 Prepare through patch 41 and use the frozen 64-update training root as `ALIGNED_RUNS`. Set `REGION_RUNS` to the archived six-run region follow-up directory.

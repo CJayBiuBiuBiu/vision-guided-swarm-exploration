@@ -1,0 +1,4 @@
+environment_seed,arm,robot,trigger,start_s,end_s,outcome,assignments,estimated_gain_cells,team_coverage_gain_pp
+84011,post_crossing_fixture,robot1,fixture,0.75,10.508000000000001,region_no_feasible_goal,2,102,16.96035242290749
+84000,post_crossing_fixture,robot1,fixture,0.5,15.753,region_goal_limit,3,71,31.27571193415638
+84021,post_crossing_fixture,robot1,fixture,1.0010000000000001,6.755,blocked,2,94,10.021991629955949

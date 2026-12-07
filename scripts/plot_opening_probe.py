@@ -16,12 +16,15 @@ from summarize_repeat64 import read_runs
 def plot(runs, output):
     manifest = json.loads((runs / "experiment_manifest.json").read_text())
     labels = tuple(dict.fromkeys(run["case_label"] for run in manifest["runs"]))
+    horizon, = {run["horizon"] for run in manifest["runs"]}
+    fixture = manifest["stage"] == "opening_post_crossing_fixture"
     legend = {
         "opening_execution": ("2.5 m lookahead", "0.85 m lookahead"),
         "opening_exit_retry": ("Observe retries", "Apply cooldown"),
         "opening_escape": ("Hard-stop detector", "Applied-speed detector"),
         "opening_recovery_window": ("Original recovery", "Clear entry and progress window"),
         "opening_region_followup": ("MAPPO control", "Region follow-up"),
+        "opening_post_crossing_fixture": ("MAPPO control", "Region follow-up"),
     }.get(manifest["stage"], ("Probe off", "Probe enabled"))
     pairs = defaultdict(dict)
     for run, directory in read_runs(runs, labels):
@@ -48,16 +51,19 @@ def plot(runs, output):
             if run["first_crossing_s"] is not None:
                 ax.plot(run["first_crossing_s"], run["coverage_at_crossing_pct"],
                         marker="o", ms=4.5, color=color)
-            trigger = run["first_opening_probe_s"]
+            trigger = run["fixture_start_s"] if fixture else run["first_opening_probe_s"]
             if trigger is not None:
-                sample = max(i for i, time in enumerate(times) if time <= trigger)
-                ax.plot(trigger, coverage[sample], marker="D", ms=4.5,
+                at_trigger = (run["fixture_initial_coverage_pct"] if fixture
+                              else max((c for t, c in zip(times, coverage) if t <= trigger),
+                                       default=coverage[0]))
+                ax.plot(trigger, at_trigger, marker="D", ms=4.5,
                         markerfacecolor="white", markeredgecolor=color)
         scene = pair[labels[0]][0]["scene"].replace("_", " ").capitalize()
         ax.set_title(f"{scene} · Seed {seed}", loc="left", fontsize=10)
-        ax.set_xlim(0, 120.25)
+        ax.set_xlim(0, horizon + 0.25)
         ax.set_ylim(0, 100)
-        ax.set_xticks([0, 30, 60, 90, 120])
+        tick = 15 if horizon <= 60 else 30
+        ax.set_xticks(sorted(set(range(0, horizon + 1, tick)) | {horizon}))
         ax.set_yticks([0, 25, 50, 75, 90, 100])
         ax.yaxis.set_major_formatter(PercentFormatter(xmax=100, decimals=0))
         ax.spines["top"].set_visible(False)
@@ -66,6 +72,7 @@ def plot(runs, output):
     title = {
         "opening_recovery_window": "Coverage in matched recovery evaluations",
         "opening_region_followup": "Coverage in matched region follow-up evaluations",
+        "opening_post_crossing_fixture": "Coverage from matched post-crossing starts",
     }.get(manifest["stage"], "Coverage in matched opening-probe evaluations")
     fig.suptitle(title, y=0.975, fontsize=14)
     fig.text(0.5, 0.14 if nrows == 1 else 0.12, "Simulation time (s)", ha="center")
@@ -75,7 +82,7 @@ def plot(runs, output):
         Line2D([], [], color=colors[labels[1]], lw=1.6, label=legend[1]),
         Line2D([], [], color="#3F4850", marker="o", linestyle="none", label="Confirmed crossing"),
         Line2D([], [], color=colors[labels[1]], marker="D", linestyle="none",
-               markerfacecolor="white", label="First probe start"),
+               markerfacecolor="white", label="Fixture start" if fixture else "First probe start"),
     ], loc="lower center", bbox_to_anchor=(0.5, 0.025), ncol=4, frameon=False, fontsize=9)
     fig.subplots_adjust(left=0.12, right=0.97, bottom=0.26 if nrows == 1 else 0.20,
                         top=0.84 if nrows == 1 else 0.88, hspace=0.36, wspace=0.16)
