@@ -1,0 +1,28 @@
+{
+  "budgets": {
+    "120": {
+      "mean_coverage_pct": 46.33176666666667,
+      "median_coverage_pct": 46.696,
+      "reached_90": 0
+    },
+    "180": {
+      "mean_coverage_pct": 57.2731,
+      "median_coverage_pct": 51.652,
+      "reached_90": 0
+    },
+    "240": {
+      "mean_coverage_pct": 77.3022,
+      "median_coverage_pct": 82.9295,
+      "reached_90": 1
+    },
+    "300": {
+      "mean_coverage_pct": 78.7812,
+      "median_coverage_pct": 84.6916,
+      "reached_90": 1
+    }
+  },
+  "manifest_sha256": "c7ec55d24e92afa6a5f84ff30873f3dda9422c4defc2151cfe98e3f174912a33",
+  "plateau_gain_pp": 1.0,
+  "runs": 3,
+  "target_pct": 90.0
+}
