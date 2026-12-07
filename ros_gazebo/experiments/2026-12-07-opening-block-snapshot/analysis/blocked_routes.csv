@@ -1,0 +1,3 @@
+repeat,environment_seed,trace_sha256,robot,probe_id,probe_start_s,stop_s,clearance_m,exit_x,exit_y,gate_x,gate_y,gate_value,target_value,occupied_stem_cells,failure,valid_on_previous_map,previous_map_age_s,feasible_alternate_probes,subsequent_map_ticks_checked,route_restored_after_s
+1,84011,39d8004aed8cee9383291132be8ba5e9bdf6690013626802af446d982c871a1d,robot1,26,41.003,43.757,0.7671188116073608,-4.035965625732884,1.4694499914385597,-3.8999999999999995,1.3000000000000052,1,0,1,stem_occupied,True,0.24900000000000233,0,18,
+1,84011,39d8004aed8cee9383291132be8ba5e9bdf6690013626802af446d982c871a1d,robot1,39,103.504,111.512,0.5269080400466919,-0.9747015602318451,0.8563337966198622,-1.6999999999999975,0.5000000000000044,1,0,0,no_known_approach,True,0.25199999999999534,0,11,

@@ -1,0 +1,22 @@
+{
+  "classified_blockages": 2,
+  "experiment_manifest_sha256": "50f383acb4b7d3b95edcf2d1246f3517ce8c600a1ccc7e50a1c4d9a93c9b4e60",
+  "observation_window_s": 4.0,
+  "repeats": [
+    {
+      "blocked_probe_maps": 2,
+      "coverage_pct": 64.5374,
+      "first_crossing_s": 53.255,
+      "opening_probe_starts": 2,
+      "repeat": 1
+    },
+    {
+      "blocked_probe_maps": 0,
+      "coverage_pct": 54.8458,
+      "first_crossing_s": null,
+      "opening_probe_starts": 2,
+      "repeat": 2
+    }
+  ],
+  "restored_within_observation_window": 0
+}
