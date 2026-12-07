@@ -1,0 +1,8 @@
+{
+  "control_manifest_sha256": "c7ec55d24e92afa6a5f84ff30873f3dda9422c4defc2151cfe98e3f174912a33",
+  "control_pathless_waypoint_checks": 161,
+  "coverage_120s_difference_pp": 11.453800000000001,
+  "coverage_300s_difference_pp": 45.1542,
+  "pilot_manifest_sha256": "9e732837f7f4d220519cd76e3837c94633da5df959fd1b50c04a6a9d1f464816",
+  "pilot_pathless_waypoint_checks": 0
+}

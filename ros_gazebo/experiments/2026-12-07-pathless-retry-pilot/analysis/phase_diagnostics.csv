@@ -1,0 +1,7 @@
+arm,environment_seed,start_s,end_s,gain_pp,distance_m,assignments,wait_cancelled_goals,blocked_goals,pathless_waypoint_checks,goals_reached,stuck_reports,probe_attempts,active_wait_continue_choices,wait_choices,median_wait_minus_continue,wait_choices_within_recheck_margin,forward_requests,restricted_forward_requests
+coverage_300s,84021,0,120,37.6652,26.1683,26,0,3,0,9,8,1,83,0,,0,1097,54
+coverage_300s,84021,120,240,4.956000000000003,16.697700000000005,76,0,75,87,1,1,0,51,0,,0,767,0
+coverage_300s,84021,240,300,0.0,0.0030000000000001137,74,0,74,74,0,0,0,0,0,,0,0,0
+coverage_300s_cooldown,84021,0,120,52.6432,38.199999999999996,33,0,8,0,15,8,0,108,0,,0,1514,0
+coverage_300s_cooldown,84021,120,240,29.625500000000002,37.306999999999995,21,0,3,0,8,9,0,110,0,,0,1585,63
+coverage_300s_cooldown,84021,240,300,9.030900000000003,12.616800000000012,4,0,0,0,1,2,0,38,0,,0,541,0
