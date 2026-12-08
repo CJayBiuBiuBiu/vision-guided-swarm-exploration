@@ -1,0 +1,26 @@
+{
+  "counts": {
+    "84000": {
+      "active_wait_cancellations": 27,
+      "existing_long_window": 10,
+      "fresh_visible_route_and_clearance": 27,
+      "short_window_candidate": 10,
+      "within_2s": 13
+    },
+    "84011": {
+      "active_wait_cancellations": 189,
+      "existing_long_window": 0,
+      "fresh_visible_route_and_clearance": 189,
+      "short_window_candidate": 0,
+      "within_2s": 189
+    },
+    "84021": {
+      "active_wait_cancellations": 0,
+      "existing_long_window": 0,
+      "fresh_visible_route_and_clearance": 0,
+      "short_window_candidate": 0,
+      "within_2s": 0
+    }
+  },
+  "manifest_sha256": "c7ec55d24e92afa6a5f84ff30873f3dda9422c4defc2151cfe98e3f174912a33"
+}
