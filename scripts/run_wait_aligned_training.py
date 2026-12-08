@@ -1,6 +1,7 @@
 """Train a LiDAR MAPPO policy using the deployment waypoint-retirement semantics."""
 
 import argparse
+from contextlib import ExitStack
 import fcntl
 import json
 import math
@@ -36,6 +37,8 @@ POST_CROSSING_STAGE = "opening_post_crossing_fixture"
 BLOCK_SNAPSHOT_STAGE = "opening_block_snapshot"
 COVERAGE_HORIZON_STAGE = "opening_coverage_horizon"
 PATHLESS_RETRY_STAGE = "opening_pathless_retry_pilot"
+GOAL_COMMITMENT_STAGE = "goal_commitment_smoke"
+GOAL_COMMITMENT_TREE = "a4fd98af4aff1c73933b8437dd72108ab3b67320"
 BLOCK_SNAPSHOT_TREE = "3594acf100a0b28f9fad9486ffbae275fe095366"
 POST_CROSSING_TREE = "39db06b62bf58db6430af5d4c0cc6e69d7d0f19c"
 TRACKING_STAGES = ("opening_execution", "opening_exit_retry", "opening_escape",
@@ -177,6 +180,18 @@ def post_crossing_schedule():
 
 
 def schedule(stage):
+    if stage == GOAL_COMMITMENT_STAGE:
+        for label, window in (("no_commitment", 0.0), ("commitment", 2.25)):
+            common = dict(seed=62601, cue="lidar", rule_cue="lidar", wait_mode="cancel",
+                          case_label=label, goal_commitment_s=window)
+            yield dict(common, stage="train", episode=17, environment_seed=88401,
+                       episode_seed=88421, layout="hu_layout_c", horizon=108)
+        for label, window in (("commitment", 2.25), ("no_commitment", 0.0)):
+            yield dict(stage="eval", seed=62601, cue="lidar", rule_cue="lidar", wait_mode="cancel",
+                       case_label=label, goal_commitment_s=window, strategy="plain",
+                       environment_seed=88501, layout="passage_audit", scene="offset_switchback",
+                       horizon=120, budget=68)
+        return
     if stage == "curriculum":
         yield from curriculum_schedule()
         return
@@ -300,7 +315,7 @@ def recover_probe_attempt(run, plan, package, rgb, output, checkpoint, configure
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("stage", choices=("smoke", "formal", "curriculum", "repeat64", *PROBE_STAGES))
+    parser.add_argument("stage", choices=("smoke", "formal", "curriculum", "repeat64", GOAL_COMMITMENT_STAGE, *PROBE_STAGES))
     parser.add_argument("ros_project", type=Path)
     parser.add_argument("parent_output", type=Path,
                         help="Archived 32-update baseline, or completed 64-update run for continuation or retests")
@@ -332,6 +347,7 @@ def main():
                      BLOCK_SNAPSHOT_STAGE: BLOCK_SNAPSHOT_TREE,
                      COVERAGE_HORIZON_STAGE: BLOCK_SNAPSHOT_TREE,
                      PATHLESS_RETRY_STAGE: BLOCK_SNAPSHOT_TREE,
+                     GOAL_COMMITMENT_STAGE: GOAL_COMMITMENT_TREE,
                      **dict.fromkeys(HOLDOUT_STAGES, BLOCK_SNAPSHOT_TREE)}.get(args.stage, SOURCE_TREE)
     if Path(found).resolve() != package or tree != expected_tree:
         raise ValueError("Use the ROS workspace matching the published source fingerprint")
@@ -342,7 +358,7 @@ def main():
     if args.stage in HOLDOUT_STAGES:
         geometries.update(cooldown_geometries())
     curriculum = args.stage == "curriculum"
-    use_aligned_parent = curriculum or args.stage in ("repeat64", *PROBE_STAGES)
+    use_aligned_parent = curriculum or args.stage in ("repeat64", GOAL_COMMITMENT_STAGE, *PROBE_STAGES)
     if use_aligned_parent:
         parent_manifest = parent_output / "experiment_manifest.json"
         if (digest(parent_manifest) != CURRICULUM_PARENT_SHA256
@@ -371,6 +387,8 @@ def main():
                          safety_shield_enabled="true", near_collision_clear_range=SHIELD_CLEARANCE,
                          rgb_passage_mode="off", tail_completion_enabled="false",
                          frontier_trace_path=directory / "decisions.jsonl")
+        if "goal_commitment_s" in run:
+            overrides["goal_commitment_s"] = run["goal_commitment_s"]
         if "opening_probe_mode" in run:
             overrides["opening_probe_mode"] = run["opening_probe_mode"]
         if "opening_probe_lookahead_m" in run:
@@ -431,6 +449,10 @@ def main():
             detail["last_update_coverage_pct"] = float(rewards[-1]["coverage_pct"])
         else:
             detail.update(verify_actions(run, directory), **crossing_audit(metrics, geometries[run["scene"]]))
+        if "goal_commitment_s" in run:
+            from audit_goal_commitment import audit_goal_commitment
+
+            detail.update(audit_goal_commitment(run, trace, directory))
         if "opening_probe_mode" in run:
             from audit_opening_probe import audit_probes
 
@@ -464,8 +486,13 @@ def main():
         return detail
 
     output.mkdir(parents=True, exist_ok=True)
-    with (Path.home() / ".vision_gazebo_experiment.lock").open("a") as lock:
-        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    with ExitStack() as locks:
+        lock_paths = [output / ".experiment.lock"]
+        if not args.plan_only:
+            lock_paths.append(Path.home() / ".vision_gazebo_experiment.lock")
+        for path in lock_paths:
+            lock = locks.enter_context(path.open("a"))
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         scenes = {run["scene"] for run in runs if run.get("scene")}
         worlds = {scene: create_world(scene, geometries[scene], output) for scene in sorted(scenes)}
         if use_aligned_parent:
@@ -480,6 +507,8 @@ def main():
         parent_details = {"parent_manifest_sha256": CURRICULUM_PARENT_SHA256} if use_aligned_parent else {}
         audited_scripts = (Path(__file__).name, "run_matched_vision_training.py",
                            "run_policy_goal_retention.py", "run_wait_margin_study.py")
+        if args.stage == GOAL_COMMITMENT_STAGE:
+            audited_scripts += ("audit_goal_commitment.py",)
         if args.stage in PROBE_STAGES:
             audited_scripts += ("audit_opening_probe.py", "audit_waypoint_visibility.py")
         if args.stage in TRACKING_STAGES:
@@ -514,17 +543,20 @@ def main():
         if args.plan_only:
             return
 
-        history = {(seed, 64): path for seed, path in baselines.items()} if use_aligned_parent else {}
+        history = {(run["seed"], run.get("goal_commitment_s"), 64): baselines[run["seed"]]
+                   for run in runs} if use_aligned_parent else {}
         training, evaluation = [], []
         for run in runs:
             seed = run["seed"]
             is_training = run["stage"] == "train"
             parent_updates = (run["episode"] - 1) * PLAN["updates_per_episode"] if is_training else run["budget"]
-            parent = (history.get((seed, parent_updates)) if is_training
-                      else baselines[seed] if parent_updates == 0 else history[seed, parent_updates])
+            lineage = (seed, run.get("goal_commitment_s"))
+            parent = (history.get((*lineage, parent_updates)) if is_training
+                      else baselines[seed] if parent_updates == 0 else history[(*lineage, parent_updates)])
             if is_training and parent_updates and parent is None:
                 raise ValueError("Missing accepted predecessor checkpoint")
-            if args.recover_probe_audit or (args.stage in TRACKING_STAGES and not args.audit_only):
+            if (args.recover_probe_audit or
+                    (args.stage in (*TRACKING_STAGES, GOAL_COMMITMENT_STAGE) and not args.audit_only)):
                 recover_probe_attempt(run, PLAN, package, rgb, output, parent, configure, audit)
             result, directory = trial(run, PLAN, package, rgb, output, parent,
                                       configure=configure, audit=audit, audit_only=args.audit_only)
@@ -533,7 +565,7 @@ def main():
                     fingerprint = load_endpoint(parent, seed, parent_updates, PLAN["rollout_steps"])
                     if result["input_weights_sha256"] != fingerprint:
                         raise ValueError(f"Trainer loaded different weights in {directory}")
-                history[seed, result["updates"]] = directory / "endpoint.pt"
+                history[(*lineage, result["updates"])] = directory / "endpoint.pt"
                 training.append(result)
             else:
                 evaluation.append(result)

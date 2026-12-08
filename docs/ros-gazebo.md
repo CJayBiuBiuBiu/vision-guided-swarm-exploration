@@ -141,6 +141,8 @@ The [goal-retention study](policy-goal-retention.md) audits MAPPO's WAIT
 decisions and compares explicit waypoint cancellation with a short hold.
 The [WAIT-margin study](mappo-wait-margin.md) compares a route recheck
 on weak WAIT preferences with both earlier execution modes.
+The [short goal commitment study](goal-commitment-smoke.md) tests a shared
+training and inference mask during the first seconds of a viable assignment.
 
 The RGB modes accept `learned_vision_checkpoint` as an absolute path. Use
 [`rgb_clearance_inference.pt`](../ros_gazebo/checkpoints/rgb_clearance_inference.pt)

@@ -1,0 +1,161 @@
+diff --git a/turtlebot_ddpg/launch/gazebo_research_experiment.launch b/turtlebot_ddpg/launch/gazebo_research_experiment.launch
+index fc6f6ff..e566e3d 100644
+--- a/turtlebot_ddpg/launch/gazebo_research_experiment.launch
++++ b/turtlebot_ddpg/launch/gazebo_research_experiment.launch
+@@ -132,6 +132,7 @@
+   <arg name="policy_wait_mode" default="legacy"
+        doc="legacy, cancel with waypoint retirement, or conditional goal hold"/>
+   <arg name="policy_wait_hold_s" default="4.5"/>
++  <arg name="goal_commitment_s" default="0.0"/>
+   <arg name="wait_retry_mode" default="off"/>
+   <arg name="recheck_progress_mode" default="off"/>
+   <arg name="opening_probe_mode" default="off"/>
+@@ -289,6 +290,7 @@
+     <param name="policy_on_empty_frontiers" value="$(arg policy_on_empty_frontiers)"/>
+     <param name="policy_wait_mode" value="$(arg policy_wait_mode)"/>
+     <param name="policy_wait_hold_s" value="$(arg policy_wait_hold_s)"/>
++    <param name="goal_commitment_s" value="$(arg goal_commitment_s)"/>
+     <param name="wait_retry_mode" value="$(arg wait_retry_mode)"/>
+     <param name="recheck_progress_mode" value="$(arg recheck_progress_mode)"/>
+     <param name="opening_probe_mode" value="$(arg opening_probe_mode)"/>
+diff --git a/turtlebot_ddpg/msg/FrontierObservation.msg b/turtlebot_ddpg/msg/FrontierObservation.msg
+index 9252be0..878271c 100644
+--- a/turtlebot_ddpg/msg/FrontierObservation.msg
++++ b/turtlebot_ddpg/msg/FrontierObservation.msg
+@@ -2,6 +2,7 @@ std_msgs/Header header
+ string robot_name
+ float32 coverage_pct
+ bool has_active_goal
++bool suppress_active_wait
+ geometry_msgs/Pose2D robot_pose
+ nav_msgs/OccupancyGrid local_bev
+ FrontierToken[] frontiers
+diff --git a/turtlebot_ddpg/scripts/mappo_policy_node.py b/turtlebot_ddpg/scripts/mappo_policy_node.py
+index e2ed367..7ac3aaa 100755
+--- a/turtlebot_ddpg/scripts/mappo_policy_node.py
++++ b/turtlebot_ddpg/scripts/mappo_policy_node.py
+@@ -128,6 +128,7 @@ class MAPPOPolicyNode(object):
+                        selectable_frontiers=int(allowed[:-2].sum()),
+                        action_index=action_index, action_type=int(action.action_type),
+                        can_continue=can_continue, can_wait=can_wait,
++                       observation_stamp_ns=message.header.stamp.to_nsec(),
+                        wait_minus_continue=margin)
+             with self.action_trace_lock:
+                 if not self.action_trace.closed:
+diff --git a/turtlebot_ddpg/scripts/mappo_train_node.py b/turtlebot_ddpg/scripts/mappo_train_node.py
+index 394bf17..929be57 100755
+--- a/turtlebot_ddpg/scripts/mappo_train_node.py
++++ b/turtlebot_ddpg/scripts/mappo_train_node.py
+@@ -244,6 +244,10 @@ class MAPPOTrainerNode(object):
+             return
+         value = self._estimate_value(team_obs)
+         self._record_action_diagnostics(actions, adapted)
++        for name, action in zip(self.robot_names, actions):
++            if messages[name].suppress_active_wait:
++                rospy.loginfo("[mappo_train] goal commitment robot=%s observation=%d action=%d",
++                              name, messages[name].header.stamp.to_nsec(), action)
+         self.pending = {
+             'observation': team_obs,
+             'actions': actions,
+diff --git a/turtlebot_ddpg/scripts/marl/observation_adapter.py b/turtlebot_ddpg/scripts/marl/observation_adapter.py
+index dbee856..1ad0412 100644
+--- a/turtlebot_ddpg/scripts/marl/observation_adapter.py
++++ b/turtlebot_ddpg/scripts/marl/observation_adapter.py
+@@ -81,7 +81,8 @@ def adapt_observation(observation, spec=None):
+     # currently selectable. With an idle robot and valid frontiers, both extra
+     # actions are masked so the policy cannot collapse into doing nothing.
+     action_mask[spec.max_frontiers] = has_active_goal
+-    action_mask[spec.max_frontiers + 1] = (
++    suppress_wait = has_active_goal and bool(getattr(observation, 'suppress_active_wait', False))
++    action_mask[spec.max_frontiers + 1] = not suppress_wait and (
+         has_active_goal or not has_selectable_frontier)
+ 
+     theta = observation.robot_pose.theta
+diff --git a/turtlebot_ddpg/scripts/voronoi_exploration/exploration_coordinator.py b/turtlebot_ddpg/scripts/voronoi_exploration/exploration_coordinator.py
+index 422b883..e637567 100755
+--- a/turtlebot_ddpg/scripts/voronoi_exploration/exploration_coordinator.py
++++ b/turtlebot_ddpg/scripts/voronoi_exploration/exploration_coordinator.py
+@@ -738,6 +738,14 @@ class Coordinator(object):
+             raise ValueError('Explicit policy waypoint retirement requires MAPPO and laser mapping')
+         if starts_training and self.policy_wait_margin > 0.0:
+             raise ValueError('The sampled training policy does not translate weak WAIT actions')
++        self.goal_commitment_s = float(rospy.get_param('~goal_commitment_s', 0.0))
++        if not 0.0 <= self.goal_commitment_s <= 3.0:
++            raise ValueError('goal_commitment_s must be between 0 and 3 seconds')
++        if self.goal_commitment_s and (
++                self.policy_wait_mode != 'cancel' or self.policy_wait_margin != 0.0
++                or not self.guarded_route_recovery or self.waypoint_visibility_mode != 'corner_safe'
++                or not trace_path):
++            raise ValueError('Goal commitment requires audited, corner-aware MAPPO cancellation')
+         self.policy_on_empty_frontiers = rospy.get_param('~policy_on_empty_frontiers', False)
+         if self.policy_on_empty_frontiers and self.policy_wait_mode != 'cancel':
+             raise ValueError('Empty-frontier policy ticks require explicit waypoint cancellation')
+@@ -1066,6 +1074,7 @@ class Coordinator(object):
+                 region_fixture_gate_y=self.region_fixture_gate_y,
+                 policy_wait_hold_s=self.policy_wait_hold_s,
+                 policy_wait_margin=self.policy_wait_margin,
++                goal_commitment_s=self.goal_commitment_s,
+                 depth_velocity_mode=self.depth_velocity_mode,
+                 reference_mask_override=self.reference_mask_override, **cue_metadata)
+             if self.wait_retries is not None:
+@@ -2805,6 +2814,20 @@ class Coordinator(object):
+         }
+         return costs, ownership_costs, features
+ 
++    def _commitment_evidence(self, name, position, now):
++        if not self.goal_commitment_s or now < self.route_pause_until.get(name, -math.inf):
++            return None
++        goal = self.current_goal.get(name)
++        if goal is None or math.dist(position, goal) < ARRIVE_THRESH:
++            return None
++        age = now - self.goal_set_time[name]
++        clearance = self.clearance_telemetry.recent_clearance(name, now)
++        if wait_hold_gate(age, self.goal_commitment_s, clearance,
++                          self.near_collision_clear_range) != 'check_route':
++            return None
++        route = self._plan_robot_path(name, self._cell_index(*position), self._cell_index(*goal))
++        return (age, clearance) if route else None
++
+     def _publish_policy_observations(self, coverage, frontiers, frontier_ids, owner,
+                                      features):
+         stamp = rospy.Time.now()
+@@ -2815,6 +2838,15 @@ class Coordinator(object):
+             observation.robot_name = name
+             observation.coverage_pct = coverage
+             observation.has_active_goal = self.current_goal.get(name) is not None
++            evidence = self._commitment_evidence(name, (x, y), self._control_now())
++            observation.suppress_active_wait = evidence is not None
++            if evidence is not None:
++                elapsed, _ = self._frontier_trace_snapshot()
++                age, clearance = evidence
++                self.frontier_trace.record(
++                    'goal_commitment_mask', robot=name, elapsed_sim_s=elapsed,
++                    observation_stamp_ns=stamp.to_nsec(), goal_id=self.current_goal_id[name],
++                    goal_age_s=age, clearance_m=clearance)
+             observation.robot_pose = Pose2D(x=x, y=y, theta=self.yaws.get(name, 0.0))
+             local_bev = self._local_bev_message(name)
+             local_bev.header.stamp = stamp
+diff --git a/turtlebot_ddpg/tests/test_mappo.py b/turtlebot_ddpg/tests/test_mappo.py
+index 7c7e7e1..833471d 100644
+--- a/turtlebot_ddpg/tests/test_mappo.py
++++ b/turtlebot_ddpg/tests/test_mappo.py
+@@ -95,6 +95,19 @@ class MAPPOTests(unittest.TestCase):
+         self.assertTrue(observation['action_mask'][-2])
+         self.assertTrue(observation['action_mask'][-1])
+ 
++    def test_goal_commitment_only_masks_wait_for_an_active_goal(self):
++        message = SimpleNamespace(
++            local_bev=SimpleNamespace(
++                data=[-1] * (64 * 64), info=SimpleNamespace(width=64, height=64)),
++            robot_pose=SimpleNamespace(x=0.0, y=0.0, theta=0.0),
++            coverage_pct=10.0, has_active_goal=True, suppress_active_wait=True,
++            frontiers=[], teammate_intents=[])
++        active = adapt_observation(message, self.spec)
++        self.assertEqual(np.flatnonzero(active['action_mask']).tolist(), [self.spec.max_frontiers])
++        message.has_active_goal = False
++        idle = adapt_observation(message, self.spec)
++        self.assertEqual(np.flatnonzero(idle['action_mask']).tolist(), [self.spec.max_frontiers + 1])
++
+     def test_omit_reference_coverage_preserves_shape_and_action_mask(self):
+         message = SimpleNamespace(
+             local_bev=SimpleNamespace(

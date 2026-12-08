@@ -1,0 +1,24 @@
+# Short goal commitment in MAPPO
+
+In the [cancellation replay](wait-progress-exposure.md), one trial consumed 189 active-target WAIT actions within two seconds of assignment. The recorded waypoints and clearance were fresh, but none of the cancellations had the movement and route-progress evidence required by the existing rule. This study tests whether a brief execution window gives those assignments time to produce motion.
+
+The coordinator can suppress WAIT for up to 2.25 seconds after a goal is set. It checks that the robot has an active goal outside the arrival threshold, has fresh laser clearance above 0.25 m, can still plan a corner-aware route, and is free to move after recovery. The shared observation adapter applies the same action mask during MAPPO training and inference. The robot's existing speed shield still governs motion. The default setting is zero seconds.
+
+## Paired check
+
+Both arms resume the same 64-update checkpoint from training seed 62601. Each receives four updates in one 108-second Hu layout C episode. The arms share the starting model, LiDAR cue, low-level controller and episode seeds. Each trained actor then runs in one 120-second Offset Switchback trial on the same evaluation seed. This single pair checks whether the rule reaches the training and inference policies. Coverage and motion results are pending, and any observed difference will need replication across layouts and training seeds.
+
+Each masked observation records its robot, goal, clearance, age and timestamp. The audit joins consumed masks to training decisions and inference actions by robot and observation timestamp. It reports emitted and consumed mask counts separately, so an enabled arm with no eligible observations can be identified.
+
+## Reproduce
+
+Use the prepared ROS source at the tree hash in the [experiment manifest](../ros_gazebo/experiments/2026-12-08-goal-commitment-smoke/experiment_manifest.json). Build and source the ROS workspace. Set `ALIGNED_RUNS` to the prior aligned training output, `RGB` to the checkpoint required by the shared runner and `RUNS` to a fresh output directory. The manifest records the input hashes.
+
+```sh
+python3 scripts/run_wait_aligned_training.py goal_commitment_smoke \
+    "$ROS_PROJECT" "$ALIGNED_RUNS" "$RGB" "$RUNS"
+python3 scripts/run_wait_aligned_training.py goal_commitment_smoke \
+    "$ROS_PROJECT" "$ALIGNED_RUNS" "$RGB" "$RUNS" --audit-only
+```
+
+Use `--plan-only` to verify inputs and record the schedule. Formal runs acquire the shared Gazebo lock. The active study queues these runs after the expanded cooldown holdout.

@@ -1,0 +1,94 @@
+{
+  "inputs": {
+    "ddpg": "2eae93434e7cc755f15992a73edec561ae2569e0573c4b9faf6b4d85a443bc21",
+    "legacy": {
+      "62601": "e92de3700dbb6930f31b7c3672e437fe1356b732bcc3c7fdc0c0e5816b707980"
+    },
+    "rgb": "b3115535d34539e380d69335be76f7822ab2eeb9afab5a10674c951030217d21",
+    "runtime_worlds": {
+      "offset_switchback": [
+        "b2380e60e96bfb930e17c60e620ee30e1320d91601c17225f6844936c1a315c4",
+        "c125ed959232e6ada1977043aafd762e609370a44d3ec53d1b27da2fc68c85f5"
+      ]
+    },
+    "scripts": {
+      "audit_goal_commitment.py": "9ac1f6b65041c7696dd9e5e9100daaf13d12527282bcb4e78f36524e4f204cb2",
+      "run_matched_vision_training.py": "9cf602265988337a8c465fe9d360eba52270bc3bd91c4f9eb3e94b651f2f714b",
+      "run_policy_goal_retention.py": "17cf11a237080376a76df5bc785dab722cb708c65691b334416a58cf2a567f9f",
+      "run_wait_aligned_training.py": "8e1b2467bf98830ed4335fe6dc1a3710263e66ba5992d5ce3198b466f1414908",
+      "run_wait_margin_study.py": "8e2073deef28fc911e91dc7d954bcd319c128aea5e86b6b4d60fda862d66c3c9"
+    },
+    "training_worlds": {
+      "hu_aligned": "ce359b4f610a93165142bb39546dc4a7d631c36cd9c48a9b967ddfdd1e81d0c7",
+      "hu_layout_c": "dae9dcfc27d97f5b09182f27a42ee8a78c797b9da66ee14f448f212767188f44"
+    }
+  },
+  "parent_manifest_sha256": "5c970a8008e0db57319bfb57d4ed827e422e77eb199d0312159cf52a35742462",
+  "plan": {
+    "decision_interval_s": 1.5,
+    "rollout_steps": 12,
+    "updates_per_episode": 4
+  },
+  "runs": [
+    {
+      "case_label": "no_commitment",
+      "cue": "lidar",
+      "environment_seed": 88401,
+      "episode": 17,
+      "episode_seed": 88421,
+      "goal_commitment_s": 0.0,
+      "horizon": 108,
+      "layout": "hu_layout_c",
+      "rule_cue": "lidar",
+      "seed": 62601,
+      "stage": "train",
+      "wait_mode": "cancel"
+    },
+    {
+      "case_label": "commitment",
+      "cue": "lidar",
+      "environment_seed": 88401,
+      "episode": 17,
+      "episode_seed": 88421,
+      "goal_commitment_s": 2.25,
+      "horizon": 108,
+      "layout": "hu_layout_c",
+      "rule_cue": "lidar",
+      "seed": 62601,
+      "stage": "train",
+      "wait_mode": "cancel"
+    },
+    {
+      "budget": 68,
+      "case_label": "commitment",
+      "cue": "lidar",
+      "environment_seed": 88501,
+      "goal_commitment_s": 2.25,
+      "horizon": 120,
+      "layout": "passage_audit",
+      "rule_cue": "lidar",
+      "scene": "offset_switchback",
+      "seed": 62601,
+      "stage": "eval",
+      "strategy": "plain",
+      "wait_mode": "cancel"
+    },
+    {
+      "budget": 68,
+      "case_label": "no_commitment",
+      "cue": "lidar",
+      "environment_seed": 88501,
+      "goal_commitment_s": 0.0,
+      "horizon": 120,
+      "layout": "passage_audit",
+      "rule_cue": "lidar",
+      "scene": "offset_switchback",
+      "seed": 62601,
+      "stage": "eval",
+      "strategy": "plain",
+      "wait_mode": "cancel"
+    }
+  ],
+  "source_tree": "a4fd98af4aff1c73933b8437dd72108ab3b67320",
+  "stage": "goal_commitment_smoke"
+}

@@ -57,7 +57,12 @@ def verify_actions(run, directory):
         active = event["active_goal"] and event["can_continue"] and event["can_wait"]
         if not 0 <= raw <= 49 or (active and (gap is None or not math.isfinite(gap))):
             raise ValueError(f"Invalid actor score or action in {directory}")
-        if raw == 48 and (not active or gap > 0):
+        committed = (run.get("goal_commitment_s", 0) > 0 and event["active_goal"]
+                     and event["can_continue"] and not event["can_wait"]
+                     and not event["selectable_frontiers"])
+        if committed and raw != 48:
+            raise ValueError(f"Masked WAIT did not result in CONTINUE in {directory}")
+        if raw == 48 and not (committed or (active and gap <= 0)):
             raise ValueError(f"CONTINUE did not match the active action scores in {directory}")
         if raw == 49 and active and gap < 0:
             raise ValueError(f"WAIT did not match the active action scores in {directory}")
