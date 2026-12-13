@@ -1,0 +1,131 @@
+{
+  "by_layout": {
+    "holdout_linked_rooms": {
+      "coverage_120_pct": 2.2191666666666663,
+      "coverage_terminal_pct": -1.1322333333333319,
+      "near_collision_events": -2,
+      "near_collision_seconds": -20.100666666666665,
+      "pairs": 3,
+      "path_m": -10.185766666666668,
+      "pathless_waypoint_attempts": 0,
+      "pathless_waypoints_issued": 0,
+      "reached_90": 0,
+      "reached_97": -0.3333333333333333,
+      "recovery_attempts": -1.3333333333333333,
+      "stuck_events": -1.3333333333333333
+    },
+    "holdout_long_corridor": {
+      "coverage_120_pct": 11.689933333333329,
+      "coverage_terminal_pct": 16.391366666666666,
+      "near_collision_events": -0.3333333333333333,
+      "near_collision_seconds": -2.6680000000000006,
+      "pairs": 3,
+      "path_m": 11.202933333333334,
+      "pathless_waypoint_attempts": 0,
+      "pathless_waypoints_issued": 0,
+      "reached_90": 0.3333333333333333,
+      "reached_97": 0.3333333333333333,
+      "recovery_attempts": 2,
+      "stuck_events": 2
+    },
+    "holdout_loop_dead_end": {
+      "coverage_120_pct": -18.313100000000002,
+      "coverage_terminal_pct": -9.300966666666667,
+      "near_collision_events": 0.3333333333333333,
+      "near_collision_seconds": -1.5753333333333337,
+      "pairs": 3,
+      "path_m": 7.976899999999998,
+      "pathless_waypoint_attempts": 0,
+      "pathless_waypoints_issued": 0,
+      "reached_90": -0.3333333333333333,
+      "reached_97": -0.3333333333333333,
+      "recovery_attempts": -6.666666666666667,
+      "stuck_events": -7.333333333333333
+    },
+    "holdout_narrow_turn": {
+      "coverage_120_pct": 6.695166666666668,
+      "coverage_terminal_pct": 1.923066666666666,
+      "near_collision_events": -1.6666666666666667,
+      "near_collision_seconds": -2.3326666666666664,
+      "pairs": 3,
+      "path_m": -2.693466666666666,
+      "pathless_waypoint_attempts": -34.333333333333336,
+      "pathless_waypoints_issued": -13.333333333333334,
+      "reached_90": 0,
+      "reached_97": 0.3333333333333333,
+      "recovery_attempts": -1,
+      "stuck_events": -1
+    }
+  },
+  "completed_pairs": 12,
+  "cooldown": {
+    "capped_time_to_90_s": 216.79683333333332,
+    "capped_time_to_97_s": 241.06366666666668,
+    "coverage_120_pct": 61.807425,
+    "coverage_terminal_pct": 94.17718333333333,
+    "near_collision_events": 1.75,
+    "near_collision_events_per_100m": 2.255272585668946,
+    "near_collision_seconds": 8.516416666666666,
+    "path_m": 77.59594166666666,
+    "pathless_waypoint_attempts": 0,
+    "pathless_waypoints_issued": 0,
+    "reached_90": 0.75,
+    "reached_97": 0.5833333333333334,
+    "recovery_attempts": 10.333333333333334,
+    "stuck_events": 10.333333333333334
+  },
+  "final": true,
+  "manifest_sha256": "45d8fcd4222a8d316b8ac509e6b9d099611c64f5a072fca81e8f3df501764cb5",
+  "off": {
+    "capped_time_to_90_s": 213.52275,
+    "capped_time_to_97_s": 239.5425,
+    "coverage_120_pct": 61.234633333333335,
+    "coverage_terminal_pct": 92.206875,
+    "near_collision_events": 2.6666666666666665,
+    "near_collision_events_per_100m": 3.507812281618132,
+    "near_collision_seconds": 15.185583333333334,
+    "path_m": 76.02079166666667,
+    "pathless_waypoint_attempts": 8.583333333333334,
+    "pathless_waypoints_issued": 3.3333333333333335,
+    "reached_90": 0.75,
+    "reached_97": 0.5833333333333334,
+    "recovery_attempts": 12.083333333333334,
+    "stuck_events": 12.25
+  },
+  "paired_tests": {
+    "coverage_120_pct": {
+      "ci95_high": 13.830953276850321,
+      "ci95_low": -12.68536994351699,
+      "cohens_dz": 0.027449843564632564,
+      "mean_difference": 0.5727916666666655,
+      "p_exact": 0.92529296875,
+      "p_holm": 1.0
+    },
+    "coverage_terminal_pct": {
+      "ci95_high": 10.796052286948347,
+      "ci95_low": -6.85543562028168,
+      "cohens_dz": 0.1418434747562833,
+      "mean_difference": 1.9703083333333336,
+      "p_exact": 0.671875,
+      "p_holm": 1.0
+    },
+    "reached_90": {
+      "ci95_high": 0.27092254497799556,
+      "ci95_low": -0.27092254497799556,
+      "cohens_dz": 0.0,
+      "mean_difference": 0.0,
+      "p_exact": 1.0,
+      "p_holm": 1.0
+    },
+    "reached_97": {
+      "ci95_high": 0.3831423374605161,
+      "ci95_low": -0.3831423374605161,
+      "cohens_dz": 0.0,
+      "mean_difference": 0.0,
+      "p_exact": 1.0,
+      "p_holm": 1.0
+    }
+  },
+  "planned_runs": 24,
+  "validated_runs": 24
+}

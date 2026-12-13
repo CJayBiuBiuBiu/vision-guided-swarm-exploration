@@ -1,0 +1,131 @@
+{
+  "by_layout": {
+    "holdout_linked_rooms": {
+      "coverage_120_pct": 8.423900000000003,
+      "coverage_terminal_pct": -22.282600000000002,
+      "near_collision_events": -1,
+      "near_collision_seconds": 298.911,
+      "pairs": 1,
+      "path_m": -34.8396,
+      "pathless_waypoint_attempts": -378,
+      "pathless_waypoints_issued": 0,
+      "reached_90": -1,
+      "reached_97": -1,
+      "recovery_attempts": 1,
+      "stuck_events": 1
+    },
+    "holdout_long_corridor": {
+      "coverage_120_pct": 33.6721,
+      "coverage_terminal_pct": 0.0,
+      "near_collision_events": 2,
+      "near_collision_seconds": 7.89,
+      "pairs": 1,
+      "path_m": -14.786000000000001,
+      "pathless_waypoint_attempts": 0,
+      "pathless_waypoints_issued": 0,
+      "reached_90": 0,
+      "reached_97": 0,
+      "recovery_attempts": -12,
+      "stuck_events": -12
+    },
+    "holdout_loop_dead_end": {
+      "coverage_120_pct": -19.670700000000004,
+      "coverage_terminal_pct": 0.0,
+      "near_collision_events": -0.5,
+      "near_collision_seconds": 1.8820000000000006,
+      "pairs": 2,
+      "path_m": -24.173,
+      "pathless_waypoint_attempts": 0,
+      "pathless_waypoints_issued": 0,
+      "reached_90": 0,
+      "reached_97": 0,
+      "recovery_attempts": -0.5,
+      "stuck_events": -0.5
+    },
+    "holdout_narrow_turn": {
+      "coverage_120_pct": 12.927399999999999,
+      "coverage_terminal_pct": 54.8077,
+      "near_collision_events": 6,
+      "near_collision_seconds": 27.085,
+      "pairs": 1,
+      "path_m": 55.665400000000005,
+      "pathless_waypoint_attempts": -1010,
+      "pathless_waypoints_issued": -7,
+      "reached_90": 1,
+      "reached_97": 1,
+      "recovery_attempts": 25,
+      "stuck_events": 25
+    }
+  },
+  "completed_pairs": 5,
+  "cooldown": {
+    "capped_time_to_90_s": 354.3504,
+    "capped_time_to_97_s": 388.4512,
+    "coverage_120_pct": 67.90462,
+    "coverage_terminal_pct": 95.54348,
+    "near_collision_events": 3.8,
+    "near_collision_events_per_100m": 4.942180391144966,
+    "near_collision_seconds": 79.385,
+    "path_m": 76.88914,
+    "pathless_waypoint_attempts": 0,
+    "pathless_waypoints_issued": 0,
+    "reached_90": 0.8,
+    "reached_97": 0.8,
+    "recovery_attempts": 12.4,
+    "stuck_events": 12.4
+  },
+  "final": true,
+  "manifest_sha256": "d64f564091df878e76a6c5148036ef2236e2bb199bf07400c910fb63c2de1b6e",
+  "off": {
+    "capped_time_to_90_s": 339.901,
+    "capped_time_to_97_s": 385.1014,
+    "coverage_120_pct": 64.76822,
+    "coverage_terminal_pct": 89.03846,
+    "near_collision_events": 2.6,
+    "near_collision_events_per_100m": 3.0462664606765664,
+    "near_collision_seconds": 11.855,
+    "path_m": 85.35038,
+    "pathless_waypoint_attempts": 277.6,
+    "pathless_waypoints_issued": 1.4,
+    "reached_90": 0.8,
+    "reached_97": 0.8,
+    "recovery_attempts": 9.8,
+    "stuck_events": 9.8
+  },
+  "paired_tests": {
+    "coverage_120_pct": {
+      "ci95_high": 36.39846039427344,
+      "ci95_low": -30.125660394273442,
+      "cohens_dz": 0.11708099010717818,
+      "mean_difference": 3.136399999999999,
+      "p_exact": 0.75,
+      "p_holm": 1.0
+    },
+    "coverage_terminal_pct": {
+      "ci95_high": 42.10864889810341,
+      "ci95_low": -29.09860889810341,
+      "cohens_dz": 0.22686027777426152,
+      "mean_difference": 6.505019999999999,
+      "p_exact": 1.0,
+      "p_holm": 1.0
+    },
+    "reached_90": {
+      "ci95_high": 0.8779890330850845,
+      "ci95_low": -0.8779890330850845,
+      "cohens_dz": 0.0,
+      "mean_difference": 0.0,
+      "p_exact": 1.0,
+      "p_holm": 1.0
+    },
+    "reached_97": {
+      "ci95_high": 0.8779890330850845,
+      "ci95_low": -0.8779890330850845,
+      "cohens_dz": 0.0,
+      "mean_difference": 0.0,
+      "p_exact": 1.0,
+      "p_holm": 1.0
+    }
+  },
+  "planned_runs": 10,
+  "validated_runs": 10
+}
