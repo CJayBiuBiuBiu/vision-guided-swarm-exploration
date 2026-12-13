@@ -1,0 +1,9 @@
+{
+  "original_plan_sha256": "45aa2e423bcc0020f864429f4c54b4127d0eb3774c23d78082dd8c07d8b82269",
+  "reason": "Validate the WAIT mask while allowing selection of the current frontier.",
+  "revised_scripts": {
+    "audit_goal_commitment.py": "1589c9af43581b5657d22722c1bf1ac5abb28101b173d11a08e3ec974159979e",
+    "run_wait_aligned_training.py": "fd1bc927164290db519eb0a1aa272df012fd3516a72acf39b6326b04f6b21e1b",
+    "run_wait_margin_study.py": "f8b788bad3f6426df7457a29aa149c9703be4d910e4814623ca81ae529b2b919"
+  }
+}

@@ -51,6 +51,7 @@ PROBE_STAGES = ("opening_probe", "opening_probe_followup", *TRACKING_STAGES)
 PROBE_FOLLOWUP_ORIGINAL_PLAN = "d6b322a06cfb8b3bf29e6676bb551fe77ebd0571a0571d9ab2154ba95f729827"
 REGION_FOLLOWUP_ORIGINAL_PLAN = "f9c7496c8a852f5dff6215dc6b105fec355c6277b455dc41bc79add0c45627cb"
 RECOVERY_WINDOW_ORIGINAL_PLAN = "4878e1f3f4bf656afd939f4e109244df0457244582e7949bdb78b7bb30c5a61f"
+GOAL_COMMITMENT_ORIGINAL_PLAN = "45aa2e423bcc0020f864429f4c54b4127d0eb3774c23d78082dd8c07d8b82269"
 CURRICULUM_SPAWNS = {
     "offset_pocket": [[-1.65, -4.0, 1.57], [0.0, -4.0, 1.57], [1.65, -4.0, 1.57]],
     "divided_rooms": [[-3.6, -4.15, 1.57], [-1.4, -4.15, 1.57], [2.0, -4.15, 1.57]],
@@ -249,7 +250,7 @@ def schedule(stage):
                            horizon=65 if smoke else 120, budget=budget)
 
 
-def preserve_probe_audit_revision(output, expected):
+def preserve_audit_revision(output, expected):
     plan_path = output / "experiment_manifest.json"
     prior, audit_script, reason = {
         "opening_probe_followup": (
@@ -261,6 +262,9 @@ def preserve_probe_audit_revision(output, expected):
         REGION_FOLLOWUP_STAGE: (
             REGION_FOLLOWUP_ORIGINAL_PLAN, "audit_waypoint_visibility.py",
             "Replay region follow-up goals with their configured short lookahead."),
+        GOAL_COMMITMENT_STAGE: (
+            GOAL_COMMITMENT_ORIGINAL_PLAN, "audit_goal_commitment.py",
+            "Validate the WAIT mask while allowing selection of the current frontier."),
     }[expected["stage"]]
     if digest(plan_path) != prior:
         raise ValueError("Audit recovery requires the original frozen plan")
@@ -271,6 +275,8 @@ def preserve_probe_audit_revision(output, expected):
         name: value for name, value in expected["inputs"].items() if name != "scripts"})
     changed = {name for name in original_scripts if original_scripts[name] != revised_scripts.get(name)}
     allowed_changes = {"run_wait_aligned_training.py", audit_script}
+    if expected["stage"] == GOAL_COMMITMENT_STAGE:
+        allowed_changes.add("run_wait_margin_study.py")
     secondary = expected["stage"] == REGION_FOLLOWUP_STAGE and "audit_region_followup.py" in changed
     if secondary:
         allowed_changes.add("audit_region_followup.py")
@@ -323,12 +329,12 @@ def main():
     parser.add_argument("output", type=Path)
     parser.add_argument("--audit-only", action="store_true")
     parser.add_argument("--plan-only", action="store_true")
-    parser.add_argument("--recover-probe-audit", action="store_true",
-                        help="resume the frozen follow-up plan after correcting the scan-map audit")
+    parser.add_argument("--recover-audit", "--recover-probe-audit", action="store_true",
+                        help="resume a frozen experiment using its documented audit correction")
     args = parser.parse_args()
-    if args.recover_probe_audit and args.stage not in (
-            "opening_probe_followup", "opening_recovery_window", REGION_FOLLOWUP_STAGE):
-        parser.error("--recover-probe-audit requires an audited opening-probe study")
+    if args.recover_audit and args.stage not in (
+            "opening_probe_followup", "opening_recovery_window", REGION_FOLLOWUP_STAGE, GOAL_COMMITMENT_STAGE):
+        parser.error("--recover-audit requires a study with a documented audit correction")
     project, parent_output, rgb, output = (p.resolve() for p in (
         args.ros_project, args.parent_output, args.rgb, args.output))
     package = project / "turtlebot_ddpg"
@@ -536,8 +542,8 @@ def main():
                                          for layout in TRAIN_MAPS},
                         scripts={name: digest(Path(__file__).with_name(name))
                                  for name in audited_scripts}))
-        if args.recover_probe_audit:
-            preserve_probe_audit_revision(output, manifest)
+        if args.recover_audit:
+            preserve_audit_revision(output, manifest)
         else:
             preserve_json(output / "experiment_manifest.json", manifest)
         if args.plan_only:
@@ -555,7 +561,7 @@ def main():
                       else baselines[seed] if parent_updates == 0 else history[(*lineage, parent_updates)])
             if is_training and parent_updates and parent is None:
                 raise ValueError("Missing accepted predecessor checkpoint")
-            if (args.recover_probe_audit or
+            if ((args.recover_audit and not args.audit_only) or
                     (args.stage in (*TRACKING_STAGES, GOAL_COMMITMENT_STAGE) and not args.audit_only)):
                 recover_probe_attempt(run, PLAN, package, rgb, output, parent, configure, audit)
             result, directory = trial(run, PLAN, package, rgb, output, parent,

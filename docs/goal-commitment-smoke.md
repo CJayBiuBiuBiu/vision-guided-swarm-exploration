@@ -10,6 +10,8 @@ Both arms resume the same 64-update checkpoint from training seed 62601. Each re
 
 Each masked observation records its robot, goal, clearance, age and timestamp. The audit joins consumed masks to training decisions and inference actions by robot and observation timestamp. It reports emitted and consumed mask counts separately, so an enabled arm with no eligible observations can be identified.
 
+The first commitment training run logged ten CONTINUE actions and three selections of the current frontier on masked observations. The observation adapter permits both action types. The initial audit accepted only CONTINUE, so it stopped the queue after Gazebo had completed the training run. The [audit revision](../ros_gazebo/experiments/2026-12-08-goal-commitment-smoke/audit_revision_manifest.json) preserves the original plan and recovers that run with its existing checkpoint. The corrected audit still rejects WAIT on a masked observation.
+
 ## Reproduce
 
 Use the prepared ROS source at the tree hash in the [experiment manifest](../ros_gazebo/experiments/2026-12-08-goal-commitment-smoke/experiment_manifest.json). Build and source the ROS workspace. Set `ALIGNED_RUNS` to the prior aligned training output, `RGB` to the checkpoint required by the shared runner and `RUNS` to a fresh output directory. The manifest records the input hashes.
@@ -21,4 +23,4 @@ python3 scripts/run_wait_aligned_training.py goal_commitment_smoke \
     "$ROS_PROJECT" "$ALIGNED_RUNS" "$RGB" "$RUNS" --audit-only
 ```
 
-Use `--plan-only` to verify inputs and record the schedule. Formal runs acquire the shared Gazebo lock. The active study queues these runs after the expanded cooldown holdout.
+Use `--plan-only` to verify inputs and record the schedule. Formal runs acquire the shared Gazebo lock. To replay the existing frozen output with the corrected audit, append `--recover-audit` to the audit command.
