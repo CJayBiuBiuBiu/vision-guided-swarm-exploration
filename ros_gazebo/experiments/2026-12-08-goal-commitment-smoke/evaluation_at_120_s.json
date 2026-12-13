@@ -1,0 +1,41 @@
+{
+  "stage": "goal_commitment_smoke",
+  "evaluations": [
+    {
+      "condition": "no_commitment",
+      "evaluation_seed": 88501,
+      "checkpoint_sha256": "79f534a3931b8ae4edc83ba7c1fcd03fe904b141f80b36ea50d43a801889f756",
+      "last_sample_at_or_before_120_s": 119.751,
+      "coverage_pct": 63.7665,
+      "path_m": 32.7496,
+      "near_collision_events": 0,
+      "stuck_events": 0,
+      "recovery_attempts": 0,
+      "active_wait_cancellations": 107,
+      "wait_cancellations_before_2_s_of_goal_age": 107,
+      "commitment_observations": 0,
+      "masked_action_counts": {},
+      "time_to_90_s": null,
+      "time_to_97_s": null
+    },
+    {
+      "condition": "commitment",
+      "evaluation_seed": 88501,
+      "checkpoint_sha256": "86323e2b7d0248e0d66579268134f992e160872a54284822e2b1ae7ba8a24be9",
+      "last_sample_at_or_before_120_s": 119.502,
+      "coverage_pct": 50.9912,
+      "path_m": 31.7082,
+      "near_collision_events": 0,
+      "stuck_events": 5,
+      "recovery_attempts": 5,
+      "active_wait_cancellations": 44,
+      "wait_cancellations_before_2_s_of_goal_age": 3,
+      "commitment_observations": 514,
+      "masked_action_counts": {
+        "48": 57
+      },
+      "time_to_90_s": null,
+      "time_to_97_s": null
+    }
+  ]
+}

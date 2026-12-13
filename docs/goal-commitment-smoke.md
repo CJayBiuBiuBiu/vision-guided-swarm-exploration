@@ -6,11 +6,19 @@ The coordinator can suppress WAIT for up to 2.25 seconds after a goal is set. It
 
 ## Paired check
 
-Both arms resume the same 64-update checkpoint from training seed 62601. Each receives four updates in one 108-second Hu layout C episode. The arms share the starting model, LiDAR cue, low-level controller and episode seeds. Each trained actor then runs in one 120-second Offset Switchback trial on the same evaluation seed. This single pair checks whether the rule reaches the training and inference policies. Coverage and motion results are pending, and any observed difference will need replication across layouts and training seeds.
+Both arms resume the same 64-update checkpoint from training seed 62601. Each receives four updates in one 108-second Hu layout C episode. The arms share the starting model, LiDAR cue, low-level controller and episode seeds. Each trained actor then runs in one 120-second Offset Switchback trial on the same evaluation seed. This single pair checks whether the rule reaches the training and inference policies.
 
 Each masked observation records its robot, goal, clearance, age and timestamp. The audit joins consumed masks to training decisions and inference actions by robot and observation timestamp. It reports emitted and consumed mask counts separately, so an enabled arm with no eligible observations can be identified.
 
 The first commitment training run logged ten CONTINUE actions and three selections of the current frontier on masked observations. The observation adapter permits both action types. The initial audit accepted only CONTINUE, so it stopped the queue after Gazebo had completed the training run. The [audit revision](../ros_gazebo/experiments/2026-12-08-goal-commitment-smoke/audit_revision_manifest.json) preserves the original plan and recovers that run with its existing checkpoint. The corrected audit still rejects WAIT on a masked observation.
+
+## Results
+
+Both training runs and both evaluation runs passed the corrected audit. The enabled policy chose CONTINUE on all 57 masked evaluation decisions. Cancellations before two seconds of goal age fell from 107 to 3.
+
+Coverage at the last sample by 120 seconds fell from 63.77% to 50.99%. Stuck reports and recovery attempts rose from zero to five each. Both runs recorded zero near-collision threshold entries and ended below 90% coverage. The comparison measures the combined effect of the rule during training and deployment on one seed. It confirms that delaying cancellation changes policy behavior and leaves the cause of the increase in stalls open.
+
+[Evaluation data and checkpoint hashes](../ros_gazebo/experiments/2026-12-08-goal-commitment-smoke/evaluation_at_120_s.json)
 
 ## Reproduce
 
