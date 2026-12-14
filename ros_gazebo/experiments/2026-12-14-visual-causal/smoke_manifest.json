@@ -1,0 +1,200 @@
+{
+  "models": {
+    "actor": "24c3c2edf94593484cf36a596054cc0d0273f922e3039e2fbe5fdd4d45cff212",
+    "ddpg": "2eae93434e7cc755f15992a73edec561ae2569e0573c4b9faf6b4d85a443bc21",
+    "rgb": "b3115535d34539e380d69335be76f7822ab2eeb9afab5a10674c951030217d21"
+  },
+  "runs": [
+    {
+      "case_label": "lidar",
+      "cue": "lidar",
+      "environment_seed": 71323,
+      "family": "door",
+      "horizon": 120,
+      "layout": "passage_audit",
+      "order": 1,
+      "rule_cue": "lidar",
+      "scene": "smoke_door",
+      "seed": 62600,
+      "stage": "eval",
+      "strategy": "margin",
+      "wait_mode": "cancel"
+    },
+    {
+      "case_label": "registered",
+      "cue": "lidar",
+      "environment_seed": 71323,
+      "family": "door",
+      "horizon": 120,
+      "layout": "passage_audit",
+      "order": 2,
+      "rule_cue": "lidar",
+      "scene": "smoke_door",
+      "seed": 62600,
+      "stage": "eval",
+      "strategy": "margin",
+      "wait_mode": "cancel"
+    },
+    {
+      "case_label": "misregistered",
+      "cue": "lidar",
+      "environment_seed": 71323,
+      "family": "door",
+      "horizon": 120,
+      "layout": "passage_audit",
+      "order": 3,
+      "rule_cue": "lidar",
+      "scene": "smoke_door",
+      "seed": 62600,
+      "stage": "eval",
+      "strategy": "margin",
+      "wait_mode": "cancel"
+    },
+    {
+      "case_label": "lidar",
+      "cue": "lidar",
+      "environment_seed": 67011,
+      "family": "low",
+      "horizon": 60,
+      "layout": "hu_aligned",
+      "order": 1,
+      "rule_cue": "lidar",
+      "scene": "smoke_blocks",
+      "seed": 62600,
+      "stage": "eval",
+      "strategy": "margin",
+      "wait_mode": "cancel"
+    },
+    {
+      "case_label": "registered",
+      "cue": "lidar",
+      "environment_seed": 67011,
+      "family": "low",
+      "horizon": 60,
+      "layout": "hu_aligned",
+      "order": 2,
+      "rule_cue": "lidar",
+      "scene": "smoke_blocks",
+      "seed": 62600,
+      "stage": "eval",
+      "strategy": "margin",
+      "wait_mode": "cancel"
+    },
+    {
+      "case_label": "misregistered",
+      "cue": "lidar",
+      "environment_seed": 67011,
+      "family": "low",
+      "horizon": 60,
+      "layout": "hu_aligned",
+      "order": 3,
+      "rule_cue": "lidar",
+      "scene": "smoke_blocks",
+      "seed": 62600,
+      "stage": "eval",
+      "strategy": "margin",
+      "wait_mode": "cancel"
+    }
+  ],
+  "scripts": {
+    "audit_gain_passage": "4457eefb0431add2ca38ea2e6f6f0f26e706f9cc7b17957af1f0f545445de251",
+    "run_active_passage_study": "3173b728bf0d01dca9b01b610824c1a694349de38219a7e5fa1a9e376e2ecd8c",
+    "run_clearance_study": "c64b843b31495f68c5e1633b9d4ca03dd6065cacb20476afbfacacd5935f9883",
+    "run_depth_corridor_study": "56b96d3c9be0aca7b8b8bba7bd3d09eea2fa737202f61c3d723ddd86c98fe090",
+    "run_depth_velocity_study": "dbde9cec166ef47896d0887cf4901891c8d7f9d27c66c85d8b8925610e248574",
+    "run_dynamic_passage_study": "1b815a9c81f035c5f0e654c32f119c5661395ce15bc6ac91e9a4c76170e13cfc",
+    "run_gain_passage_study": "57dcc7ec279ac8a18720cd03cbfc8e3520658ed254473fcf8332a51210aa97f5",
+    "run_matched_vision_training": "9cf602265988337a8c465fe9d360eba52270bc3bd91c4f9eb3e94b651f2f714b",
+    "run_policy_goal_retention": "17cf11a237080376a76df5bc785dab722cb708c65691b334416a58cf2a567f9f",
+    "run_rgb_clearance_guard_study": "6b3911a0e890f04f60186550eb7e641243838f72d15514032cd6349b7d243b5f",
+    "run_rgb_passage_study": "14b3f7791e6004cb79e96bf1d930664fe22e1cceb4d7dfc80b2460e90bcca1b1",
+    "run_visual_causal_study": "317ba581e8657dfacdad96e40c3adc02b0f84c2f3a09bbfe2ac21f31ce90b783",
+    "run_wait_aligned_training": "fd1bc927164290db519eb0a1aa272df012fd3516a72acf39b6326b04f6b21e1b",
+    "run_wait_margin_study": "f8b788bad3f6426df7457a29aa149c9703be4d910e4814623ca81ae529b2b919"
+  },
+  "stage": "smoke",
+  "tree": "003be18f6c7ccd92996afd0cd5d0a2787decd469",
+  "worlds": {
+    "smoke_blocks": {
+      "geometry": {
+        "centres": [
+          [
+            -0.8,
+            2.95
+          ],
+          [
+            0.0,
+            2.78
+          ],
+          [
+            0.8,
+            2.95
+          ]
+        ]
+      },
+      "hashes": {
+        "smoke_blocks.world": "03f51958eaf13866304609226b8234fb27accfc960a09f89794e018e2d5492df"
+      }
+    },
+    "smoke_door": {
+      "geometry": {
+        "arena": [
+          -4.8,
+          -5.0,
+          4.8,
+          5.0
+        ],
+        "blocked_exit": 0,
+        "obstacles": [
+          [
+            -4.8,
+            0.51,
+            -1.65,
+            0.71
+          ],
+          [
+            -0.8300000000000001,
+            0.51,
+            1.08,
+            0.71
+          ],
+          [
+            2.28,
+            0.51,
+            4.8,
+            0.71
+          ],
+          [
+            -1.8499999999999999,
+            0.12,
+            -0.6300000000000001,
+            0.3
+          ],
+          [
+            -0.2,
+            -4.2,
+            0.4,
+            -2.8
+          ]
+        ],
+        "openings": [
+          [
+            -1.65,
+            -0.8300000000000001
+          ],
+          [
+            1.08,
+            2.28
+          ]
+        ],
+        "spawn_y": 4.4,
+        "spawn_yaw": -1.5,
+        "wall_y": 0.61
+      },
+      "hashes": {
+        "smoke_door.world": "f9b0a11d93e0d2987a6596a0ad139c86dc47a04e2e08c0de2053d416c564fe9b",
+        "smoke_door_reference.json": "1720cc8e7f3d65223c4d6c245ac781692fdb2f5511fe3c48619fba189fd882d9"
+      }
+    }
+  }
+}

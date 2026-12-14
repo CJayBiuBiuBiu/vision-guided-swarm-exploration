@@ -1,0 +1,195 @@
+diff --git a/turtlebot_ddpg/launch/gazebo_research_experiment.launch b/turtlebot_ddpg/launch/gazebo_research_experiment.launch
+index 5961370..5758470 100644
+--- a/turtlebot_ddpg/launch/gazebo_research_experiment.launch
++++ b/turtlebot_ddpg/launch/gazebo_research_experiment.launch
+@@ -15,6 +15,8 @@
+        doc="research, hu_aligned, hu_layout_b, or hu_layout_c; selects matching coordinator geometry"/>
+   <arg name="reference_obstacles_path" default=""/>
+   <arg name="rgb_passage_geometry" default="continuation"/>
++  <arg name="rgb_passage_mirror" default="false"/>
++  <arg name="depth_velocity_unregistered" default="false"/>
+   <arg name="rgb_passage_strategy" default="passive"/>
+   <arg name="world_name"
+        default="$(find turtlebot_ddpg)/worlds/voronoi_exploration_arena.world"/>
+@@ -227,12 +229,14 @@
+     <rosparam param="robot_names" subst_value="true">$(arg robot_names)</rosparam>
+     <param name="rgb_passage_mode" value="$(arg rgb_passage_mode)"/>
+     <param name="rgb_passage_geometry" value="$(arg rgb_passage_geometry)"/>
++    <param name="rgb_passage_mirror" value="$(arg rgb_passage_mirror)"/>
+     <param name="rgb_passage_strategy" value="$(arg rgb_passage_strategy)"/>
+     <param name="reference_obstacles_path" value="$(arg reference_obstacles_path)" type="str"/>
+     <param name="depth_corridor_mode" value="$(arg depth_corridor_mode)"/>
+     <param name="depth_active_audit" value="$(arg depth_active_audit)"/>
+     <param name="depth_camera_model" value="$(arg model)"/>
+     <param name="depth_velocity_mode" value="$(arg depth_velocity_mode)"/>
++    <param name="depth_velocity_unregistered" value="$(arg depth_velocity_unregistered)"/>
+     <param name="selection_mode" value="$(arg selection_mode)"/>
+     <param name="vision_enabled" value="$(arg vision_enabled)"/>
+     <param name="vision_scoring_mode" value="$(arg vision_scoring_mode)"/>
+@@ -354,6 +358,7 @@
+     <param name="recovery_entry_mode" value="$(arg recovery_entry_mode)"/>
+     <param name="local_tracking_trace_dir" value="$(arg local_tracking_trace_dir)" type="str"/>
+     <param name="depth_velocity_mode" value="$(arg depth_velocity_mode)"/>
++    <param name="depth_velocity_unregistered" value="$(arg depth_velocity_unregistered)"/>
+     <param name="depth_velocity_trace_dir" value="$(arg depth_velocity_trace_dir)" type="str"/>
+   </node>
+   <node pkg="turtlebot_ddpg"
+@@ -374,6 +379,7 @@
+     <param name="recovery_entry_mode" value="$(arg recovery_entry_mode)"/>
+     <param name="local_tracking_trace_dir" value="$(arg local_tracking_trace_dir)" type="str"/>
+     <param name="depth_velocity_mode" value="$(arg depth_velocity_mode)"/>
++    <param name="depth_velocity_unregistered" value="$(arg depth_velocity_unregistered)"/>
+     <param name="depth_velocity_trace_dir" value="$(arg depth_velocity_trace_dir)" type="str"/>
+   </node>
+   <node pkg="turtlebot_ddpg"
+@@ -394,6 +400,7 @@
+     <param name="recovery_entry_mode" value="$(arg recovery_entry_mode)"/>
+     <param name="local_tracking_trace_dir" value="$(arg local_tracking_trace_dir)" type="str"/>
+     <param name="depth_velocity_mode" value="$(arg depth_velocity_mode)"/>
++    <param name="depth_velocity_unregistered" value="$(arg depth_velocity_unregistered)"/>
+     <param name="depth_velocity_trace_dir" value="$(arg depth_velocity_trace_dir)" type="str"/>
+   </node>
+   <node if="$(eval int(arg('robot_count')) >= 4)" pkg="turtlebot_ddpg"
+@@ -413,6 +420,7 @@
+     <param name="recovery_entry_mode" value="$(arg recovery_entry_mode)"/>
+     <param name="local_tracking_trace_dir" value="$(arg local_tracking_trace_dir)" type="str"/>
+     <param name="depth_velocity_mode" value="$(arg depth_velocity_mode)"/>
++    <param name="depth_velocity_unregistered" value="$(arg depth_velocity_unregistered)"/>
+     <param name="depth_velocity_trace_dir" value="$(arg depth_velocity_trace_dir)" type="str"/>
+   </node>
+   <node if="$(eval int(arg('robot_count')) >= 5)" pkg="turtlebot_ddpg"
+@@ -432,6 +440,7 @@
+     <param name="recovery_entry_mode" value="$(arg recovery_entry_mode)"/>
+     <param name="local_tracking_trace_dir" value="$(arg local_tracking_trace_dir)" type="str"/>
+     <param name="depth_velocity_mode" value="$(arg depth_velocity_mode)"/>
++    <param name="depth_velocity_unregistered" value="$(arg depth_velocity_unregistered)"/>
+     <param name="depth_velocity_trace_dir" value="$(arg depth_velocity_trace_dir)" type="str"/>
+   </node>
+   <node if="$(eval int(arg('robot_count')) >= 6)" pkg="turtlebot_ddpg"
+@@ -451,6 +460,7 @@
+     <param name="recovery_entry_mode" value="$(arg recovery_entry_mode)"/>
+     <param name="local_tracking_trace_dir" value="$(arg local_tracking_trace_dir)" type="str"/>
+     <param name="depth_velocity_mode" value="$(arg depth_velocity_mode)"/>
++    <param name="depth_velocity_unregistered" value="$(arg depth_velocity_unregistered)"/>
+     <param name="depth_velocity_trace_dir" value="$(arg depth_velocity_trace_dir)" type="str"/>
+   </node>
+   <node if="$(eval int(arg('robot_count')) >= 7)" pkg="turtlebot_ddpg"
+@@ -470,6 +480,7 @@
+     <param name="recovery_entry_mode" value="$(arg recovery_entry_mode)"/>
+     <param name="local_tracking_trace_dir" value="$(arg local_tracking_trace_dir)" type="str"/>
+     <param name="depth_velocity_mode" value="$(arg depth_velocity_mode)"/>
++    <param name="depth_velocity_unregistered" value="$(arg depth_velocity_unregistered)"/>
+     <param name="depth_velocity_trace_dir" value="$(arg depth_velocity_trace_dir)" type="str"/>
+   </node>
+ 
+diff --git a/turtlebot_ddpg/scripts/voronoi_exploration/depth_corridor.py b/turtlebot_ddpg/scripts/voronoi_exploration/depth_corridor.py
+index 1893cc8..9936cc7 100644
+--- a/turtlebot_ddpg/scripts/voronoi_exploration/depth_corridor.py
++++ b/turtlebot_ddpg/scripts/voronoi_exploration/depth_corridor.py
+@@ -21,7 +21,7 @@ def image_intrinsics(msg):
+     return (msg.height, msg.width, values) if np.isfinite(values).all() and min(values[:2]) > 0 else None
+ 
+ 
+-def depth_image_points(msg, info, pose):
++def depth_image_points(msg, info, pose, *, unregistered=False):
+     if (info is None or info[:2] != (msg.height, msg.width)
+             or msg.encoding != '32FC1' or msg.step < 4 * msg.width):
+         return None
+@@ -31,6 +31,9 @@ def depth_image_points(msg, info, pose):
+                            strides=(msg.step, 4))
+     except (ValueError, TypeError):
+         return None
++    if unregistered:
++        # Preserve the frame and its range distribution while breaking camera registration.
++        depth = np.roll(depth, msg.width // 2, axis=1)
+     half_resolution_intrinsics = tuple(value / 2 for value in info[2])
+     return depth_points(depth[::2, ::2], half_resolution_intrinsics, pose)
+ 
+diff --git a/turtlebot_ddpg/scripts/voronoi_exploration/exploration_coordinator.py b/turtlebot_ddpg/scripts/voronoi_exploration/exploration_coordinator.py
+index 180969e..1f3ecee 100755
+--- a/turtlebot_ddpg/scripts/voronoi_exploration/exploration_coordinator.py
++++ b/turtlebot_ddpg/scripts/voronoi_exploration/exploration_coordinator.py
+@@ -509,7 +509,14 @@ class Coordinator(object):
+         if (self.depth_velocity_mode != 'off'
+                 and rospy.get_param('~depth_camera_model', 'waffle_pi') != 'waffle_pi'):
+             raise ValueError('Local depth limiting uses the Waffle Pi camera geometry')
++        self.depth_velocity_unregistered = rospy.get_param('~depth_velocity_unregistered', False)
+         self.rgb_passage_mode = rospy.get_param('~rgb_passage_mode', 'off')
++        self.rgb_passage_mirror = rospy.get_param('~rgb_passage_mirror', False)
++        if self.depth_velocity_unregistered and (self.depth_velocity_mode != 'limit'
++                or not rospy.get_param('~frontier_trace_path', '')):
++            raise ValueError('Unregistered depth requires a traced Gazebo velocity test')
++        if self.rgb_passage_mirror and self.rgb_passage_mode != 'rerank':
++            raise ValueError('Mirrored RGB is scoped to the traced passage intervention')
+         self.rgb_passage_geometry = rospy.get_param('~rgb_passage_geometry', 'continuation')
+         self.rgb_passage_strategy = rospy.get_param('~rgb_passage_strategy', 'passive')
+         if self.rgb_passage_strategy not in ('passive', 'active', 'gain_region'):
+@@ -1086,6 +1093,8 @@ class Coordinator(object):
+                 goal_commitment_require_progress=self.goal_commitment_require_progress,
+                 goal_commitment_waypoint_progress=self.goal_commitment_waypoint_progress,
+                 depth_velocity_mode=self.depth_velocity_mode,
++                depth_velocity_unregistered=self.depth_velocity_unregistered,
++                rgb_passage_mirror=self.rgb_passage_mirror,
+                 reference_mask_override=self.reference_mask_override, **cue_metadata)
+             if self.wait_retries is not None:
+                 self.frontier_trace.record('wait_retry_mode', mode=self.wait_retry_mode)
+@@ -1123,7 +1132,8 @@ class Coordinator(object):
+             img = img[:, :, ::-1]
+         stamp = msg.header.stamp.to_sec()
+         if self.rgb_passage_mode != 'off':
+-            self._update_passage_frame(name, stamp, img)
++            passage_image = img[:, ::-1].copy() if self.rgb_passage_mirror else img
++            self._update_passage_frame(name, stamp, passage_image)
+         if not use_clearance:
+             return
+         if self.learned_vision_scorer is not None:
+diff --git a/turtlebot_ddpg/scripts/voronoi_exploration/multi_robot_explorer.py b/turtlebot_ddpg/scripts/voronoi_exploration/multi_robot_explorer.py
+index 625ba09..7d59422 100755
+--- a/turtlebot_ddpg/scripts/voronoi_exploration/multi_robot_explorer.py
++++ b/turtlebot_ddpg/scripts/voronoi_exploration/multi_robot_explorer.py
+@@ -100,7 +100,8 @@ class RobotAgent(object):
+                  safety_stop_range=0.20,
+                  safety_slow_range=0.35,
+                  depth_velocity_mode='off', depth_velocity_trace_dir='',
+-                 local_tracking_mode='ddpg', local_tracking_trace_dir=''):
++                 local_tracking_mode='ddpg', local_tracking_trace_dir='',
++                 depth_velocity_unregistered=False):
+         self.robot_name = robot_name
+         robot_index = int(robot_name[-1]) if robot_name[-1:].isdigit() else 0
+         self.experiment_seed = int(experiment_seed) + robot_index
+@@ -148,6 +149,9 @@ class RobotAgent(object):
+         if depth_velocity_mode not in DEPTH_VELOCITY_MODES:
+             raise ValueError('depth_velocity_mode must be off, observe, or limit')
+         self.depth_velocity_mode = depth_velocity_mode
++        self.depth_velocity_unregistered = bool(depth_velocity_unregistered)
++        if self.depth_velocity_unregistered and (depth_velocity_mode != 'limit' or not depth_velocity_trace_dir):
++            raise ValueError('Unregistered depth requires the traced Gazebo limiter')
+         self.depth_velocity = None
+         self.depth_velocity_trace = None
+         if depth_velocity_mode != 'off':
+@@ -179,7 +183,8 @@ class RobotAgent(object):
+             self.depth_intrinsics = info
+ 
+     def _depth_image_cb(self, msg):
+-        points = depth_image_points(msg, self.depth_intrinsics, LOCAL_CAMERA_POSE)
++        points = depth_image_points(msg, self.depth_intrinsics, LOCAL_CAMERA_POSE,
++                                    unregistered=self.depth_velocity_unregistered)
+         if points is not None:
+             self.depth_velocity.observe(msg.header.stamp.to_sec(), points)
+ 
+@@ -316,6 +321,7 @@ class RobotAgent(object):
+                 linear *= scale
+             if self.depth_velocity_trace is not None:
+                 record = dict(stamp_s=now, frame=frame, confirmed=hit, scale=scale,
++                              unregistered=self.depth_velocity_unregistered,
+                               front_laser_m=front_clearance if math.isfinite(front_clearance) else None,
+                               before_mps=before, applied_mps=linear, angular_rps=angular,
+                               target_distance_m=distance, xy=pos)
+@@ -401,6 +407,7 @@ def main():
+         safety_stop_range=safety_stop_range,
+         safety_slow_range=safety_slow_range,
+         depth_velocity_mode=rospy.get_param('~depth_velocity_mode', 'off'),
++        depth_velocity_unregistered=rospy.get_param('~depth_velocity_unregistered', False),
+         depth_velocity_trace_dir=rospy.get_param('~depth_velocity_trace_dir', ''),
+         local_tracking_mode=rospy.get_param('~local_tracking_mode', 'ddpg'),
+         local_tracking_trace_dir=rospy.get_param('~local_tracking_trace_dir', ''))
