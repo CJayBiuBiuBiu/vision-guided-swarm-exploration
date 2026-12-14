@@ -1,0 +1,55 @@
+# Route progress before masking WAIT
+
+The [fixed-window study](goal-commitment-smoke.md) reached 50.99% coverage by
+120 seconds with commitment and 63.77% without it. The recorded near-collision
+threshold count was zero in both trials. The team travelled 31.71 m and 32.75 m,
+respectively. The coverage gap already exceeded seven percentage points at
+20 seconds, before the first reported stall.
+
+## Replay
+
+All five stalls in the fixed-window run followed a goal assignment that
+produced visible waypoints and nine observations with WAIT masked. The
+robots moved 0.003–0.032 m in the initial window. Remaining route length
+fell by at most 0.002 m. The lowest clearance during these masks ranged
+from 0.272 to 1.207 m, so all passed the old clearance threshold of 0.25 m.
+A corner-aware A* route and a fresh clearance reading establish planning
+and clearance conditions. They cannot establish that the DDPG controller
+is moving along that route. All 45 masked observations before these
+five stalls failed the new progress test in replay.
+
+The explorer's default stall detector also resets its three-second
+displacement window when the high-level policy retires the waypoint.
+Frequent WAIT therefore shortens the time available to register a stall.
+The increase from zero to five reported stalls includes this detection
+effect. The two training runs produced different checkpoints, so the
+original pair cannot isolate the effect of the execution rule.
+
+[Per-stall replay data](../ros_gazebo/experiments/2026-12-14-commitment-progress/prior_stall_replay.csv).
+
+## Retest
+
+Patch 44 adds an opt-in condition to the shared training and deployment
+mask. For a given assignment, two fresh waypoint samples 0.65–1.25 seconds
+apart must show at least 0.08 m of displacement and 0.10 m of route
+shortening. The latest sample may be at most 0.35 seconds old. WAIT stays
+available when the evidence is missing or motion stalls. Valid A*, fresh
+laser clearance, and the 2.25-second cap still apply.
+
+The frozen comparison runs the progress-gated rule, no commitment, and the
+original fixed window on Offset Switchback, seed 88501. All three use the
+same 68-update MAPPO checkpoint from the earlier no-commitment arm and
+the same frozen DDPG controller. A 300-second run supplies both the
+120-second coverage checkpoint and an extended opportunity to reach 90%.
+The runner audits the masks against route samples and policy decisions.
+One seed provides a diagnostic comparison for this layout.
+
+[Experiment manifest](../ros_gazebo/experiments/2026-12-14-commitment-progress/experiment_manifest.json).
+
+Build and source the ROS workspace through patch 44. Supply the previous
+audited smoke output as `SMOKE_RUNS` and a fresh output directory as `RUNS`.
+
+```sh
+python3 scripts/run_goal_commitment_progress.py "$ROS_PROJECT" "$SMOKE_RUNS" "$RGB" "$RUNS"
+python3 scripts/run_goal_commitment_progress.py "$ROS_PROJECT" "$SMOKE_RUNS" "$RGB" "$RUNS" --audit-only
+```

@@ -1,0 +1,6 @@
+robot,goal_id,assignment_s,recovery_s,old_masks,passes_progress_replay,window_displacement_m,window_route_reduction_m,min_mask_clearance_m
+robot3,0,18.51,21.751,9,0,0.0033,0.0016,1.207
+robot1,7,36.258,39.501,9,0,0.0248,-0.0151,0.272
+robot3,2,36.261,39.501,9,0,0.0079,-0.0077,0.281
+robot2,16,41.255,44.501,9,0,0.0318,-0.0317,1.032
+robot2,13,66.005,69.251,9,0,0.0091,-0.0037,0.718
