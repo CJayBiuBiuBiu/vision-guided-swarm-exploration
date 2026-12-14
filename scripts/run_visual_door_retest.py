@@ -20,7 +20,31 @@ from run_wait_margin_study import ROBOTS
 
 
 SOURCE_TREE = "c97b0212f46544fa568ed835a4354aae836c7f0d"
+ORIGINAL_PLAN = "8006f29ae7755588a95e97f7acdde25ead7a59ab19d32016f82f1c4faf1fb516"
 CASES = (("smoke", 71323), ("confirmation", 89400))
+
+
+def same_coordinates(expected, recorded):
+    if expected is None or recorded is None:
+        return expected is recorded
+    return np.shape(expected) == np.shape(recorded) and np.allclose(
+        expected, recorded, rtol=0, atol=1e-9)
+
+
+def preserve_audit_revision(output, expected):
+    original_path = output / "experiment_manifest.json"
+    if digest(original_path) != ORIGINAL_PLAN:
+        raise ValueError("Audit recovery requires the original frozen doorway plan")
+    original = json.loads(original_path.read_text())
+    script = Path(__file__).name
+    scripts = original["scripts"]
+    normalized = dict(original, scripts=dict(scripts, **{script: expected["scripts"][script]}))
+    if normalized != expected:
+        raise ValueError("Audit recovery cannot change launch inputs, models or other scripts")
+    preserve_json(output / "audit_revision_manifest.json", dict(
+        original_plan_sha256=ORIGINAL_PLAN,
+        revised_script_sha256=expected["scripts"][script],
+        reason="Allow 1e-9 m coordinate round-off when reconstructing logged routes and waypoints."))
 
 
 def audit_execution(run, directory, geometry):
@@ -57,7 +81,7 @@ def audit_execution(run, directory, geometry):
                  astar_grid(padded, start, end, allow_unknown=True, unknown_cost=2.0,
                             avoid_occupied_corners=True))
         path = [[float(xs[x]), float(ys[y])] for x, y in cells] if cells else []
-        if path != event["route_xy"]:
+        if not same_coordinates(path, event["route_xy"]):
             raise ValueError(f"Visual approach route differs in {directory}")
         target = None
         if path:
@@ -66,7 +90,7 @@ def audit_execution(run, directory, geometry):
                                      avoid_occupied_corners=True)
             if goal is not None and math.dist(pos, goal) <= 1.0 and cell(*goal) != start:
                 target = goal.tolist()
-        if target != event["published_xy"]:
+        if not same_coordinates(target, event["published_xy"]):
             raise ValueError(f"Visual approach waypoint differs in {directory}")
         checked += 1
         issued += target is not None
@@ -104,6 +128,8 @@ def main():
     flags = parser.add_mutually_exclusive_group()
     flags.add_argument("--plan-only", action="store_true")
     flags.add_argument("--audit-only", action="store_true")
+    parser.add_argument("--recover-audit", action="store_true",
+                        help="Reuse the frozen retest output after correcting the coordinate audit")
     args = parser.parse_args()
     project, source, output = map(Path.resolve, (args.project, args.source, args.output))
     package = project / "turtlebot_ddpg"
@@ -168,8 +194,12 @@ def main():
         scripts = ("run_visual_causal_study.py", "run_wait_aligned_training.py", "run_matched_vision_training.py",
                    "run_policy_goal_retention.py", "run_wait_margin_study.py", "audit_gain_passage.py",
                    "run_dynamic_passage_study.py", "run_clearance_study.py", Path(__file__).name)
-        preserve_json(output / "experiment_manifest.json", dict(tree=tree, runs=runs, archived_inputs=input_hashes,
-                      scripts={name: digest(Path(__file__).with_name(name)) for name in scripts}))
+        manifest = dict(tree=tree, runs=runs, archived_inputs=input_hashes,
+                        scripts={name: digest(Path(__file__).with_name(name)) for name in scripts})
+        if args.recover_audit:
+            preserve_audit_revision(output, manifest)
+        else:
+            preserve_json(output / "experiment_manifest.json", manifest)
         if args.plan_only:
             return
         results = []

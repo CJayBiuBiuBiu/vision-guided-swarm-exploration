@@ -1,0 +1,234 @@
+{
+  "audit_revision_sha256": "35626c0c937e97b0092d70e93a0a874525838ab1108595f9c4187f9a320b6e02",
+  "manifest_sha256": "8006f29ae7755588a95e97f7acdde25ead7a59ab19d32016f82f1c4faf1fb516",
+  "runs": [
+    {
+      "approach_checks": 0,
+      "approach_waypoints": 0,
+      "case_label": "original",
+      "checkpoint_sha256": "24c3c2edf94593484cf36a596054cc0d0273f922e3039e2fbe5fdd4d45cff212",
+      "coverage_mask_sha256": "4b452e20504d82fb80377efab9a38d9add087e6959949677d049d95c358e7a76",
+      "coverage_pct": 47.0588,
+      "crossings_on_redirected_goal": 0,
+      "crossings_s": {},
+      "directory": "eval_62600_original_71323.v9epfx07",
+      "environment_seed": 71323,
+      "horizon": 120,
+      "near_collision_events": 2,
+      "passage_hold_steps": 0,
+      "passage_track_steps": 0,
+      "path_m": 26.1628,
+      "redirects": 1,
+      "redirects_reached": 1,
+      "sample_s": 119.75,
+      "scene": "smoke_door",
+      "stuck_events": 5,
+      "turns": [
+        {
+          "assignment_s": 4.272,
+          "attempt_id": 6,
+          "crossing_during_assignment": false,
+          "last_policy_recheck_continue": {
+            "clearance_m": 2.6372127532958984,
+            "elapsed_sim_s": 7.755,
+            "reason": "valid_route"
+          },
+          "outcome": "reached",
+          "outcome_s": 8.004,
+          "reason": null,
+          "robot": "robot3",
+          "target_xy": [
+            1.7000000000000002,
+            2.7
+          ]
+        }
+      ],
+      "world_y": 0.61
+    },
+    {
+      "approach_checks": 0,
+      "approach_waypoints": 0,
+      "case_label": "original",
+      "checkpoint_sha256": "24c3c2edf94593484cf36a596054cc0d0273f922e3039e2fbe5fdd4d45cff212",
+      "coverage_mask_sha256": "5a7c8c6e618336f0f4e1ac92bbb25aecfd0a7418d3a053f78a72d176acd22f95",
+      "coverage_pct": 58.2353,
+      "crossings_on_redirected_goal": 0,
+      "crossings_s": {},
+      "directory": "eval_62600_original_89400.m4cbytij",
+      "environment_seed": 89400,
+      "horizon": 120,
+      "near_collision_events": 0,
+      "passage_hold_steps": 0,
+      "passage_track_steps": 0,
+      "path_m": 38.1263,
+      "redirects": 1,
+      "redirects_reached": 1,
+      "sample_s": 119.002,
+      "scene": "door_00",
+      "stuck_events": 8,
+      "turns": [
+        {
+          "assignment_s": 0.756,
+          "attempt_id": 1,
+          "crossing_during_assignment": false,
+          "last_policy_recheck_continue": {
+            "clearance_m": 2.9644551277160645,
+            "elapsed_sim_s": 2.503,
+            "reason": "valid_route"
+          },
+          "outcome": "reached",
+          "outcome_s": 5.002,
+          "reason": null,
+          "robot": "robot1",
+          "target_xy": [
+            -1.8999999999999995,
+            3.3000000000000007
+          ]
+        }
+      ],
+      "world_y": -0.55
+    },
+    {
+      "approach_checks": 45,
+      "approach_waypoints": 45,
+      "case_label": "short_approach",
+      "checkpoint_sha256": "24c3c2edf94593484cf36a596054cc0d0273f922e3039e2fbe5fdd4d45cff212",
+      "coverage_mask_sha256": "4b452e20504d82fb80377efab9a38d9add087e6959949677d049d95c358e7a76",
+      "coverage_pct": 75.6536,
+      "crossings_on_redirected_goal": 0,
+      "crossings_s": {
+        "robot1": 69.252,
+        "robot3": 102.252
+      },
+      "directory": "eval_62600_short_approach_71323._8e3wz4a",
+      "environment_seed": 71323,
+      "horizon": 120,
+      "near_collision_events": 0,
+      "passage_hold_steps": 0,
+      "passage_track_steps": 112,
+      "path_m": 47.9688,
+      "redirects": 1,
+      "redirects_reached": 1,
+      "sample_s": 119.752,
+      "scene": "smoke_door",
+      "stuck_events": 5,
+      "turns": [
+        {
+          "assignment_s": 68.774,
+          "attempt_id": 21,
+          "crossing_during_assignment": false,
+          "last_passage_approach_waypoint": {
+            "elapsed_sim_s": 79.755,
+            "goal_xy": [
+              -3.9,
+              1.9000000000000004
+            ],
+            "published_xy": [
+              -3.9,
+              1.9000000000000004
+            ]
+          },
+          "last_policy_recheck_continue": {
+            "clearance_m": 1.385241985321045,
+            "elapsed_sim_s": 78.52799999999999,
+            "reason": "valid_route"
+          },
+          "outcome": "reached",
+          "outcome_s": 80.006,
+          "reason": null,
+          "robot": "robot2",
+          "target_xy": [
+            -3.9,
+            1.9000000000000004
+          ]
+        }
+      ],
+      "world_y": 0.61
+    },
+    {
+      "approach_checks": 60,
+      "approach_waypoints": 60,
+      "case_label": "short_approach",
+      "checkpoint_sha256": "24c3c2edf94593484cf36a596054cc0d0273f922e3039e2fbe5fdd4d45cff212",
+      "coverage_mask_sha256": "5a7c8c6e618336f0f4e1ac92bbb25aecfd0a7418d3a053f78a72d176acd22f95",
+      "coverage_pct": 87.5,
+      "crossings_on_redirected_goal": 0,
+      "crossings_s": {
+        "robot2": 61.251
+      },
+      "directory": "eval_62600_short_approach_89400.ooac3d_4",
+      "environment_seed": 89400,
+      "horizon": 120,
+      "near_collision_events": 1,
+      "passage_hold_steps": 0,
+      "passage_track_steps": 150,
+      "path_m": 46.698,
+      "redirects": 2,
+      "redirects_reached": 2,
+      "sample_s": 119.5,
+      "scene": "door_00",
+      "stuck_events": 3,
+      "turns": [
+        {
+          "assignment_s": 70.753,
+          "attempt_id": 24,
+          "crossing_during_assignment": false,
+          "last_passage_approach_waypoint": {
+            "elapsed_sim_s": 78.50699999999999,
+            "goal_xy": [
+              -1.2999999999999998,
+              -3.3
+            ],
+            "published_xy": [
+              -1.2999999999999998,
+              -3.3
+            ]
+          },
+          "last_policy_recheck_continue": {
+            "clearance_m": 2.0988917350769043,
+            "elapsed_sim_s": 77.503,
+            "reason": "valid_route"
+          },
+          "outcome": "reached",
+          "outcome_s": 78.755,
+          "reason": null,
+          "robot": "robot2",
+          "target_xy": [
+            -1.2999999999999998,
+            -3.3
+          ]
+        },
+        {
+          "assignment_s": 93.255,
+          "attempt_id": 28,
+          "crossing_during_assignment": false,
+          "last_passage_approach_waypoint": {
+            "elapsed_sim_s": 100.00699999999999,
+            "goal_xy": [
+              1.1000000000000005,
+              -2.0999999999999996
+            ],
+            "published_xy": [
+              1.1000000000000005,
+              -2.0999999999999996
+            ]
+          },
+          "last_policy_recheck_continue": {
+            "clearance_m": 2.052868366241455,
+            "elapsed_sim_s": 98.253,
+            "reason": "valid_route"
+          },
+          "outcome": "reached",
+          "outcome_s": 100.256,
+          "reason": null,
+          "robot": "robot2",
+          "target_xy": [
+            1.1000000000000005,
+            -2.0999999999999996
+          ]
+        }
+      ],
+      "world_y": -0.55
+    }
+  ]
+}

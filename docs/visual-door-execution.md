@@ -58,6 +58,37 @@ comparisons follow validation of the visual mechanism.
 
 [Retest schedule and archived input hashes](../ros_gazebo/experiments/2026-12-14-visual-door-execution/experiment_manifest.json).
 
+### Retest results
+
+All four runs passed the execution and route replay audits. Coverage
+uses the last sample at or before 120 s. A crossing requires a recorded
+trajectory through an opening and at least 0.55 m beyond the divider.
+
+| Environment seed | Approach | Coverage | Robots crossing | First crossing |
+| --- | --- | ---: | ---: | ---: |
+| 71323 | Original | 47.06% | 0 | |
+| 71323 | Short | 75.65% | 2 | 69.25 s |
+| 89400 | Original | 58.24% | 0 | |
+| 89400 | Short | 87.50% | 1 | 61.25 s |
+
+In the short approach arm, all three goals redirected by the visual
+rule reached their targets. The redirect in seed 71323 ended before
+the divider and involved a different robot from both crossings. In
+seed 89400, the crossing robot received both visual redirects after
+it had already crossed. These runs establish physical crossings on
+the matched cases. The original cancelled assignment did not recur,
+so its execution remains untested in closed loop. The retest leaves
+the visual contribution to crossing unresolved.
+
+The first replay of the 71323 short run rejected decimal round-off
+in reconstructed coordinates. The audit now uses a 1 nm absolute
+tolerance and requires equal coordinate-array shapes. The original
+run and manifest remain available and the audit revision records its
+script hash separately.
+
+[Verified trajectories and visual assignments](../ros_gazebo/experiments/2026-12-14-visual-door-execution/verified_retest.json)
+· [Audit revision](../ros_gazebo/experiments/2026-12-14-visual-door-execution/audit_revision_manifest.json).
+
 Build and source a checkout through patch 47. Use the previous visual
 study root, containing `smoke` and `confirmation`, as `VISUAL_STUDY`.
 
@@ -65,3 +96,6 @@ study root, containing `smoke` and `confirmation`, as `VISUAL_STUDY`.
 python3 scripts/run_visual_door_retest.py "$ROS_PROJECT" "$VISUAL_STUDY" "$RETEST"
 python3 scripts/run_visual_door_retest.py "$ROS_PROJECT" "$VISUAL_STUDY" "$RETEST" --audit-only
 ```
+
+Add `--recover-audit` when auditing the archived retest with the
+round-off revision. Use a fresh output directory for new retests.

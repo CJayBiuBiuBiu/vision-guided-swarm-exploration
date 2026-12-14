@@ -1,0 +1,5 @@
+{
+  "original_plan_sha256": "8006f29ae7755588a95e97f7acdde25ead7a59ab19d32016f82f1c4faf1fb516",
+  "reason": "Allow 1e-9 m coordinate round-off when reconstructing logged routes and waypoints.",
+  "revised_script_sha256": "1b5ede14248e6d242c1ceef4f23b6fb7dc61bf6d54c7842f0aa47fb26a09b840"
+}
