@@ -1,0 +1,38 @@
+{
+  "manifest_sha256": "e87432cd48ef1adaba80c666fb32a4e6b7816f6b416ba6d0550b5c764fb13e2a",
+  "mean_paired_differences": {
+    "door_lidar": {
+      "capped_crossing_s": 3.2489999999999952,
+      "coverage": -7.516400000000004,
+      "near_collision_events": 1,
+      "path_m": -9.775599999999997,
+      "robots_crossing": -1,
+      "stalls": -5
+    },
+    "door_misregistered": {
+      "capped_crossing_s": 79.245,
+      "coverage": -23.774500000000003,
+      "near_collision_events": 1,
+      "path_m": -29.541599999999995,
+      "robots_crossing": -1,
+      "stalls": -1
+    },
+    "low_lidar": {
+      "block_contacts": -4,
+      "coverage": 9.707,
+      "near_collision_events": 15,
+      "path_m": 1.853200000000001,
+      "stalls": 0
+    },
+    "low_misregistered": {
+      "block_contacts": 0,
+      "coverage": 11.309500000000002,
+      "near_collision_events": 50,
+      "path_m": 6.655800000000001,
+      "stalls": -1
+    }
+  },
+  "paired_tests": {},
+  "stage": "smoke",
+  "verified_runs": 6
+}

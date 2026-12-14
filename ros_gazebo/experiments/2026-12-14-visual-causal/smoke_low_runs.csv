@@ -1,0 +1,4 @@
+case_label,cue,environment_seed,family,horizon,layout,order,rule_cue,scene,seed,stage,strategy,wait_mode,mask,coverage,path_m,near_collision_events,stalls,block_contacts,laser_full_speed_reduce_ticks,reduced_ticks,stopped_ticks
+lidar,lidar,67011,low,60,hu_aligned,1,lidar,smoke_blocks,62600,eval,margin,cancel,b18fec85fc3a188df3297d6c581c70c341fca72002c2a104c04359e7a298f3a5,17.2161,13.2356,83,2,4,0,0,0
+registered,lidar,67011,low,60,hu_aligned,2,lidar,smoke_blocks,62600,eval,margin,cancel,b18fec85fc3a188df3297d6c581c70c341fca72002c2a104c04359e7a298f3a5,26.9231,15.0888,98,2,0,46,46,1
+misregistered,lidar,67011,low,60,hu_aligned,3,lidar,smoke_blocks,62600,eval,margin,cancel,b18fec85fc3a188df3297d6c581c70c341fca72002c2a104c04359e7a298f3a5,15.6136,8.433,48,3,0,124,124,46

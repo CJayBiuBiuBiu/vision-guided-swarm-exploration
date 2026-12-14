@@ -45,6 +45,34 @@ policy. The model and protocol are held fixed through the confirmation.
 [Diagnostic plan](../ros_gazebo/experiments/2026-12-14-visual-causal/smoke_manifest.json)
 · [Confirmation plan](../ros_gazebo/experiments/2026-12-14-visual-causal/confirmation_manifest.json).
 
+### Diagnostic results
+
+All six diagnostics passed the runtime and replay audits. Coverage uses
+the last sample at or before the declared horizon.
+
+| Case | Cue | Coverage | Door crossing | Low-box contacts |
+| --- | --- | ---: | ---: | ---: |
+| Door, 120 s | LiDAR | 53.76% | 116.75 s | |
+| Door, 120 s | Registered | 46.24% | No crossing | |
+| Door, 120 s | Misregistered | 70.02% | 40.76 s | |
+| Low boxes, 60 s | LiDAR | 17.22% | | 4 |
+| Low boxes, 60 s | Registered | 26.92% | | 0 |
+| Low boxes, 60 s | Misregistered | 15.61% | | 0 |
+
+The registered doorway arm changed two goals. One reached a near-side
+goal. MAPPO cancelled the second about six seconds after assignment.
+No registered visual redirect reached the far side. The misregistered
+trial crossed during a regular assignment. In the low-box case the
+registered limiter reduced 46 commands while the LiDAR shield permitted
+full speed. Both visual arms recorded zero box contacts. LiDAR
+near-clearance entries were 83, 98 and 48 for LiDAR, registered and
+misregistered, respectively. These are clearance telemetry events,
+distinct from physical impacts. The diagnostics establish that the
+controls and intervention traces work. They leave the incremental
+benefit of accurate visual cues open.
+
+[Diagnostic contrasts](../ros_gazebo/experiments/2026-12-14-visual-causal/smoke_paired_differences.csv).
+
 ## 2. Independent policy training
 
 Train the selected complementary cue and the LiDAR reference from

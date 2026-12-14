@@ -1,0 +1,4 @@
+case_label,cue,environment_seed,family,horizon,layout,order,rule_cue,scene,seed,stage,strategy,wait_mode,mask,coverage,path_m,near_collision_events,stalls,redirects,redirects_reached,crossings_on_redirected_goal,robots_crossing,first_crossing_s,capped_crossing_s
+lidar,lidar,71323,door,120,passage_audit,1,lidar,smoke_door,62600,eval,margin,cancel,4b452e20504d82fb80377efab9a38d9add087e6959949677d049d95c358e7a76,53.7582,35.0312,0,8,0,0,0,1,116.751,116.751
+registered,lidar,71323,door,120,passage_audit,2,lidar,smoke_door,62600,eval,margin,cancel,4b452e20504d82fb80377efab9a38d9add087e6959949677d049d95c358e7a76,46.2418,25.2556,1,3,2,1,0,0,,120
+misregistered,lidar,71323,door,120,passage_audit,3,lidar,smoke_door,62600,eval,margin,cancel,4b452e20504d82fb80377efab9a38d9add087e6959949677d049d95c358e7a76,70.0163,54.7972,0,4,1,1,0,1,40.755,40.755
