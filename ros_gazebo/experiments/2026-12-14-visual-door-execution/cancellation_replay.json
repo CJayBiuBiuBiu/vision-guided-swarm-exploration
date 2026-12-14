@@ -1,0 +1,132 @@
+{
+  "seed": 71323,
+  "robot": "robot3",
+  "attempt": 14,
+  "assignment_s": 27.014,
+  "actor_actions": [
+    {
+      "robot": "robot3",
+      "stamp_s": 27.901,
+      "active_goal": true,
+      "selectable_frontiers": 1,
+      "action_index": 49,
+      "action_type": 3,
+      "can_continue": true,
+      "can_wait": true,
+      "observation_stamp_ns": 27901000000,
+      "wait_minus_continue": 0.03731405735015869
+    },
+    {
+      "robot": "robot3",
+      "stamp_s": 29.656,
+      "active_goal": true,
+      "selectable_frontiers": 1,
+      "action_index": 49,
+      "action_type": 3,
+      "can_continue": true,
+      "can_wait": true,
+      "observation_stamp_ns": 29656000000,
+      "wait_minus_continue": 0.05362057685852051
+    },
+    {
+      "robot": "robot3",
+      "stamp_s": 31.4,
+      "active_goal": true,
+      "selectable_frontiers": 1,
+      "action_index": 49,
+      "action_type": 3,
+      "can_continue": true,
+      "can_wait": true,
+      "observation_stamp_ns": 31400000000,
+      "wait_minus_continue": 0.038448214530944824
+    },
+    {
+      "robot": "robot3",
+      "stamp_s": 32.901,
+      "active_goal": true,
+      "selectable_frontiers": 1,
+      "action_index": 49,
+      "action_type": 3,
+      "can_continue": true,
+      "can_wait": true,
+      "observation_stamp_ns": 32901000000,
+      "wait_minus_continue": 0.03608584403991699
+    }
+  ],
+  "recheck_events": [
+    {
+      "event": "policy_recheck_continue",
+      "robot": "robot3",
+      "elapsed_sim_s": 28.006999999999998,
+      "goal_age_s": 0.9929999999999986,
+      "clearance_m": 0.885550320148468,
+      "keep": true,
+      "active_frontier_id": 1,
+      "reason": "valid_route"
+    },
+    {
+      "event": "policy_recheck_continue",
+      "robot": "robot3",
+      "elapsed_sim_s": 29.753999999999998,
+      "goal_age_s": 2.7399999999999984,
+      "clearance_m": 0.7670363187789917,
+      "keep": true,
+      "active_frontier_id": 1,
+      "reason": "valid_route"
+    },
+    {
+      "event": "policy_recheck_continue",
+      "robot": "robot3",
+      "elapsed_sim_s": 31.505,
+      "goal_age_s": 4.491,
+      "clearance_m": 0.3892015516757965,
+      "keep": true,
+      "active_frontier_id": 1,
+      "reason": "valid_route"
+    },
+    {
+      "event": "policy_recheck_continue",
+      "robot": "robot3",
+      "elapsed_sim_s": 33.015,
+      "goal_age_s": 6.001000000000001,
+      "clearance_m": 0.1704210340976715,
+      "keep": false,
+      "active_frontier_id": 1,
+      "reason": "clearance_low"
+    }
+  ],
+  "goal_outcome": {
+    "event": "outcome",
+    "attempt_id": 14,
+    "robot": "robot3",
+    "outcome": "wait",
+    "elapsed_sim_s": 33.018,
+    "team_area_m2": 31.840000000000007,
+    "team_area_gain_m2": 2.7600000000000016
+  },
+  "last_pose_before_cancellation": [
+    2.1726312692722427,
+    0.7283349318711694
+  ],
+  "right_jamb_inner_x": 2.28,
+  "origin_xy": [
+    1.3026162061417919,
+    1.622439211946338
+  ],
+  "goal_xy": [
+    1.9000000000000004,
+    0.3000000000000007
+  ],
+  "old_waypoint_xy": [
+    1.9000000000000057,
+    0.30000000000000426
+  ],
+  "new_waypoint_xy": [
+    1.7000000000000055,
+    1.0656854251208165
+  ],
+  "old_waypoint_distance_m": 1.4511074620639484,
+  "new_waypoint_distance_m": 0.6840238729501372,
+  "replay_passes_padded_ray_audit": true,
+  "evidence_scope": "offline reconstruction from the original assignment scan map"
+}
