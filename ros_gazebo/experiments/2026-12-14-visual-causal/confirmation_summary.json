@@ -1,0 +1,85 @@
+{
+  "manifest_sha256": "bcddc45122893edc2d388fe9ee697d56f19fecd4039dc7b0b31bc1cffbae8cde",
+  "mean_paired_differences": {
+    "clear_lidar": {
+      "block_contacts": 0,
+      "coverage": 1.0989000000000004,
+      "near_collision_events": 3.5,
+      "path_m": 1.3231499999999983,
+      "stalls": -2
+    },
+    "clear_misregistered": {
+      "block_contacts": 0,
+      "coverage": 5.55885,
+      "near_collision_events": -1,
+      "path_m": -1.8340000000000032,
+      "stalls": 1.5
+    },
+    "door_lidar": {
+      "capped_crossing_s": 8.479416666666667,
+      "coverage": 0.7073916666666662,
+      "near_collision_events": 0.25,
+      "path_m": -0.3411833333333334,
+      "robots_crossing": 0.16666666666666666,
+      "stalls": -0.5833333333333334
+    },
+    "door_misregistered": {
+      "capped_crossing_s": -11.770333333333332,
+      "coverage": 8.583658333333334,
+      "near_collision_events": 0.25,
+      "path_m": 0.4737999999999995,
+      "robots_crossing": 0.3333333333333333,
+      "stalls": -0.6666666666666666
+    },
+    "low_lidar": {
+      "block_contacts": -12.25,
+      "coverage": 2.7293250000000002,
+      "near_collision_events": 23.25,
+      "path_m": 3.6237500000000007,
+      "stalls": 0.5833333333333334
+    },
+    "low_misregistered": {
+      "block_contacts": 0.5,
+      "coverage": -5.754208333333334,
+      "near_collision_events": -10.5,
+      "path_m": -0.12460000000000004,
+      "stalls": 0
+    }
+  },
+  "paired_tests": {
+    "door_lidar_capped_crossing_s": {
+      "ci95_high": 40.75266921898584,
+      "ci95_low": -23.793835885652506,
+      "cohens_dz": 0.16693589552187205,
+      "mean_difference": 8.479416666666667,
+      "p_exact": 0.578125,
+      "p_holm": 1.0
+    },
+    "door_misregistered_capped_crossing_s": {
+      "ci95_high": 18.61676376663729,
+      "ci95_low": -42.157430433303944,
+      "cohens_dz": -0.2461081749646664,
+      "mean_difference": -11.770333333333328,
+      "p_exact": 0.4140625,
+      "p_holm": 1.0
+    },
+    "low_lidar_block_contacts": {
+      "ci95_high": -6.670541098083949,
+      "ci95_low": -17.829458901916052,
+      "cohens_dz": -1.3949880815676834,
+      "mean_difference": -12.25,
+      "p_exact": 0.0009765625,
+      "p_holm": 0.00390625
+    },
+    "low_misregistered_block_contacts": {
+      "ci95_high": 2.0444961394461316,
+      "ci95_low": -1.0444961394461318,
+      "cohens_dz": 0.20568833780186058,
+      "mean_difference": 0.5,
+      "p_exact": 0.625,
+      "p_holm": 1.0
+    }
+  },
+  "stage": "confirmation",
+  "verified_runs": 78
+}

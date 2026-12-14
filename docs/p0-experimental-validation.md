@@ -73,6 +73,30 @@ benefit of accurate visual cues open.
 
 [Diagnostic contrasts](../ros_gazebo/experiments/2026-12-14-visual-causal/smoke_paired_differences.csv).
 
+### Confirmation results
+
+All 78 trials passed auditing. The doorway and low-box results each
+include 12 matched cases. Two clear reference cases complete the schedule.
+
+| Outcome | LiDAR | Registered | Misregistered |
+| --- | ---: | ---: | ---: |
+| Doorway runs with a crossing | 8/12 | 7/12 | 4/12 |
+| Mean doorway coverage | 70.20% | 70.91% | 62.32% |
+| Total low-box contact episodes | 162 | 15 | 9 |
+| Mean low-box coverage | 33.18% | 35.91% | 41.66% |
+
+In the registered doorway arm, 18 of 24 camera-guided goal changes
+ended in arrival. None of those assignments included a first crossing.
+The registered arm provided no clear improvement in first-crossing time
+against either control. In the low-box cases, it reduced contacts
+relative to LiDAR by a mean of 12.25 episodes per case (95% confidence
+interval 6.67 to 17.83 fewer). The misregistered arm also reduced
+contacts, so this comparison leaves the benefit of correctly aligned
+visual information unresolved. The visual validation remains open.
+
+[Confirmation summary](../ros_gazebo/experiments/2026-12-14-visual-causal/confirmation_summary.json)
+· [Paired differences](../ros_gazebo/experiments/2026-12-14-visual-causal/confirmation_paired_differences.csv).
+
 ## 2. Independent policy training
 
 Train the selected complementary cue and the LiDAR reference from
