@@ -92,3 +92,14 @@ Build and source the workspace through patch 45, use a separate output
 directory and pass `--waypoint-only` to both commands above.
 
 [Follow-up manifest](../ros_gazebo/experiments/2026-12-14-commitment-progress/waypoint_experiment_manifest.json).
+
+The waypoint-based rule masked WAIT on 68 policy decisions. Early
+cancellations fell from 221 in the disabled control to 105 by 300 seconds.
+It reached 90% at 264.75 seconds and finished at 99.89%, with no reported
+stalls and one near-collision event. At 120 seconds it covered 50.66%.
+The fixed window reached 90% sooner and reported four stalls. The
+waypoint gate retained the cancellation-reduction effect with fewer
+reported stalls on this seed, with a slower time to 90% than either
+control. Additional seeds would be needed to estimate repeatability.
+
+[Audited waypoint result](../ros_gazebo/experiments/2026-12-14-commitment-progress/waypoint_result.json).
