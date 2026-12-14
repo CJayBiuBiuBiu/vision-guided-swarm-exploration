@@ -16,6 +16,7 @@ from run_wait_aligned_training import PLAN, recover_probe_attempt
 
 
 SOURCE_TREE = "da7b5423e3b132653b3cb239ad01685dc080f22a"
+WAYPOINT_TREE = "b89fbaa85aa881a6fa549206318a1c20e92a546d"
 ACTOR = "79f534a3931b8ae4edc83ba7c1fcd03fe904b141f80b36ea50d43a801889f756"
 WORLD = "b2380e60e96bfb930e17c60e620ee30e1320d91601c17225f6844936c1a315c4"
 REFERENCE = "c125ed959232e6ada1977043aafd762e609370a44d3ec53d1b27da2fc68c85f5"
@@ -28,9 +29,11 @@ def audit(run, directory):
     trace = read_json_lines(directory / "decisions.jsonl")
     action_trace = read_json_lines(directory / "actions.jsonl")
     needs_progress = run["goal_commitment_require_progress"]
+    uses_waypoint = run.get("goal_commitment_waypoint_progress", False)
     header = trace[0]
     rows = csv_rows(directory / "metrics.csv")
     if (header["goal_commitment_require_progress"] != needs_progress
+            or header.get("goal_commitment_waypoint_progress", False) != uses_waypoint
             or header["policy_wait_margin"] != 0
             or header["waypoint_visibility_mode"] != "corner_safe"
             or {row["control_progress_mode"] for row in rows} != {"observed_free_area"}
@@ -44,12 +47,18 @@ def audit(run, directory):
             continue
         masked_keys.add((row["robot"], row["observation_stamp_ns"]))
         evidence = row.get("progress_evidence")
+        anchor = row.get("progress_waypoint_xy")
+        if (anchor is not None) != uses_waypoint:
+            raise ValueError(f"Progress mask has the wrong waypoint evidence in {directory}")
         if needs_progress:
             (earlier, start, distance_before), (later, end, distance_after) = evidence
             if (not 0 <= row["control_stamp"] - later <= 0.35
                     or not 0.65 <= later - earlier <= 1.25
                     or math.dist(start, end) < 0.08 or distance_before - distance_after < 0.10):
                 raise ValueError(f"Progress mask lacks motion evidence in {directory}")
+            if uses_waypoint and not (math.isclose(math.dist(start, anchor), distance_before)
+                                      and math.isclose(math.dist(end, anchor), distance_after)):
+                raise ValueError(f"Recorded progress does not match the commanded waypoint in {directory}")
         elif evidence is not None:
             raise ValueError(f"Unexpected progress evidence in {directory}")
     consumed = [row for row in action_trace if (row["robot"], row["observation_stamp_ns"]) in masked_keys]
@@ -67,6 +76,8 @@ def main():
         parser.add_argument(argument, type=Path)
     parser.add_argument("--plan-only", action="store_true")
     parser.add_argument("--audit-only", action="store_true")
+    parser.add_argument("--waypoint-only", action="store_true",
+                        help="run the follow-up using the stable commanded waypoint from patch 45")
     args = parser.parse_args()
     project, smoke, rgb, output = (path.resolve() for path in
                                    (args.ros_project, args.smoke, args.rgb, args.output))
@@ -74,9 +85,10 @@ def main():
     tree = subprocess.check_output(["git", "-C", project, "write-tree"], text=True).strip()
     subprocess.run(["git", "-C", project, "diff", "--quiet", "--",
                     "turtlebot_ddpg", "turtlebot3_description", "laser_filters"], check=True)
-    if tree != SOURCE_TREE or Path(subprocess.check_output(
+    expected_tree = WAYPOINT_TREE if args.waypoint_only else SOURCE_TREE
+    if tree != expected_tree or Path(subprocess.check_output(
             ["rospack", "find", "turtlebot_ddpg"], text=True).strip()).resolve() != package:
-        raise ValueError("Source the ROS checkout built through patch 44")
+        raise ValueError("Source the ROS checkout for the selected progress measurement")
     marker = json.loads((smoke / "eval_62601_no_commitment_88501.complete.json").read_text())
     inputs = json.loads((smoke / marker["directory"] / "inputs.json").read_text())
     parent = json.loads((smoke / "train_62601_no_commitment_episode_017.complete.json").read_text())
@@ -104,12 +116,16 @@ def main():
                          network_action_trace_path=directory / "actions.jsonl",
                          goal_commitment_s=run["goal_commitment_s"],
                          goal_commitment_require_progress=str(run["goal_commitment_require_progress"]).lower())
+        if args.waypoint_only:
+            arguments["goal_commitment_waypoint_progress"] = "true"
         return [f"{name}:={value}" for name, value in arguments.items()]
 
     runs = [dict(inputs["run"], horizon=300, case_label=label, goal_commitment_s=window,
                  goal_commitment_require_progress=needs_progress)
             for label, window, needs_progress in (("progress", 2.25, True),
                                                     ("off", 0.0, False), ("fixed", 2.25, False))]
+    if args.waypoint_only:
+        runs = [dict(runs[0], case_label="waypoint_progress", goal_commitment_waypoint_progress=True)]
     scripts = ("audit_goal_commitment.py", "run_matched_vision_training.py", "run_policy_goal_retention.py",
                "run_wait_margin_study.py", "run_clearance_study.py", "run_wait_aligned_training.py", Path(__file__).name)
     output.mkdir(parents=True, exist_ok=True)

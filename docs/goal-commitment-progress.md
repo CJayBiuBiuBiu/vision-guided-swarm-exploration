@@ -46,10 +46,31 @@ One seed provides a diagnostic comparison for this layout.
 
 [Experiment manifest](../ros_gazebo/experiments/2026-12-14-commitment-progress/experiment_manifest.json).
 
-Build and source the ROS workspace through patch 44. Supply the previous
-audited smoke output as `SMOKE_RUNS` and a fresh output directory as `RUNS`.
+Build and source the ROS workspace through patch 44. Use the runner at the
+revision that froze the three conditions, [dd8c2c0](https://github.com/CJayBiuBiuBiu/vision-guided-swarm-exploration/tree/dd8c2c0).
+Supply the earlier audited smoke output as `SMOKE_RUNS` and a fresh output
+directory as `RUNS`.
 
 ```sh
 python3 scripts/run_goal_commitment_progress.py "$ROS_PROJECT" "$SMOKE_RUNS" "$RGB" "$RUNS"
 python3 scripts/run_goal_commitment_progress.py "$ROS_PROJECT" "$SMOKE_RUNS" "$RGB" "$RUNS" --audit-only
 ```
+
+## Commanded waypoint follow-up
+
+The coordinator stores an A* path with its starting cell. The original
+distance measure adds the distance back to that cell to the cached route
+length. A robot following that route can move towards its waypoint while
+the measured remaining length stays flat or increases. An exploratory
+replay of the first run showed that the route measure rarely identified
+motion towards the active waypoint.
+
+Patch 45 retains an anchor while the commanded waypoint stays within
+0.05 m of it. It clears the progress history when the assignment or the
+anchor changes. The progress test compares continuous distances to the
+same anchor. Its displacement, shortening, freshness, clearance and
+commitment thresholds match the route-progress arm. The follow-up runs
+one 300-second trial with the same checkpoint, layout and seed.
+
+Build and source the workspace through patch 45, use a separate output
+directory and pass `--waypoint-only` to both commands above.
