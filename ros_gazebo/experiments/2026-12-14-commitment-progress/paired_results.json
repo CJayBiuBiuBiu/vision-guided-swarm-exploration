@@ -1,0 +1,100 @@
+{
+  "runs": [
+    {
+      "case_label": "off",
+      "environment_seed": 88501,
+      "checkpoint_sha256": "79f534a3931b8ae4edc83ba7c1fcd03fe904b141f80b36ea50d43a801889f756",
+      "coverage_mask_sha256": "89007a0b82f063402110caa1f63ff9f83f359a74741331877b161f1ef94f75ea",
+      "commitment_observations": 0,
+      "commitment_actions": 0,
+      "at_120_s": {
+        "sample_s": 119.751,
+        "coverage_pct": 50.6608,
+        "path_m": 29.1685,
+        "stuck_events": 0,
+        "recovery_attempts": 0,
+        "near_collision_events": 1,
+        "near_collision_seconds": 0.808,
+        "cancellations_before_2_s_of_goal_age": 96,
+        "time_to_90_s": null,
+        "time_to_97_s": null
+      },
+      "at_300_s": {
+        "sample_s": 299.251,
+        "coverage_pct": 99.1189,
+        "path_m": 60.4384,
+        "stuck_events": 0,
+        "recovery_attempts": 0,
+        "near_collision_events": 1,
+        "near_collision_seconds": 16.499,
+        "cancellations_before_2_s_of_goal_age": 221,
+        "time_to_90_s": 239.252,
+        "time_to_97_s": 268.751
+      }
+    },
+    {
+      "case_label": "fixed",
+      "environment_seed": 88501,
+      "checkpoint_sha256": "79f534a3931b8ae4edc83ba7c1fcd03fe904b141f80b36ea50d43a801889f756",
+      "coverage_mask_sha256": "89007a0b82f063402110caa1f63ff9f83f359a74741331877b161f1ef94f75ea",
+      "commitment_observations": 796,
+      "commitment_actions": 91,
+      "at_120_s": {
+        "sample_s": 119.252,
+        "coverage_pct": 74.5595,
+        "path_m": 38.4332,
+        "stuck_events": 3,
+        "recovery_attempts": 3,
+        "near_collision_events": 0,
+        "near_collision_seconds": 0.0,
+        "cancellations_before_2_s_of_goal_age": 1,
+        "time_to_90_s": null,
+        "time_to_97_s": null
+      },
+      "at_300_s": {
+        "sample_s": 298.755,
+        "coverage_pct": 99.8899,
+        "path_m": 57.1248,
+        "stuck_events": 4,
+        "recovery_attempts": 4,
+        "near_collision_events": 3,
+        "near_collision_seconds": 49.616,
+        "cancellations_before_2_s_of_goal_age": 85,
+        "time_to_90_s": 171.251,
+        "time_to_97_s": 196.002
+      }
+    },
+    {
+      "case_label": "progress",
+      "environment_seed": 88501,
+      "checkpoint_sha256": "79f534a3931b8ae4edc83ba7c1fcd03fe904b141f80b36ea50d43a801889f756",
+      "coverage_mask_sha256": "89007a0b82f063402110caa1f63ff9f83f359a74741331877b161f1ef94f75ea",
+      "commitment_observations": 2,
+      "commitment_actions": 1,
+      "at_120_s": {
+        "sample_s": 119.258,
+        "coverage_pct": 53.0837,
+        "path_m": 33.3158,
+        "stuck_events": 0,
+        "recovery_attempts": 0,
+        "near_collision_events": 0,
+        "near_collision_seconds": 0.0,
+        "cancellations_before_2_s_of_goal_age": 98,
+        "time_to_90_s": null,
+        "time_to_97_s": null
+      },
+      "at_300_s": {
+        "sample_s": 299.253,
+        "coverage_pct": 99.2291,
+        "path_m": 64.9698,
+        "stuck_events": 0,
+        "recovery_attempts": 0,
+        "near_collision_events": 0,
+        "near_collision_seconds": 0.0,
+        "cancellations_before_2_s_of_goal_age": 208,
+        "time_to_90_s": 244.251,
+        "time_to_97_s": 264.752
+      }
+    }
+  ]
+}

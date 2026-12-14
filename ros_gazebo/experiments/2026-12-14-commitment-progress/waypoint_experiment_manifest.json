@@ -1,0 +1,45 @@
+{
+  "hashes": {
+    "actormodel-450-500.h5": "2eae93434e7cc755f15992a73edec561ae2569e0573c4b9faf6b4d85a443bc21",
+    "encoder.pt": "b3115535d34539e380d69335be76f7822ab2eeb9afab5a10674c951030217d21",
+    "endpoint.pt": "79f534a3931b8ae4edc83ba7c1fcd03fe904b141f80b36ea50d43a801889f756",
+    "offset_switchback.world": "b2380e60e96bfb930e17c60e620ee30e1320d91601c17225f6844936c1a315c4",
+    "offset_switchback_reference.json": "c125ed959232e6ada1977043aafd762e609370a44d3ec53d1b27da2fc68c85f5"
+  },
+  "plan": {
+    "decision_interval_s": 1.5,
+    "rollout_steps": 12,
+    "updates_per_episode": 4
+  },
+  "prior_launch_inputs_sha256": "40da5f8ee999fb2f663d3bf43954161d7731526cc378e7dd930dc458f96a3226",
+  "prior_manifest_sha256": "45aa2e423bcc0020f864429f4c54b4127d0eb3774c23d78082dd8c07d8b82269",
+  "runs": [
+    {
+      "budget": 68,
+      "case_label": "waypoint_progress",
+      "cue": "lidar",
+      "environment_seed": 88501,
+      "goal_commitment_require_progress": true,
+      "goal_commitment_s": 2.25,
+      "goal_commitment_waypoint_progress": true,
+      "horizon": 300,
+      "layout": "passage_audit",
+      "rule_cue": "lidar",
+      "scene": "offset_switchback",
+      "seed": 62601,
+      "stage": "eval",
+      "strategy": "plain",
+      "wait_mode": "cancel"
+    }
+  ],
+  "scripts": {
+    "audit_goal_commitment.py": "1589c9af43581b5657d22722c1bf1ac5abb28101b173d11a08e3ec974159979e",
+    "run_clearance_study.py": "c64b843b31495f68c5e1633b9d4ca03dd6065cacb20476afbfacacd5935f9883",
+    "run_goal_commitment_progress.py": "4623ce8ae9577ff6cbe21abf9779154d023003aa8c82d2a21c55099027008d78",
+    "run_matched_vision_training.py": "9cf602265988337a8c465fe9d360eba52270bc3bd91c4f9eb3e94b651f2f714b",
+    "run_policy_goal_retention.py": "17cf11a237080376a76df5bc785dab722cb708c65691b334416a58cf2a567f9f",
+    "run_wait_aligned_training.py": "fd1bc927164290db519eb0a1aa272df012fd3516a72acf39b6326b04f6b21e1b",
+    "run_wait_margin_study.py": "f8b788bad3f6426df7457a29aa149c9703be4d910e4814623ca81ae529b2b919"
+  },
+  "source_tree": "b89fbaa85aa881a6fa549206318a1c20e92a546d"
+}

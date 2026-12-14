@@ -46,6 +46,22 @@ One seed provides a diagnostic comparison for this layout.
 
 [Experiment manifest](../ros_gazebo/experiments/2026-12-14-commitment-progress/experiment_manifest.json).
 
+### Frozen-checkpoint results
+
+| Rule | Coverage by 120 s | Coverage by 300 s | Time to 90% | Stalls | Near-collision events | Masked decisions |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| No commitment | 50.66% | 99.12% | 239.25 s | 0 | 1 | 0 |
+| Fixed 2.25 s | 74.56% | 99.89% | 171.25 s | 4 | 3 | 91 |
+| Require A* route progress | 53.08% | 99.23% | 244.25 s | 0 | 0 | 1 |
+
+With the checkpoint fixed, the ungated window still produced four stalls.
+It also reached 90% first in this comparison. The lower coverage in the
+earlier train-and-deploy pair therefore did not recur under the frozen
+checkpoint. The route-progress rule intervened on one policy decision
+over 300 seconds. Its final coverage was close to the disabled control.
+
+[Audited paired results](../ros_gazebo/experiments/2026-12-14-commitment-progress/paired_results.json).
+
 Build and source the ROS workspace through patch 44. Use the runner at the
 revision that froze the three conditions, [dd8c2c0](https://github.com/CJayBiuBiuBiu/vision-guided-swarm-exploration/tree/dd8c2c0).
 Supply the earlier audited smoke output as `SMOKE_RUNS` and a fresh output
@@ -74,3 +90,5 @@ one 300-second trial with the same checkpoint, layout and seed.
 
 Build and source the workspace through patch 45, use a separate output
 directory and pass `--waypoint-only` to both commands above.
+
+[Follow-up manifest](../ros_gazebo/experiments/2026-12-14-commitment-progress/waypoint_experiment_manifest.json).
