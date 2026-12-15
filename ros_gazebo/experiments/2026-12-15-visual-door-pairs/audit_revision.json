@@ -1,0 +1,5 @@
+{
+  "original_manifest_sha256": "c142d6e9216a68629ce58ac4e912ace54afe3883ccc73d7bb42cabf3fb32f521",
+  "reason": "Use the deployed grid-centre arithmetic when replaying short waypoints.",
+  "revised_script_sha256": "32e19805740b57e3c8a686b186501c2b6ba495c8940ad6dfb1d0abae7213a062"
+}

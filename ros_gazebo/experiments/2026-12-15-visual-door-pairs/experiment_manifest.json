@@ -1,0 +1,112 @@
+{
+  "historical_inputs": {
+    "door_00": {
+      "historical_launches": {
+        "lidar": "aa0643a228e3e28d191debc64e355c1de9eaafff6f98c6026b134f2a485cb0e3",
+        "registered": "17ddca988b09144e23ad07604b228467040a8032770a453129607b3542178bdb"
+      },
+      "manifest_sha256": "bcddc45122893edc2d388fe9ee697d56f19fecd4039dc7b0b31bc1cffbae8cde",
+      "models": {
+        "actor": "24c3c2edf94593484cf36a596054cc0d0273f922e3039e2fbe5fdd4d45cff212",
+        "ddpg": "2eae93434e7cc755f15992a73edec561ae2569e0573c4b9faf6b4d85a443bc21",
+        "rgb": "b3115535d34539e380d69335be76f7822ab2eeb9afab5a10674c951030217d21"
+      },
+      "world_files": {
+        "door_00.world": "4fc9489cee4d94d316576c396632324f403359b5ff99105aee6bf211c8ddb4d4",
+        "door_00_reference.json": "70684c166c66fd7379ebca7530bb9ba489d0281b473324f3b4d414c4c343eade"
+      }
+    },
+    "smoke_door": {
+      "historical_launches": {
+        "lidar": "e3c34bd558c1269d8fb67566e22c8e5bada9ce20d673756faa7da697916ecda8",
+        "registered": "c70723f62d60de4150af0f69bb5515bee03e1b989f07bbe3c788fcab94e6ee3f"
+      },
+      "manifest_sha256": "e87432cd48ef1adaba80c666fb32a4e6b7816f6b416ba6d0550b5c764fb13e2a",
+      "models": {
+        "actor": "24c3c2edf94593484cf36a596054cc0d0273f922e3039e2fbe5fdd4d45cff212",
+        "ddpg": "2eae93434e7cc755f15992a73edec561ae2569e0573c4b9faf6b4d85a443bc21",
+        "rgb": "b3115535d34539e380d69335be76f7822ab2eeb9afab5a10674c951030217d21"
+      },
+      "world_files": {
+        "smoke_door.world": "f9b0a11d93e0d2987a6596a0ad139c86dc47a04e2e08c0de2053d416c564fe9b",
+        "smoke_door_reference.json": "1720cc8e7f3d65223c4d6c245ac781692fdb2f5511fe3c48619fba189fd882d9"
+      }
+    }
+  },
+  "runs": [
+    {
+      "case_label": "lidar",
+      "cue": "lidar",
+      "environment_seed": 71323,
+      "family": "door",
+      "horizon": 120,
+      "layout": "passage_audit",
+      "order": 1,
+      "rule_cue": "lidar",
+      "scene": "smoke_door",
+      "seed": 62600,
+      "stage": "eval",
+      "strategy": "margin",
+      "wait_mode": "cancel"
+    },
+    {
+      "case_label": "registered",
+      "cue": "lidar",
+      "environment_seed": 71323,
+      "family": "door",
+      "horizon": 120,
+      "layout": "passage_audit",
+      "order": 2,
+      "rule_cue": "lidar",
+      "scene": "smoke_door",
+      "seed": 62600,
+      "stage": "eval",
+      "strategy": "margin",
+      "wait_mode": "cancel"
+    },
+    {
+      "case_label": "registered",
+      "cue": "lidar",
+      "environment_seed": 89400,
+      "family": "door",
+      "horizon": 120,
+      "layout": "passage_audit",
+      "order": 1,
+      "rule_cue": "lidar",
+      "scene": "door_00",
+      "seed": 62600,
+      "stage": "eval",
+      "strategy": "margin",
+      "wait_mode": "cancel"
+    },
+    {
+      "case_label": "lidar",
+      "cue": "lidar",
+      "environment_seed": 89400,
+      "family": "door",
+      "horizon": 120,
+      "layout": "passage_audit",
+      "order": 2,
+      "rule_cue": "lidar",
+      "scene": "door_00",
+      "seed": 62600,
+      "stage": "eval",
+      "strategy": "margin",
+      "wait_mode": "cancel"
+    }
+  ],
+  "scripts": {
+    "audit_gain_passage.py": "4457eefb0431add2ca38ea2e6f6f0f26e706f9cc7b17957af1f0f545445de251",
+    "report_visual_causal_study.py": "4c4c7a341df7f7e8abcbc648db42f73bc89b10ce526fc432223a6375e4a2a89c",
+    "run_clearance_study.py": "c64b843b31495f68c5e1633b9d4ca03dd6065cacb20476afbfacacd5935f9883",
+    "run_dynamic_passage_study.py": "1b815a9c81f035c5f0e654c32f119c5661395ce15bc6ac91e9a4c76170e13cfc",
+    "run_matched_vision_training.py": "9cf602265988337a8c465fe9d360eba52270bc3bd91c4f9eb3e94b651f2f714b",
+    "run_policy_goal_retention.py": "17cf11a237080376a76df5bc785dab722cb708c65691b334416a58cf2a567f9f",
+    "run_revised_visual_lidar_pairs.py": "53fac4b2d3c58582223b2cfd2167ba6dd0d569e37b17e487332af541843331d6",
+    "run_visual_causal_study.py": "317ba581e8657dfacdad96e40c3adc02b0f84c2f3a09bbfe2ac21f31ce90b783",
+    "run_visual_door_retest.py": "1b5ede14248e6d242c1ceef4f23b6fb7dc61bf6d54c7842f0aa47fb26a09b840",
+    "run_wait_aligned_training.py": "fd1bc927164290db519eb0a1aa272df012fd3516a72acf39b6326b04f6b21e1b",
+    "run_wait_margin_study.py": "f8b788bad3f6426df7457a29aa149c9703be4d910e4814623ca81ae529b2b919"
+  },
+  "source_tree": "c97b0212f46544fa568ed835a4354aae836c7f0d"
+}

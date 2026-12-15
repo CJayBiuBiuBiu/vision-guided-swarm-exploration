@@ -134,10 +134,68 @@ check rejected each target. The camera score identifies exploration
 opportunities. The current assignment and its optional continuation
 do not require arrival beyond a passage.
 
+The assignment audit found 23 of 24 targets on the robot's side of the
+divider. It used the last pose sample before assignment to identify
+the robot's side. The only target on the opposite side lay 0.12 m
+beyond the divider and its assignment ended blocked. None of the 24
+assignments included a complete crossing in either direction, including
+assignments that ended without reaching the target.
+
 [Fixture manifest](../ros_gazebo/experiments/2026-12-15-visual-door-pairs/cancelled_goal_fixture_manifest.json)
-· [Trajectory summary](../ros_gazebo/experiments/2026-12-15-visual-door-pairs/cancelled_goal_fixture.csv).
+· [Trajectory summary](../ros_gazebo/experiments/2026-12-15-visual-door-pairs/cancelled_goal_fixture.csv)
+· [Confirmation assignment audit](../ros_gazebo/experiments/2026-12-15-visual-door-pairs/confirmation_assignment_audit.json).
 
 ```sh
 python3 scripts/replay_cancelled_visual_goal.py "$ROS_PROJECT" "$VISUAL_STUDY/smoke" "$FIXTURE"
 python3 scripts/replay_cancelled_visual_goal.py "$ROS_PROJECT" "$VISUAL_STUDY/smoke" "$FIXTURE" --audit-only
 ```
+
+## Revised visual approach versus LiDAR control
+
+The protocol repeats both 120 s cases with the same worlds, environment
+and Gazebo seeds, spawn poses, MAPPO actor, DDPG weights and LiDAR
+shield. It alternates the condition order by seed. Both arms use
+LiDAR-derived input for MAPPO. Both keep camera acquisition and shared
+timestamp pairing active. Only the registered arm uses RGB image
+content to rerank targets and applies short approach tracking to these
+redirects. The comparison measures the complete visual intervention.
+
+```sh
+python3 scripts/run_revised_visual_lidar_pairs.py "$ROS_PROJECT" "$VISUAL_STUDY" "$PAIRS"
+python3 scripts/run_revised_visual_lidar_pairs.py "$ROS_PROJECT" "$VISUAL_STUDY" "$PAIRS" --audit-only
+python3 scripts/report_visual_door_pairs.py "$PAIRS" "$PAIR_REPORT" --source "$VISUAL_STUDY"
+python3 scripts/report_visual_door_pairs.py "$VISUAL_STUDY/confirmation" "$ASSIGNMENT_REPORT"
+```
+
+When auditing the archived comparisons, add `--recover-audit` to
+reuse the frozen manifest. The audit revision reconstructs grid centres
+with the coordinator's arithmetic before replaying each short waypoint.
+It reuses a completed trajectory whose original verification differed
+by about one nanometre. Launch parameters and model hashes stay fixed.
+
+### Paired results
+
+All four closed-loop runs passed verification. Coverage and threshold
+times only use samples at or before 120 s. The crossing trace requires
+passage through the opening and arrival at least 0.55 m beyond the wall.
+
+| Seed | Condition | Coverage | Robots crossing | First crossing | Time to 90% |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 71323 | LiDAR | 76.96% | 1 | 44.75 s | |
+| 71323 | Registered vision | 89.62% | 2 | 51.50 s | |
+| 89400 | LiDAR | 93.75% | 1 | 63.00 s | 104.75 s |
+| 89400 | Registered vision | 59.49% | 0 | | |
+
+The registered arm increased coverage by 12.66 percentage points on
+71323 and decreased it by 34.26 points on 89400. The six visual
+redirects in the paired runs all targeted the robot's current side
+of the wall. Five reached their targets and one was active at the
+horizon. None led to a complete crossing during its assignment.
+The observed coverage differences vary by case. This test did not
+establish that the revised vision mechanism helps robots cross doors.
+Independent training and strong-baseline comparisons remain pending
+visual validation.
+
+[Paired trajectories and assignments](../ros_gazebo/experiments/2026-12-15-visual-door-pairs/paired_assignment_report.json)
+· [Paired manifest](../ros_gazebo/experiments/2026-12-15-visual-door-pairs/experiment_manifest.json)
+· [Audit revision](../ros_gazebo/experiments/2026-12-15-visual-door-pairs/audit_revision.json).

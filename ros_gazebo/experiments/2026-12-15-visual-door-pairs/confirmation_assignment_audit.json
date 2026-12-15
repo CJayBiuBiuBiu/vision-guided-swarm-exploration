@@ -1,0 +1,499 @@
+{
+  "assignments_with_crossing": 0,
+  "cases": [
+    {
+      "assignments": [
+        {
+          "assigned_s": 1.256,
+          "assignment_position_sample_s": 0.752,
+          "assignment_position_y_m": 4.179998619884899,
+          "attempt_id": 1,
+          "crossings": [],
+          "last_recheck_clearance_m": 2.854538679122925,
+          "last_recheck_reason": "valid_route",
+          "outcome": "reached",
+          "outcome_s": 6.7669999999999995,
+          "robot": "robot1",
+          "target_side": "same_side",
+          "target_xy": [
+            -1.8999999999999995,
+            3.3000000000000007
+          ]
+        },
+        {
+          "assigned_s": 89.00699999999999,
+          "assignment_position_sample_s": 88.252,
+          "assignment_position_y_m": -1.1097429545005515,
+          "attempt_id": 28,
+          "crossings": [],
+          "last_recheck_clearance_m": 2.7044308185577393,
+          "last_recheck_reason": "valid_route",
+          "outcome": "stuck",
+          "outcome_s": 101.465,
+          "robot": "robot2",
+          "target_side": "same_side",
+          "target_xy": [
+            -0.5,
+            -1.9
+          ]
+        }
+      ],
+      "directory": "eval_62600_registered_89400.537g6fdt",
+      "seed": 89400,
+      "wall_y_m": -0.55
+    },
+    {
+      "assignments": [
+        {
+          "assigned_s": 2.505,
+          "assignment_position_sample_s": 1.752,
+          "assignment_position_y_m": 4.2968049497013645,
+          "attempt_id": 3,
+          "crossings": [],
+          "outcome": "reached",
+          "outcome_s": 5.765,
+          "robot": "robot1",
+          "target_side": "same_side",
+          "target_xy": [
+            -2.3,
+            3.700000000000001
+          ]
+        }
+      ],
+      "directory": "eval_62600_registered_89401.gdap803w",
+      "seed": 89401,
+      "wall_y_m": 0.65
+    },
+    {
+      "assignments": [
+        {
+          "assigned_s": 53.754999999999995,
+          "assignment_position_sample_s": 53.502,
+          "assignment_position_y_m": -2.11285750218124,
+          "attempt_id": 30,
+          "crossings": [],
+          "last_recheck_clearance_m": 2.3879990577697754,
+          "last_recheck_reason": "valid_route",
+          "outcome": "reached",
+          "outcome_s": 58.504999999999995,
+          "robot": "robot1",
+          "target_side": "same_side",
+          "target_xy": [
+            0.10000000000000053,
+            -2.5
+          ]
+        },
+        {
+          "assigned_s": 57.76,
+          "assignment_position_sample_s": 57.502,
+          "assignment_position_y_m": 3.617290080097057,
+          "attempt_id": 32,
+          "crossings": [],
+          "last_recheck_clearance_m": 1.426602840423584,
+          "last_recheck_reason": "valid_route",
+          "outcome": "reached",
+          "outcome_s": 62.00599999999999,
+          "robot": "robot2",
+          "target_side": "same_side",
+          "target_xy": [
+            -3.6999999999999997,
+            3.3000000000000007
+          ]
+        },
+        {
+          "assigned_s": 62.76,
+          "assignment_position_sample_s": 62.502,
+          "assignment_position_y_m": 3.3744012370924428,
+          "attempt_id": 35,
+          "crossings": [],
+          "last_recheck_clearance_m": 1.4363657236099243,
+          "last_recheck_reason": "hold_elapsed",
+          "outcome": "wait",
+          "outcome_s": 75.75099999999999,
+          "robot": "robot2",
+          "target_side": "same_side",
+          "target_xy": [
+            -4.1,
+            1.1000000000000005
+          ]
+        },
+        {
+          "assigned_s": 101.256,
+          "assignment_position_sample_s": 100.751,
+          "assignment_position_y_m": -3.0986428940006068,
+          "attempt_id": 52,
+          "crossings": [],
+          "last_recheck_clearance_m": 1.6363270282745361,
+          "last_recheck_reason": "valid_route",
+          "outcome": "reached",
+          "outcome_s": 107.512,
+          "robot": "robot2",
+          "target_side": "same_side",
+          "target_xy": [
+            -3.0999999999999996,
+            -3.9
+          ]
+        }
+      ],
+      "directory": "eval_62600_registered_89402.w7cbyup9",
+      "seed": 89402,
+      "wall_y_m": -0.38
+    },
+    {
+      "assignments": [
+        {
+          "assigned_s": 14.007,
+          "assignment_position_sample_s": 14.003,
+          "assignment_position_y_m": 2.2848752320893757,
+          "attempt_id": 10,
+          "crossings": [],
+          "last_recheck_clearance_m": 1.4548178911209106,
+          "last_recheck_reason": "valid_route",
+          "outcome": "reached",
+          "outcome_s": 18.507,
+          "robot": "robot2",
+          "target_side": "same_side",
+          "target_xy": [
+            1.3000000000000007,
+            1.3000000000000007
+          ]
+        }
+      ],
+      "directory": "eval_62600_registered_89403.oi34745m",
+      "seed": 89403,
+      "wall_y_m": 0.37
+    },
+    {
+      "assignments": [],
+      "directory": "eval_62600_registered_89404.vhh68c__",
+      "seed": 89404,
+      "wall_y_m": -0.22
+    },
+    {
+      "assignments": [
+        {
+          "assigned_s": 16.761,
+          "assignment_position_sample_s": 16.502,
+          "assignment_position_y_m": 2.1090937388344257,
+          "attempt_id": 10,
+          "crossings": [],
+          "last_recheck_clearance_m": 1.2241110801696777,
+          "last_recheck_reason": "valid_route",
+          "outcome": "reached",
+          "outcome_s": 21.505,
+          "robot": "robot1",
+          "target_side": "same_side",
+          "target_xy": [
+            -1.2999999999999998,
+            0.7000000000000002
+          ]
+        }
+      ],
+      "directory": "eval_62600_registered_89405.k2v6hw6a",
+      "seed": 89405,
+      "wall_y_m": 0.17
+    },
+    {
+      "assignments": [
+        {
+          "assigned_s": 23.754,
+          "assignment_position_sample_s": 23.251,
+          "assignment_position_y_m": 3.6218656549232726,
+          "attempt_id": 10,
+          "crossings": [],
+          "last_recheck_clearance_m": 2.25378680229187,
+          "last_recheck_reason": "valid_route",
+          "outcome": "reached",
+          "outcome_s": 29.755000000000003,
+          "robot": "robot2",
+          "target_side": "same_side",
+          "target_xy": [
+            -3.0999999999999996,
+            2.5
+          ]
+        }
+      ],
+      "directory": "eval_62600_registered_89406.c0x5x4v2",
+      "seed": 89406,
+      "wall_y_m": -0.55
+    },
+    {
+      "assignments": [],
+      "directory": "eval_62600_registered_89407.lh3ly43o",
+      "seed": 89407,
+      "wall_y_m": 0.65
+    },
+    {
+      "assignments": [
+        {
+          "assigned_s": 39.004999999999995,
+          "assignment_position_sample_s": 39.002,
+          "assignment_position_y_m": 0.8902354776140531,
+          "attempt_id": 21,
+          "crossings": [],
+          "outcome": "blocked",
+          "outcome_s": 41.006,
+          "robot": "robot1",
+          "target_side": "opposite_within_0.55_m",
+          "target_xy": [
+            -1.2999999999999998,
+            -0.5
+          ]
+        },
+        {
+          "assigned_s": 64.257,
+          "assignment_position_sample_s": 63.503,
+          "assignment_position_y_m": 3.653542701553829,
+          "attempt_id": 34,
+          "crossings": [],
+          "last_recheck_clearance_m": 1.6670010089874268,
+          "last_recheck_reason": "valid_route",
+          "outcome": "stuck",
+          "outcome_s": 76.729,
+          "robot": "robot3",
+          "target_side": "same_side",
+          "target_xy": [
+            -3.0999999999999996,
+            4.300000000000001
+          ]
+        },
+        {
+          "assigned_s": 76.509,
+          "assignment_position_sample_s": 76.503,
+          "assignment_position_y_m": -3.048969010474656,
+          "attempt_id": 40,
+          "crossings": [],
+          "last_recheck_clearance_m": 2.1742517948150635,
+          "last_recheck_reason": "valid_route",
+          "outcome": "reached",
+          "outcome_s": 80.50500000000001,
+          "robot": "robot2",
+          "target_side": "same_side",
+          "target_xy": [
+            -2.4999999999999996,
+            -2.0999999999999996
+          ]
+        }
+      ],
+      "directory": "eval_62600_registered_89408.p0azdxdj",
+      "seed": 89408,
+      "wall_y_m": -0.38
+    },
+    {
+      "assignments": [
+        {
+          "assigned_s": 7.505,
+          "assignment_position_sample_s": 7.252,
+          "assignment_position_y_m": 3.422624375904915,
+          "attempt_id": 6,
+          "crossings": [],
+          "last_recheck_clearance_m": 2.5514180660247803,
+          "last_recheck_reason": "valid_route",
+          "outcome": "reached",
+          "outcome_s": 11.765,
+          "robot": "robot1",
+          "target_side": "same_side",
+          "target_xy": [
+            -2.4999999999999996,
+            2.3000000000000007
+          ]
+        },
+        {
+          "assigned_s": 21.506999999999998,
+          "assignment_position_sample_s": 21.252,
+          "assignment_position_y_m": 1.8042408379505357,
+          "attempt_id": 14,
+          "crossings": [],
+          "last_recheck_clearance_m": 1.0061440467834473,
+          "last_recheck_reason": "valid_route",
+          "outcome": "reached",
+          "outcome_s": 26.752,
+          "robot": "robot1",
+          "target_side": "same_side",
+          "target_xy": [
+            -1.8999999999999995,
+            1.1000000000000005
+          ]
+        },
+        {
+          "assigned_s": 74.507,
+          "assignment_position_sample_s": 73.752,
+          "assignment_position_y_m": -1.6541821337935803,
+          "attempt_id": 28,
+          "crossings": [],
+          "last_recheck_clearance_m": 2.927062511444092,
+          "last_recheck_reason": "valid_route",
+          "outcome": "reached",
+          "outcome_s": 79.005,
+          "robot": "robot1",
+          "target_side": "same_side",
+          "target_xy": [
+            -0.5,
+            -2.5
+          ]
+        }
+      ],
+      "directory": "eval_62600_registered_89409.2i3mkf9k",
+      "seed": 89409,
+      "wall_y_m": 0.37
+    },
+    {
+      "assignments": [
+        {
+          "assigned_s": 3.755,
+          "assignment_position_sample_s": 2.755,
+          "assignment_position_y_m": 4.176230093025181,
+          "attempt_id": 4,
+          "crossings": [],
+          "last_recheck_clearance_m": 1.3835643529891968,
+          "last_recheck_reason": "valid_route",
+          "outcome": "reached",
+          "outcome_s": 7.756,
+          "robot": "robot1",
+          "target_side": "same_side",
+          "target_xy": [
+            -2.3,
+            3.3000000000000007
+          ]
+        },
+        {
+          "assigned_s": 33.256,
+          "assignment_position_sample_s": 33.001,
+          "assignment_position_y_m": 0.6348026724188333,
+          "attempt_id": 15,
+          "crossings": [],
+          "last_recheck_clearance_m": 1.7840640544891357,
+          "last_recheck_reason": "hold_elapsed",
+          "outcome": "wait",
+          "outcome_s": 46.507,
+          "robot": "robot2",
+          "target_side": "same_side",
+          "target_xy": [
+            2.500000000000001,
+            0.3000000000000007
+          ]
+        },
+        {
+          "assigned_s": 117.50500000000001,
+          "assignment_position_sample_s": 117.502,
+          "assignment_position_y_m": -1.9897749470251,
+          "attempt_id": 39,
+          "crossings": [],
+          "last_recheck_clearance_m": 2.170339345932007,
+          "last_recheck_reason": "valid_route",
+          "robot": "robot1",
+          "target_side": "same_side",
+          "target_xy": [
+            -3.0999999999999996,
+            -3.3
+          ]
+        }
+      ],
+      "directory": "eval_62600_registered_89410.assyri_5",
+      "seed": 89410,
+      "wall_y_m": -0.22
+    },
+    {
+      "assignments": [
+        {
+          "assigned_s": 16.008,
+          "assignment_position_sample_s": 15.752,
+          "assignment_position_y_m": 2.196660365355774,
+          "attempt_id": 11,
+          "crossings": [],
+          "last_recheck_clearance_m": 1.892738938331604,
+          "last_recheck_reason": "valid_route",
+          "outcome": "reached",
+          "outcome_s": 20.756,
+          "robot": "robot3",
+          "target_side": "same_side",
+          "target_xy": [
+            3.3,
+            2.3000000000000007
+          ]
+        },
+        {
+          "assigned_s": 64.505,
+          "assignment_position_sample_s": 64.502,
+          "assignment_position_y_m": -2.0233978214769563,
+          "attempt_id": 25,
+          "crossings": [],
+          "last_recheck_clearance_m": 2.7348368167877197,
+          "last_recheck_reason": "valid_route",
+          "outcome": "reached",
+          "outcome_s": 68.756,
+          "robot": "robot1",
+          "target_side": "same_side",
+          "target_xy": [
+            -1.8999999999999995,
+            -2.6999999999999997
+          ]
+        },
+        {
+          "assigned_s": 98.508,
+          "assignment_position_sample_s": 97.751,
+          "assignment_position_y_m": -3.1004218060065485,
+          "attempt_id": 33,
+          "crossings": [],
+          "outcome": "reached",
+          "outcome_s": 102.757,
+          "robot": "robot1",
+          "target_side": "same_side",
+          "target_xy": [
+            2.7,
+            -1.6999999999999997
+          ]
+        },
+        {
+          "assigned_s": 104.259,
+          "assignment_position_sample_s": 103.503,
+          "assignment_position_y_m": -2.632722825608009,
+          "attempt_id": 35,
+          "crossings": [],
+          "last_recheck_clearance_m": 1.6468976736068726,
+          "last_recheck_reason": "valid_route",
+          "outcome": "reached",
+          "outcome_s": 109.504,
+          "robot": "robot2",
+          "target_side": "same_side",
+          "target_xy": [
+            -2.8999999999999995,
+            -4.3
+          ]
+        },
+        {
+          "assigned_s": 107.778,
+          "assignment_position_sample_s": 107.502,
+          "assignment_position_y_m": -1.3168549538857615,
+          "attempt_id": 36,
+          "crossings": [],
+          "outcome": "reached",
+          "outcome_s": 111.757,
+          "robot": "robot1",
+          "target_side": "same_side",
+          "target_xy": [
+            1.1000000000000005,
+            -1.0999999999999996
+          ]
+        }
+      ],
+      "directory": "eval_62600_registered_89411.ibaa36o8",
+      "seed": 89411,
+      "wall_y_m": 0.17
+    }
+  ],
+  "categories": {
+    "opposite_within_0.55_m": 1,
+    "same_side": 23
+  },
+  "manifest_sha256": "bcddc45122893edc2d388fe9ee697d56f19fecd4039dc7b0b31bc1cffbae8cde",
+  "max_sample_age_s": 1.0,
+  "min_pose_distance_from_wall_m": 0.5597429545005514,
+  "outcomes": {
+    "blocked": 1,
+    "open": 1,
+    "reached": 18,
+    "stuck": 2,
+    "wait": 2
+  }
+}

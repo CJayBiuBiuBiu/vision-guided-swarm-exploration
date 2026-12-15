@@ -1,0 +1,206 @@
+{
+  "manifest_sha256": "c142d6e9216a68629ce58ac4e912ace54afe3883ccc73d7bb42cabf3fb32f521",
+  "runs": [
+    {
+      "altered_assignments_with_crossing": 0,
+      "condition": "lidar",
+      "coverage_pct": 76.9608,
+      "crossings": [
+        {
+          "direction": "north_to_south",
+          "far_side_time_s": 44.754,
+          "gate": 1,
+          "robot": "robot2",
+          "wall_time_s": 38.85464262607942,
+          "wall_x_m": 1.6222847736521768
+        }
+      ],
+      "first_crossing_s": 44.754,
+      "near_clearance_entries": 1,
+      "path_m": 45.2652,
+      "robots_crossing": 1,
+      "run": "eval_62600_lidar_71323.i11rlv6g",
+      "seed": 71323,
+      "stalls": 10,
+      "time_to_90_s": null,
+      "time_to_97_s": null,
+      "visual_assignments": []
+    },
+    {
+      "altered_assignments_with_crossing": 0,
+      "condition": "registered",
+      "coverage_pct": 89.6242,
+      "crossings": [
+        {
+          "direction": "north_to_south",
+          "far_side_time_s": 51.502,
+          "gate": 1,
+          "robot": "robot1",
+          "wall_time_s": 46.21229029631672,
+          "wall_x_m": 1.4976401613850763
+        },
+        {
+          "direction": "north_to_south",
+          "far_side_time_s": 98.257,
+          "gate": 1,
+          "robot": "robot3",
+          "wall_time_s": 95.27450610438265,
+          "wall_x_m": 1.7197301304628902
+        }
+      ],
+      "first_crossing_s": 51.502,
+      "near_clearance_entries": 0,
+      "path_m": 51.9307,
+      "robots_crossing": 2,
+      "run": "eval_62600_registered_71323.kakgv47m",
+      "seed": 71323,
+      "stalls": 5,
+      "time_to_90_s": null,
+      "time_to_97_s": null,
+      "visual_assignments": [
+        {
+          "assigned_s": 31.258,
+          "assignment_position_sample_s": 31.252,
+          "assignment_position_y_m": 3.25518404577833,
+          "attempt_id": 13,
+          "crossings": [],
+          "last_recheck_clearance_m": 1.809266448020935,
+          "last_recheck_reason": "valid_route",
+          "outcome": "reached",
+          "outcome_s": 41.763,
+          "robot": "robot3",
+          "target_side": "same_side",
+          "target_xy": [
+            2.9000000000000004,
+            3.0999999999999996
+          ]
+        },
+        {
+          "assigned_s": 49.76199999999999,
+          "assignment_position_sample_s": 49.503,
+          "assignment_position_y_m": 2.805494577392063,
+          "attempt_id": 19,
+          "crossings": [],
+          "last_recheck_clearance_m": 1.0406876802444458,
+          "last_recheck_reason": "valid_route",
+          "outcome": "reached",
+          "outcome_s": 56.756,
+          "robot": "robot3",
+          "target_side": "same_side",
+          "target_xy": [
+            3.500000000000001,
+            1.3000000000000007
+          ]
+        },
+        {
+          "assigned_s": 83.015,
+          "assignment_position_sample_s": 82.753,
+          "assignment_position_y_m": -2.8278104494360665,
+          "attempt_id": 28,
+          "crossings": [],
+          "last_recheck_clearance_m": 1.331910490989685,
+          "last_recheck_reason": "valid_route",
+          "outcome": "reached",
+          "outcome_s": 90.006,
+          "robot": "robot1",
+          "target_side": "same_side",
+          "target_xy": [
+            -3.6999999999999997,
+            -1.6999999999999997
+          ]
+        },
+        {
+          "assigned_s": 113.261,
+          "assignment_position_sample_s": 112.504,
+          "assignment_position_y_m": -2.5475636426103274,
+          "attempt_id": 36,
+          "crossings": [],
+          "last_recheck_clearance_m": 2.489922046661377,
+          "last_recheck_reason": "valid_route",
+          "robot": "robot3",
+          "target_side": "same_side",
+          "target_xy": [
+            2.7,
+            -2.3
+          ]
+        }
+      ]
+    },
+    {
+      "altered_assignments_with_crossing": 0,
+      "condition": "registered",
+      "coverage_pct": 59.4853,
+      "crossings": [],
+      "first_crossing_s": null,
+      "near_clearance_entries": 1,
+      "path_m": 43.6079,
+      "robots_crossing": 0,
+      "run": "eval_62600_registered_89400.y1unpm1l",
+      "seed": 89400,
+      "stalls": 7,
+      "time_to_90_s": null,
+      "time_to_97_s": null,
+      "visual_assignments": [
+        {
+          "assigned_s": 0.756,
+          "assignment_position_sample_s": 0.509,
+          "assignment_position_y_m": 4.179998975265565,
+          "attempt_id": 1,
+          "crossings": [],
+          "last_recheck_clearance_m": 3.0538015365600586,
+          "last_recheck_reason": "valid_route",
+          "outcome": "reached",
+          "outcome_s": 5.021,
+          "robot": "robot1",
+          "target_side": "same_side",
+          "target_xy": [
+            -1.8999999999999995,
+            3.3000000000000007
+          ]
+        },
+        {
+          "assigned_s": 13.254000000000001,
+          "assignment_position_sample_s": 13.25,
+          "assignment_position_y_m": 2.494591440939103,
+          "attempt_id": 9,
+          "crossings": [],
+          "last_recheck_clearance_m": 2.1209871768951416,
+          "last_recheck_reason": "valid_route",
+          "outcome": "reached",
+          "outcome_s": 21.754,
+          "robot": "robot1",
+          "target_side": "same_side",
+          "target_xy": [
+            -2.4999999999999996,
+            1.3000000000000007
+          ]
+        }
+      ]
+    },
+    {
+      "altered_assignments_with_crossing": 0,
+      "condition": "lidar",
+      "coverage_pct": 93.75,
+      "crossings": [
+        {
+          "direction": "north_to_south",
+          "far_side_time_s": 63.002,
+          "gate": 0,
+          "robot": "robot2",
+          "wall_time_s": 59.944744901889024,
+          "wall_x_m": -1.982636369370767
+        }
+      ],
+      "first_crossing_s": 63.002,
+      "near_clearance_entries": 0,
+      "path_m": 56.6837,
+      "robots_crossing": 1,
+      "run": "eval_62600_lidar_89400.t24sxah4",
+      "seed": 89400,
+      "stalls": 5,
+      "time_to_90_s": 104.752,
+      "time_to_97_s": null,
+      "visual_assignments": []
+    }
+  ]
+}
