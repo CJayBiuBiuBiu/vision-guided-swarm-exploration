@@ -1,0 +1,100 @@
+{
+  "case": {
+    "geometry": {
+      "arena": [
+        -4.8,
+        -5.0,
+        4.8,
+        5.0
+      ],
+      "blocked_exit": 0,
+      "obstacles": [
+        [
+          -4.8,
+          0.51,
+          -1.65,
+          0.71
+        ],
+        [
+          -0.8300000000000001,
+          0.51,
+          1.08,
+          0.71
+        ],
+        [
+          2.28,
+          0.51,
+          4.8,
+          0.71
+        ],
+        [
+          -1.8499999999999999,
+          0.12,
+          -0.6300000000000001,
+          0.3
+        ],
+        [
+          -0.2,
+          -4.2,
+          0.4,
+          -2.8
+        ]
+      ],
+      "openings": [
+        [
+          -1.65,
+          -0.8300000000000001
+        ],
+        [
+          1.08,
+          2.28
+        ]
+      ],
+      "spawn_y": 4.4,
+      "spawn_yaw": -1.5,
+      "wall_y": 0.61
+    },
+    "goal": [
+      1.9000000000000004,
+      0.3000000000000007
+    ],
+    "goal_id": 1,
+    "map": {
+      "cells": "eJzt1kESgCAIBVDg/odOLR1FRf64aQGrct5Xp8hJBCyCKnz48OH/6TmV4fNxx/WiFOtE9Xm4ke601IHXc1mZGxj55PlUV/6oL/0UENMvppvGbA/Pv+cknoDpV3nVYkBg4c0dOT3v93/yLg567H11j9/TDzT6oT/bT853lz5UUh6sB1aDBLE=",
+      "origin": [
+        -4.7,
+        -4.9
+      ],
+      "resolution": 0.20000000000000018,
+      "shape": [
+        50,
+        48
+      ]
+    },
+    "recheck_ages_s": [
+      0.9929999999999986,
+      2.7399999999999984,
+      4.491,
+      6.001000000000001
+    ],
+    "source_manifest_sha256": "e87432cd48ef1adaba80c666fb32a4e6b7816f6b416ba6d0550b5c764fb13e2a",
+    "start": [
+      1.3026162061417919,
+      1.622439211946338,
+      -1.1465057126586349
+    ],
+    "trace_sha256": "e1c3ef58696ca493a4048f615a64241e49bbbd87cefa0a77fa7e0c0d4fdfb1d6",
+    "world": "/home/cjay/vision_swarm_visual_causal_20261214.4eUu6I/smoke/smoke_door.world",
+    "world_sha256": "f9b0a11d93e0d2987a6596a0ad139c86dc47a04e2e08c0de2053d416c564fe9b",
+    "yaw_source": "bearing to the inspected anchor, because exact yaw at assignment was not logged"
+  },
+  "ddpg_sha256": "2eae93434e7cc755f15992a73edec561ae2569e0573c4b9faf6b4d85a443bc21",
+  "fixture_sha256": "512cae25c03c6eedb7b09d82a58f92824dc20947baf17acc5f7e002af3e2535e",
+  "horizon_s": 18.0,
+  "modes": [
+    "original",
+    "short_approach"
+  ],
+  "seed": 71323,
+  "source_tree": "c97b0212f46544fa568ed835a4354aae836c7f0d"
+}

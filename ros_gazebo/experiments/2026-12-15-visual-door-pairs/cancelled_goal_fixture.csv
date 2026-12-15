@@ -1,0 +1,3 @@
+mode,outcome,elapsed_s,end_x_m,end_y_m,anchor_distance_m,min_laser_m,rechecks,final_recheck_reason,last_recheck_clearance_m,first_crossing_s,passage_hold_steps
+original,anchor_reached,5.1,2.129461129584211,0.7412905395000957,0.49738290103535604,0.22200052440166473,3,valid_route,0.32632187008857727,,0
+short_approach,anchor_reached,9.5,1.8438657214864234,0.5050155756508453,0.21256162279133792,0.4496626555919647,4,valid_route,0.7165094017982483,,0

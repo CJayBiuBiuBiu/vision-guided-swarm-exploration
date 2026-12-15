@@ -99,3 +99,45 @@ python3 scripts/run_visual_door_retest.py "$ROS_PROJECT" "$VISUAL_STUDY" "$RETES
 
 Add `--recover-audit` when auditing the archived retest with the
 round-off revision. Use a fresh output directory for new retests.
+
+## Live replay of the cancelled assignment
+
+The fixture resets robot 3 to the logged assignment position in the
+same world and uses Gazebo seed 71323. It restores the original target
+and scan map. The deployed DDPG, LiDAR shield, waypoint planner and
+goal retention checks run against live robot motion and LiDAR. The
+fixture replays the four recorded recheck times. It infers the initial
+yaw from the bearing of the inspected target and holds the other robots
+away from the test area. The scan map stays fixed. This exercise isolates
+execution after assignment from camera sensing and policy selection.
+
+| Approach | Outcome | Time | End y | Minimum LiDAR clearance | Complete crossing |
+| --- | --- | ---: | ---: | ---: | --- |
+| Original | Anchor reached | 5.10 s | 0.741 m | 0.222 m | No |
+| Short | Anchor reached | 9.50 s | 0.505 m | 0.450 m | No |
+
+The original controller stopped before the divider within its 0.50 m
+arrival tolerance. On this reconstructed heading it stopped before the
+last recorded recheck, so the archived cancellation did not repeat.
+The short approach reached the same target with more clearance and
+passed all four rechecks. It stopped inside the opening. The target
+itself lies only 0.31 m beyond the divider. The crossing audit requires
+0.55 m, so satisfying the assignment alone cannot certify a crossing.
+Further movement depends on a separate continuation.
+
+In the 12 registered confirmation runs, the coordinator issued 6 of
+24 continuation candidates. Of the 18 checks that issued no target,
+4 lacked a suitable fresh visual score and 3 fell below the information
+gain threshold. The other 11 failed a later clearance, reachability or
+target availability check. Those traces do not identify which later
+check rejected each target. The camera score identifies exploration
+opportunities. The current assignment and its optional continuation
+do not require arrival beyond a passage.
+
+[Fixture manifest](../ros_gazebo/experiments/2026-12-15-visual-door-pairs/cancelled_goal_fixture_manifest.json)
+· [Trajectory summary](../ros_gazebo/experiments/2026-12-15-visual-door-pairs/cancelled_goal_fixture.csv).
+
+```sh
+python3 scripts/replay_cancelled_visual_goal.py "$ROS_PROJECT" "$VISUAL_STUDY/smoke" "$FIXTURE"
+python3 scripts/replay_cancelled_visual_goal.py "$ROS_PROJECT" "$VISUAL_STUDY/smoke" "$FIXTURE" --audit-only
+```
