@@ -199,3 +199,33 @@ visual validation.
 [Paired trajectories and assignments](../ros_gazebo/experiments/2026-12-15-visual-door-pairs/paired_assignment_report.json)
 · [Paired manifest](../ros_gazebo/experiments/2026-12-15-visual-door-pairs/experiment_manifest.json)
 · [Audit revision](../ros_gazebo/experiments/2026-12-15-visual-door-pairs/audit_revision.json).
+
+## Two-stage doorway navigation
+
+Patch 48 adds an opt-in traversal under the original frontier
+assignment. The coordinator searches its live scan map for a gap
+near the assigned target and approaches the gap on a route through
+known free cells. At the approach waypoint it checks the entry and
+exit rays on a padded scan snapshot. It can stop and turn in place
+while it waits for sufficient observations. It issues short crossing
+commands only after confirming the exit. Success requires passing
+through the selected gate and reaching the far-side target. The
+coordinator retains the existing clearance cutoff and local shield
+and releases the assignment on blockage or loss of progress.
+
+Both diagnostics used the archived maps, spawns, MAPPO and DDPG
+checkpoints, and 120 s budget. Each team recorded one physical
+crossing. None of the seven visual redirects activated a two-stage
+doorway traversal. The detector also proposed an opening near
+`(-0.30, 3.90)` m on 71323, although the divider in that map is at
+`y = 0.61` m. A pair of short occupied clusters in the scan map can
+look like a wall after padding. The exploratory first version does
+not pass the visual mechanism test.
+
+| Seed | Coverage | Door attempts | Approaches completed | Verified visual crossings |
+| --- | ---: | ---: | ---: | ---: |
+| 71323 | 72.06% | 6 | 3 | 0 |
+| 89400 | 84.34% | 6 | 5 | 0 |
+
+[Patch 48 diagnostic results](../ros_gazebo/experiments/2026-12-16-two-stage-doorway/evaluation_runs.csv)
+· [Diagnostic manifest](../ros_gazebo/experiments/2026-12-16-two-stage-doorway/experiment_manifest.json).

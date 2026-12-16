@@ -1,0 +1,343 @@
+diff --git a/turtlebot_ddpg/launch/gazebo_research_experiment.launch b/turtlebot_ddpg/launch/gazebo_research_experiment.launch
+index c323c69..3069dd4 100644
+--- a/turtlebot_ddpg/launch/gazebo_research_experiment.launch
++++ b/turtlebot_ddpg/launch/gazebo_research_experiment.launch
+@@ -17,6 +17,7 @@
+   <arg name="rgb_passage_geometry" default="continuation"/>
+   <arg name="rgb_passage_mirror" default="false"/>
+   <arg name="rgb_passage_short_approach" default="false"/>
++  <arg name="doorway_two_stage" default="false"/>
+   <arg name="depth_velocity_unregistered" default="false"/>
+   <arg name="rgb_passage_strategy" default="passive"/>
+   <arg name="world_name"
+@@ -232,6 +233,7 @@
+     <param name="rgb_passage_geometry" value="$(arg rgb_passage_geometry)"/>
+     <param name="rgb_passage_mirror" value="$(arg rgb_passage_mirror)"/>
+     <param name="rgb_passage_short_approach" value="$(arg rgb_passage_short_approach)"/>
++    <param name="doorway_two_stage" value="$(arg doorway_two_stage)"/>
+     <param name="rgb_passage_strategy" value="$(arg rgb_passage_strategy)"/>
+     <param name="reference_obstacles_path" value="$(arg reference_obstacles_path)" type="str"/>
+     <param name="depth_corridor_mode" value="$(arg depth_corridor_mode)"/>
+diff --git a/turtlebot_ddpg/scripts/voronoi_exploration/doorway_traversal.py b/turtlebot_ddpg/scripts/voronoi_exploration/doorway_traversal.py
+new file mode 100644
+index 0000000..f028d36
+--- /dev/null
++++ b/turtlebot_ddpg/scripts/voronoi_exploration/doorway_traversal.py
+@@ -0,0 +1,63 @@
++"""Plan and verify both stages of a doorway visit in the live LiDAR map."""
++
++import math
++
++import numpy as np
++
++from opening_probe import MAX_ROUTE_M, openings
++from scan_mapping import bresenham_cells
++from waypoint_visibility import passage_clearance_grid, waypoint_ray_blocked
++
++
++APPROACH_M = 0.40
++EXIT_M = 1.00
++FINISH_M = 0.75
++GATE_LATERAL_M = 0.30
++RECHECK_S = 0.50
++RESCAN_S = 3.0
++
++
++def known_ray(grid, start, end):
++    return (not waypoint_ray_blocked(grid, start, end, avoid_occupied_corners=True)
++            and all(grid[y, x] == 1 for x, y in bresenham_cells(start, end)))
++
++
++def find_door(grid, xs, ys, position, target, start, locate, planner, available, resolution):
++    """Match a selected frontier to an observed opening on its approach route."""
++    grid = passage_clearance_grid(grid, start)
++    choices = []
++    forward = target - position
++    for opening in openings(grid, start, resolution, MAX_ROUTE_M,
++                            min_separation_m=0.20, min_unknown_cells=0):
++        gate = np.array([xs[opening.gate[0]], ys[opening.gate[1]]])
++        normal = np.asarray(opening.out)
++        approach, exit_point = gate - APPROACH_M * normal, gate + EXIT_M * normal
++        offset = target - gate
++        lateral = normal[0] * offset[1] - normal[1] * offset[0]
++        if (np.dot(normal, forward) <= 0.20 or np.dot(position - gate, normal) >= 0
++                or abs(lateral) > 0.85
++                or np.dot(normal, target - gate) < -APPROACH_M
++                or not available(gate, exit_point)):
++            continue
++        destination = locate(*approach)
++        if grid[destination[1], destination[0]] != 1:
++            continue
++        path = planner(grid, start, destination, allow_unknown=False, avoid_occupied_corners=True)
++        if not path:
++            continue
++        length = sum(math.dist(a, b) for a, b in zip(path, path[1:])) * resolution
++        # Keep the first leg on the entry side and cap the route from the robot.
++        if length + APPROACH_M + EXIT_M <= MAX_ROUTE_M and all(
++                np.dot(np.array([xs[x], ys[y]]) - gate, normal) < 0 for x, y in path):
++            choices.append((length, math.dist(gate, target), opening.gate,
++                            (gate, normal, approach, exit_point)))
++    return min(choices, key=lambda item: item[:3])[-1] if choices else None
++
++
++def crossed_gate(previous, current, gate, normal):
++    before = np.dot(previous - gate, normal)
++    after = np.dot(current - gate, normal)
++    if not before < 0 <= after:
++        return False
++    crossing = previous + (current - previous) * (-before / (after - before))
++    return math.dist(crossing, gate) <= GATE_LATERAL_M
+diff --git a/turtlebot_ddpg/scripts/voronoi_exploration/exploration_coordinator.py b/turtlebot_ddpg/scripts/voronoi_exploration/exploration_coordinator.py
+index 61a346e..d843d84 100755
+--- a/turtlebot_ddpg/scripts/voronoi_exploration/exploration_coordinator.py
++++ b/turtlebot_ddpg/scripts/voronoi_exploration/exploration_coordinator.py
+@@ -88,6 +88,9 @@ from opening_probe import (
+     MIN_PROGRESS_M, NO_PROGRESS_S, PROBE_COOLDOWN_S, PROBE_TIMEOUT_S,
+     RETRY_MAX_ROUTE_M, RETRY_TIMEOUT_S, WAIT_CANCELS, MAX_ROUTE_M,
+     ProbeGate, openings, probe_route)
++from doorway_traversal import (
++    FINISH_M as DOOR_FINISH_M, RECHECK_S as DOOR_RECHECK_S, RESCAN_S as DOOR_RESCAN_S,
++    crossed_gate, find_door, known_ray)
+ from region_followup import (
+     MAX_CANDIDATES as REGION_MAX_CANDIDATES, MAX_GOALS as REGION_MAX_GOALS,
+     OVERLAP_RADIUS_M, WINDOW_S as REGION_WINDOW_S, RegionFollowup, travel_seconds)
+@@ -515,6 +518,14 @@ class Coordinator(object):
+         self.rgb_passage_mode = rospy.get_param('~rgb_passage_mode', 'off')
+         self.rgb_passage_mirror = rospy.get_param('~rgb_passage_mirror', False)
+         self.rgb_passage_short_approach = rospy.get_param('~rgb_passage_short_approach', False)
++        self.doorway_two_stage = rospy.get_param('~doorway_two_stage', False)
++        if self.doorway_two_stage and (self.mapping_mode != 'laser_scan'
++                or self.rgb_passage_short_approach
++                or not rospy.get_param('~frontier_trace_path', '')):
++            raise ValueError('Two-stage doorway navigation requires a traced live scan map')
++        self.door_attempts = {}
++        self.door_checked_at = {}
++        self.door_recent_gates = []
+         if self.rgb_passage_short_approach and self.rgb_passage_mode != 'rerank':
+             raise ValueError('Short approaches require a traced visual reroute')
+         if self.depth_velocity_unregistered and (self.depth_velocity_mode != 'limit'
+@@ -1101,6 +1112,7 @@ class Coordinator(object):
+                 depth_velocity_unregistered=self.depth_velocity_unregistered,
+                 rgb_passage_mirror=self.rgb_passage_mirror,
+                 rgb_passage_short_approach=self.rgb_passage_short_approach,
++                doorway_two_stage=self.doorway_two_stage,
+                 reference_mask_override=self.reference_mask_override, **cue_metadata)
+             if self.wait_retries is not None:
+                 self.frontier_trace.record('wait_retry_mode', mode=self.wait_retry_mode)
+@@ -2185,10 +2197,12 @@ class Coordinator(object):
+         state = self.passage_continuations.get(name)
+         return self.rgb_passage_short_approach and state is not None and state['steps'] == 0
+ 
+-    def _passage_short_waypoint(self, name, pos, goal):
++    def _passage_short_waypoint(self, name, pos, goal, *, known_only=False, goal_id=None):
+         start, end = self._cell_index(*pos), self._cell_index(*goal)
+         raw_grid = self.grid.copy()
+         grid = passage_clearance_grid(raw_grid, start)
++        if known_only:
++            grid[grid == 0] = 2
+         route = (None if grid[end[1], end[0]] == 2 else
+                  astar_grid(grid, start, end, allow_unknown=True, unknown_cost=2.0,
+                             avoid_occupied_corners=True))
+@@ -2203,12 +2217,126 @@ class Coordinator(object):
+         elapsed, _ = self._frontier_trace_snapshot()
+         self.frontier_trace.record(
+             'passage_approach_waypoint', robot=name, elapsed_sim_s=elapsed,
+-            control_stamp=self._control_now(), goal_id=int(self.current_goal_id[name]),
++            control_stamp=self._control_now(), goal_id=int(self.current_goal_id[name] if goal_id is None else goal_id),
+             origin_xy=pos.tolist(), goal_xy=list(goal), route_xy=path,
+             published_xy=None if waypoint is None else waypoint.tolist(),
+-            map=map_evidence(raw_grid, self.xs, self.ys))
++            known_only=known_only, map=map_evidence(raw_grid, self.xs, self.ys))
+         return waypoint, path
+ 
++    def _door_event(self, name, event, **details):
++        elapsed, _ = self._frontier_trace_snapshot()
++        self.frontier_trace.record(event, robot=name, elapsed_sim_s=elapsed,
++                                   goal_id=int(self.door_attempts[name]['goal_id']), **details)
++
++    def _start_door_attempt(self, name, pos, goal, now):
++        goal_id = self.current_goal_id.get(name)
++        if (goal is None or goal_id is None or name in self.passage_inspections or name in self.depth_interrupted
++                or now - self.door_checked_at.get(name, -math.inf) < DOOR_RECHECK_S):
++            return None
++        self.door_checked_at[name] = now
++        if self.door_attempts or self.opening_probe is not None:
++            return None
++        clearance = self.clearance_telemetry.recent_clearance(name, now)
++        if clearance is None or clearance <= self.near_collision_clear_range:
++            return None
++        self.door_recent_gates = [(gate, expiry) for gate, expiry in self.door_recent_gates if expiry > now]
++
++        def available(gate, exit_point):
++            return (all(math.dist(gate, other) > 0.65 for other, _ in self.door_recent_gates)
++                    and self._route_target_available(name, exit_point)
++                    and self._retry_target_available(name, exit_point)
++                    and self._unreachable_target_available(name, exit_point))
++
++        route = find_door(self.grid.copy(), self.xs, self.ys, pos, np.asarray(goal),
++                          self._cell_index(*pos), self._cell_index, astar_grid, available, GRID_RES)
++        if route is None or self.current_goal_id.get(name) != goal_id:
++            return None
++        gate, normal, approach, exit_point = route
++        visual = self.passage_continuations.pop(name, None) is not None
++        state = dict(goal_id=goal_id, phase='approach', gate=gate, normal=normal,
++                     approach=approach, exit=exit_point, start=now, phase_at=now,
++                     progress_at=now, progress_xy=pos.copy(), previous=pos.copy(), crossed=False)
++        self.door_attempts[name] = state
++        self._door_event(name, 'door_attempt_start', anchor_xy=list(goal), origin_xy=pos.tolist(),
++                         visual_redirect=visual, gate_xy=gate.tolist(), normal=normal.tolist(),
++                         approach_xy=approach.tolist(), exit_xy=exit_point.tolist())
++        return state
++
++    def _advance_door_attempt(self, name, pos):
++        now = self._control_now()
++        state = self.door_attempts.get(name)
++        if state is None:
++            state = self._start_door_attempt(name, pos, self.current_goal.get(name), now)
++        if state is None:
++            return False
++        self.last_consumed_policy_action[name] = now
++        gate, normal, approach, exit_point = (state[key] for key in ('gate', 'normal', 'approach', 'exit'))
++        clearance = self.clearance_telemetry.recent_clearance(name, now)
++        reason = None
++        if self.current_goal_id.get(name) != state['goal_id']:
++            reason = 'invalidated'
++        elif clearance is None or clearance <= self.near_collision_clear_range:
++            reason = 'clearance'
++        elif now - state['start'] >= RETRY_TIMEOUT_S:
++            reason = 'timeout'
++        elif now - state['progress_at'] >= NO_PROGRESS_S:
++            reason = 'no_progress'
++        if reason is None and state['phase'] == 'approach' and math.dist(pos, approach) < PASSAGE_APPROACH_ARRIVAL_M:
++            state.update(phase='confirm', phase_at=now, progress_at=now)
++            self._door_event(name, 'door_approach_complete', xy=pos.tolist(), clearance_m=clearance)
++        if reason is None and state['phase'] == 'confirm':
++            start, gate_cell, exit_cell = (self._cell_index(*p) for p in (pos, gate, exit_point))
++            grid = passage_clearance_grid(self.grid.copy(), start)
++            if known_ray(grid, start, gate_cell) and known_ray(grid, gate_cell, exit_cell):
++                state.update(phase='cross', phase_at=now, previous=pos.copy(), progress_at=now)
++                self._door_event(name, 'door_cross_begin', xy=pos.tolist(), clearance_m=clearance)
++            elif now - state['phase_at'] >= DOOR_RESCAN_S:
++                reason = 'unconfirmed_exit'
++            else:
++                yaw = math.atan2(normal[1], normal[0])
++                self.targets_pub[name].publish(Point(x=yaw, z=INSPECTION_Z))
++                self.policy_waypoints.add(name)
++                return True
++        if reason is None and state['phase'] == 'cross':
++            if np.dot(pos - gate, normal) < 0:
++                state['crossed'] = False
++            if crossed_gate(state['previous'], pos, gate, normal):
++                state['crossed'] = True
++            state['previous'] = pos.copy()
++            if math.dist(pos, exit_point) < PASSAGE_APPROACH_ARRIVAL_M:
++                reason = 'reached' if state['crossed'] and np.dot(pos - gate, normal) >= DOOR_FINISH_M else 'missed_gate'
++            else:
++                start = self._cell_index(*pos)
++                grid = passage_clearance_grid(self.grid.copy(), start)
++                end = self._cell_index(*(exit_point if state['crossed'] else gate))
++                if not known_ray(grid, start, end):
++                    reason = 'blocked_exit'
++        if reason is None:
++            target = approach if state['phase'] == 'approach' else exit_point
++            waypoint, _ = self._passage_short_waypoint(name, pos, target, known_only=True, goal_id=state['goal_id'])
++            if self.current_goal_id.get(name) != state['goal_id']:
++                waypoint, reason = None, 'invalidated'
++            if waypoint is not None:
++                self.targets_pub[name].publish(Point(x=waypoint[0], y=waypoint[1], z=PASSAGE_TRACK_Z))
++                self.policy_waypoints.add(name)
++                if math.dist(pos, state['progress_xy']) >= MIN_PROGRESS_M:
++                    state.update(progress_at=now, progress_xy=pos.copy())
++                return True
++            reason = reason or 'blocked'
++        self._door_event(name, 'door_attempt_end', outcome=reason, phase=state['phase'],
++                         xy=pos.tolist(), clearance_m=clearance)
++        self.door_attempts.pop(name)
++        self.door_recent_gates.append((gate, now + PROBE_COOLDOWN_S))
++        if reason == 'invalidated':
++            self._retire_policy_waypoint(name)
++            return True
++        if reason == 'reached':
++            self.goals_reached += 1
++        self._finish_frontier_attempt(name, 'reached' if reason == 'reached' else 'blocked')
++        self.current_goal[name] = self.current_goal_id[name] = self.current_path[name] = None
++        self._retire_policy_waypoint(name)
++        return True
++
+     def _publish_navigation_waypoint(self, name, pos, goal, path, *, lookahead=MAX_WAYPOINT_DIST):
+         short_approach = self._short_passage_approach(name)
+         if short_approach:
+@@ -3592,6 +3720,10 @@ td, th {{ border: 1px solid #ccc; padding: 6px 14px; text-align: left; }}
+             self._write_metrics(coverage, all_frontiers, frontiers,
+                                 observed_free_area=observed_free_area,
+                                 filtered_frontier_count=len(candidate_points))
++            doorway_active = set()
++            if self.doorway_two_stage:
++                doorway_active = {name for name in self.robot_names
++                                  if self._advance_door_attempt(name, np.asarray(self.positions[name]))}
+             if len(frontiers) == 0 and not self.policy_on_empty_frontiers:
+                 for name in tuple(self.passage_inspections):
+                     self.passage_inspections.pop(name, None)
+@@ -3603,6 +3735,8 @@ td, th {{ border: 1px solid #ccc; padding: 6px 14px; text-align: left; }}
+                     self._hold_depth_interruption(name)
+                 if self.frontier_trace is not None or self.policy_wait_mode != 'legacy':
+                     for name in self.robot_names:
++                        if name in doorway_active:
++                            continue
+                         goal = self.current_goal.get(name)
+                         reached = (goal is not None and
+                                    np.linalg.norm(np.subtract(self.positions[name], goal)) < ARRIVE_THRESH)
+@@ -3661,6 +3795,8 @@ td, th {{ border: 1px solid #ccc; padding: 6px 14px; text-align: left; }}
+                 execution_features)
+ 
+             for i, name in enumerate(self.robot_names):
++                if name in doorway_active:
++                    continue
+                 pos = np.array(self.positions[name])
+                 if self.opening_probe is not None and self._advance_opening_probe(name, pos):
+                     continue
+@@ -3693,7 +3829,11 @@ td, th {{ border: 1px solid #ccc; padding: 6px 14px; text-align: left; }}
+                 tolerance = PASSAGE_APPROACH_ARRIVAL_M if self._short_passage_approach(name) else ARRIVE_THRESH
+                 reached = goal is not None and math.dist(pos, goal) < tolerance
+                 if reached and name in self.passage_continuations:
+-                    continuation = self._continue_passage(name, pos)
++                    if self.doorway_two_stage:
++                        self.passage_continuations.pop(name)
++                        continuation = None
++                    else:
++                        continuation = self._continue_passage(name, pos)
+                     if continuation is not None:
+                         goal, reached = continuation, False
+                 if reached:
+diff --git a/turtlebot_ddpg/scripts/voronoi_exploration/opening_probe.py b/turtlebot_ddpg/scripts/voronoi_exploration/opening_probe.py
+index 20d37e4..63d4364 100644
+--- a/turtlebot_ddpg/scripts/voronoi_exploration/opening_probe.py
++++ b/turtlebot_ddpg/scripts/voronoi_exploration/opening_probe.py
+@@ -42,7 +42,8 @@ class ProbeGate:
+         self.retry_after = now + duration
+ 
+ 
+-def openings(grid, start, resolution, max_route_m=MAX_ROUTE_M):
++def openings(grid, start, resolution, max_route_m=MAX_ROUTE_M, *,
++             min_separation_m=0.50, min_unknown_cells=2):
+     """Find observed free gaps between wall flanks, facing unexplored cells."""
+     target_steps = math.ceil(1.4 / resolution - 1e-9)
+     candidates = []
+@@ -50,7 +51,7 @@ def openings(grid, start, resolution, max_route_m=MAX_ROUTE_M):
+         step = start[normal_axis]
+         for row_index, row in enumerate(lines):
+             separation = abs(row_index - step) * resolution
+-            if not 0.50 <= separation <= max_route_m:
++            if not min_separation_m <= separation <= max_route_m:
+                 continue
+             sign = 1 if row_index > step else -1
+             end = row_index + target_steps * sign
+@@ -69,7 +70,7 @@ def openings(grid, start, resolution, max_route_m=MAX_ROUTE_M):
+                 center = min(between, key=lambda i: abs(i - (left + right) / 2))
+                 ys = range(row_index, end + sign, sign)
+                 values = [lines[i, center] for i in ys]
+-                if 2 in values or values.count(0) < 2:
++                if 2 in values or values.count(0) < min_unknown_cells:
+                     continue
+                 stem = tuple((int(center), i) if normal_axis == 1 else (i, int(center))
+                              for i in ys)
