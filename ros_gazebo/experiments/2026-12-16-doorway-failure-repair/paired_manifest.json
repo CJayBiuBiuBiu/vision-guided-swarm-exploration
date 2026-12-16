@@ -1,0 +1,529 @@
+{
+  "historical_and_world_inputs": {
+    "fresh_door_00": {
+      "geometry": {
+        "arena": [
+          -4.8,
+          -5.0,
+          4.8,
+          5.0
+        ],
+        "blocked_exit": 1,
+        "obstacles": [
+          [
+            -4.8,
+            -0.98,
+            -2.1100000000000003,
+            -0.78
+          ],
+          [
+            -1.01,
+            -0.98,
+            1.4349999999999998,
+            -0.78
+          ],
+          [
+            2.3449999999999998,
+            -0.98,
+            4.8,
+            -0.78
+          ],
+          [
+            1.3949999999999998,
+            -1.9,
+            2.385,
+            -1.73
+          ]
+        ],
+        "openings": [
+          [
+            -2.1100000000000003,
+            -1.01
+          ],
+          [
+            1.4349999999999998,
+            2.3449999999999998
+          ]
+        ],
+        "spawn_y": 4.2,
+        "spawn_yaw": -1.6247963267948966,
+        "wall_y": -0.88
+      },
+      "mask_hash": "fd5870f22e6b5bb5c847568bfe5d483e7ba5812964b582898c7edbcdd2a1e0a9",
+      "world_hash": "47a3670021dd99d5b567e668f724a051de9c9995d2f5e27aa48e8db5578a8eb1"
+    },
+    "fresh_door_01": {
+      "geometry": {
+        "arena": [
+          -4.8,
+          -5.0,
+          4.8,
+          5.0
+        ],
+        "blocked_exit": null,
+        "obstacles": [
+          [
+            -4.8,
+            0.23,
+            -2.71,
+            0.43000000000000005
+          ],
+          [
+            -1.5300000000000002,
+            0.23,
+            0.7749999999999999,
+            0.43000000000000005
+          ],
+          [
+            2.065,
+            0.23,
+            4.8,
+            0.43000000000000005
+          ]
+        ],
+        "openings": [
+          [
+            -2.71,
+            -1.5300000000000002
+          ],
+          [
+            0.7749999999999999,
+            2.065
+          ]
+        ],
+        "spawn_y": 4.2,
+        "spawn_yaw": -1.5977963267948965,
+        "wall_y": 0.33
+      },
+      "mask_hash": "37ee9f3f4bc332c59e1d1b2d2d4436876bf4a602a39ad2232c96b50694a81c6a",
+      "world_hash": "49fa30ad65ee33cd9846368494654779a3135031c30ed0011957ebd9f7a95ed4"
+    },
+    "fresh_door_02": {
+      "geometry": {
+        "arena": [
+          -4.8,
+          -5.0,
+          4.8,
+          5.0
+        ],
+        "blocked_exit": 0,
+        "obstacles": [
+          [
+            -4.8,
+            -0.33,
+            -1.8699999999999999,
+            -0.13
+          ],
+          [
+            -0.8899999999999999,
+            -0.33,
+            1.3900000000000001,
+            -0.13
+          ],
+          [
+            2.57,
+            -0.33,
+            4.8,
+            -0.13
+          ],
+          [
+            -1.91,
+            -1.25,
+            -0.8499999999999999,
+            -1.08
+          ]
+        ],
+        "openings": [
+          [
+            -1.8699999999999999,
+            -0.8899999999999999
+          ],
+          [
+            1.3900000000000001,
+            2.57
+          ]
+        ],
+        "spawn_y": 4.2,
+        "spawn_yaw": -1.5707963267948966,
+        "wall_y": -0.23
+      },
+      "mask_hash": "d1c39f6abe6aa301f90c7e749e23e3fd7a3f3f68ddcf5c7a19b0f40758cb8163",
+      "world_hash": "f43aa6c1e723f42be30b041c8d705137fc8e39b74d2cc27fa898e41d6eba29fc"
+    },
+    "fresh_door_03": {
+      "geometry": {
+        "arena": [
+          -4.8,
+          -5.0,
+          4.8,
+          5.0
+        ],
+        "blocked_exit": null,
+        "obstacles": [
+          [
+            -4.8,
+            0.6900000000000001,
+            -2.62,
+            0.89
+          ],
+          [
+            -1.46,
+            0.6900000000000001,
+            1.12,
+            0.89
+          ],
+          [
+            2.04,
+            0.6900000000000001,
+            4.8,
+            0.89
+          ]
+        ],
+        "openings": [
+          [
+            -2.62,
+            -1.46
+          ],
+          [
+            1.12,
+            2.04
+          ]
+        ],
+        "spawn_y": 4.2,
+        "spawn_yaw": -1.5437963267948966,
+        "wall_y": 0.79
+      },
+      "mask_hash": "b6587b1f666b8c564d331821e9782d505f8c5c12e4e8d8b7f2c42a3f32d4ce78",
+      "world_hash": "cf928bc528f25ba2030dd5a79e8fc00b65a94d7e5e0b8f9779f8ea5e68c5363d"
+    },
+    "fresh_door_04": {
+      "geometry": {
+        "arena": [
+          -4.8,
+          -5.0,
+          4.8,
+          5.0
+        ],
+        "blocked_exit": 1,
+        "obstacles": [
+          [
+            -4.8,
+            -0.6699999999999999,
+            -2.34,
+            -0.47
+          ],
+          [
+            -1.12,
+            -0.6699999999999999,
+            1.6600000000000001,
+            -0.47
+          ],
+          [
+            2.7,
+            -0.6699999999999999,
+            4.8,
+            -0.47
+          ],
+          [
+            1.62,
+            -1.5899999999999999,
+            2.74,
+            -1.42
+          ]
+        ],
+        "openings": [
+          [
+            -2.34,
+            -1.12
+          ],
+          [
+            1.6600000000000001,
+            2.7
+          ]
+        ],
+        "spawn_y": 4.2,
+        "spawn_yaw": -1.5167963267948965,
+        "wall_y": -0.57
+      },
+      "mask_hash": "0a3cbc7575dd3822d84f25eaf3300f8f4ce238d6befc932cb28fa89483c278b9",
+      "world_hash": "b89e82679102723d48388ffb3302c1f1a66236d75ae80f2a95c2161c175b7601"
+    },
+    "fresh_door_05": {
+      "geometry": {
+        "arena": [
+          -4.8,
+          -5.0,
+          4.8,
+          5.0
+        ],
+        "blocked_exit": 0,
+        "obstacles": [
+          [
+            -4.8,
+            0.35,
+            -2.64,
+            0.55
+          ],
+          [
+            -1.7600000000000002,
+            0.35,
+            0.835,
+            0.55
+          ],
+          [
+            2.105,
+            0.35,
+            4.8,
+            0.55
+          ],
+          [
+            -2.68,
+            -0.5700000000000001,
+            -1.7200000000000002,
+            -0.39999999999999997
+          ]
+        ],
+        "openings": [
+          [
+            -2.64,
+            -1.7600000000000002
+          ],
+          [
+            0.835,
+            2.105
+          ]
+        ],
+        "spawn_y": 4.2,
+        "spawn_yaw": -1.4897963267948966,
+        "wall_y": 0.45
+      },
+      "mask_hash": "de200c240f001695e02ffee7660589465dc94c56b591b918ea8d23a768144d89",
+      "world_hash": "09f1cea5db3d683a3f745272833ac8c9447233ac6aa0467d9c054d6273ce9ec5"
+    },
+    "launches": {
+      "89761_lidar": "dcf86c38531bff8659e917973db617ca90a65f81e0e656cc7e864fc2e6cbda87",
+      "89761_registered": "66130723b776b39a4d97beba6c153e618a04a76887b617fc33fabcb49624fbe3",
+      "89762_lidar": "7d7bf9869a16d7edeab6db86e4c11219047dbbda48f8ef34cdd465cf7fb77af0",
+      "89762_registered": "d55499520859028d42a1018938ffe4a0ed5b4eb4365c8336b3a55787a374eddb",
+      "89764_lidar": "24420fb2b643e29c65d67bb264114a429219ce8d545b670c8268fbfa7ed1d213",
+      "89764_registered": "39a76a1b0c875966e029b478286632d7c8f3267e4b91c9f96c182d8b253fb8a4"
+    },
+    "parent_manifest_sha256": "0ac66b6869d1c792576ac32cf5dec87307ac28a5a5e9b678ba252da8a3872b0b",
+    "repair_evidence": {
+      "confirmed_visual_crossings": 0,
+      "crossings": {
+        "89761": 33.504,
+        "89762": 56.752,
+        "89764": 73.502
+      },
+      "recorded_failure_replays": {
+        "original_approach_trace_sha256": "4472759e244246aa3f452e1962bb1885bb51b637ccf7122ad6bc23e2e1f4871e",
+        "replacement_approach_xy": [
+          -2.3,
+          0.10000000000000009
+        ],
+        "rotation_rad": -1.4524493620860521,
+        "tracking_sha256": "dfdb4479deddf167440d5f7238002665a2dc1d72a0987dccd1a6d09e1d14f072"
+      },
+      "retest_manifest_sha256": "96453b451fae477a6ac36fed58af3fa63cd1e6010264bf9dfa97d2d51f3f4dfb"
+    },
+    "smoke_door": {
+      "models": {
+        "actor": "24c3c2edf94593484cf36a596054cc0d0273f922e3039e2fbe5fdd4d45cff212",
+        "ddpg": "2eae93434e7cc755f15992a73edec561ae2569e0573c4b9faf6b4d85a443bc21",
+        "rgb": "b3115535d34539e380d69335be76f7822ab2eeb9afab5a10674c951030217d21"
+      }
+    }
+  },
+  "runs": [
+    {
+      "case_label": "lidar",
+      "cue": "lidar",
+      "environment_seed": 89820,
+      "family": "door",
+      "horizon": 120,
+      "layout": "passage_audit",
+      "order": 1,
+      "rule_cue": "lidar",
+      "scene": "fresh_door_00",
+      "seed": 62600,
+      "stage": "eval",
+      "strategy": "margin",
+      "wait_mode": "cancel"
+    },
+    {
+      "case_label": "registered",
+      "cue": "lidar",
+      "environment_seed": 89820,
+      "family": "door",
+      "horizon": 120,
+      "layout": "passage_audit",
+      "order": 2,
+      "rule_cue": "lidar",
+      "scene": "fresh_door_00",
+      "seed": 62600,
+      "stage": "eval",
+      "strategy": "margin",
+      "wait_mode": "cancel"
+    },
+    {
+      "case_label": "registered",
+      "cue": "lidar",
+      "environment_seed": 89821,
+      "family": "door",
+      "horizon": 120,
+      "layout": "passage_audit",
+      "order": 1,
+      "rule_cue": "lidar",
+      "scene": "fresh_door_01",
+      "seed": 62600,
+      "stage": "eval",
+      "strategy": "margin",
+      "wait_mode": "cancel"
+    },
+    {
+      "case_label": "lidar",
+      "cue": "lidar",
+      "environment_seed": 89821,
+      "family": "door",
+      "horizon": 120,
+      "layout": "passage_audit",
+      "order": 2,
+      "rule_cue": "lidar",
+      "scene": "fresh_door_01",
+      "seed": 62600,
+      "stage": "eval",
+      "strategy": "margin",
+      "wait_mode": "cancel"
+    },
+    {
+      "case_label": "lidar",
+      "cue": "lidar",
+      "environment_seed": 89822,
+      "family": "door",
+      "horizon": 120,
+      "layout": "passage_audit",
+      "order": 1,
+      "rule_cue": "lidar",
+      "scene": "fresh_door_02",
+      "seed": 62600,
+      "stage": "eval",
+      "strategy": "margin",
+      "wait_mode": "cancel"
+    },
+    {
+      "case_label": "registered",
+      "cue": "lidar",
+      "environment_seed": 89822,
+      "family": "door",
+      "horizon": 120,
+      "layout": "passage_audit",
+      "order": 2,
+      "rule_cue": "lidar",
+      "scene": "fresh_door_02",
+      "seed": 62600,
+      "stage": "eval",
+      "strategy": "margin",
+      "wait_mode": "cancel"
+    },
+    {
+      "case_label": "registered",
+      "cue": "lidar",
+      "environment_seed": 89823,
+      "family": "door",
+      "horizon": 120,
+      "layout": "passage_audit",
+      "order": 1,
+      "rule_cue": "lidar",
+      "scene": "fresh_door_03",
+      "seed": 62600,
+      "stage": "eval",
+      "strategy": "margin",
+      "wait_mode": "cancel"
+    },
+    {
+      "case_label": "lidar",
+      "cue": "lidar",
+      "environment_seed": 89823,
+      "family": "door",
+      "horizon": 120,
+      "layout": "passage_audit",
+      "order": 2,
+      "rule_cue": "lidar",
+      "scene": "fresh_door_03",
+      "seed": 62600,
+      "stage": "eval",
+      "strategy": "margin",
+      "wait_mode": "cancel"
+    },
+    {
+      "case_label": "lidar",
+      "cue": "lidar",
+      "environment_seed": 89824,
+      "family": "door",
+      "horizon": 120,
+      "layout": "passage_audit",
+      "order": 1,
+      "rule_cue": "lidar",
+      "scene": "fresh_door_04",
+      "seed": 62600,
+      "stage": "eval",
+      "strategy": "margin",
+      "wait_mode": "cancel"
+    },
+    {
+      "case_label": "registered",
+      "cue": "lidar",
+      "environment_seed": 89824,
+      "family": "door",
+      "horizon": 120,
+      "layout": "passage_audit",
+      "order": 2,
+      "rule_cue": "lidar",
+      "scene": "fresh_door_04",
+      "seed": 62600,
+      "stage": "eval",
+      "strategy": "margin",
+      "wait_mode": "cancel"
+    },
+    {
+      "case_label": "registered",
+      "cue": "lidar",
+      "environment_seed": 89825,
+      "family": "door",
+      "horizon": 120,
+      "layout": "passage_audit",
+      "order": 1,
+      "rule_cue": "lidar",
+      "scene": "fresh_door_05",
+      "seed": 62600,
+      "stage": "eval",
+      "strategy": "margin",
+      "wait_mode": "cancel"
+    },
+    {
+      "case_label": "lidar",
+      "cue": "lidar",
+      "environment_seed": 89825,
+      "family": "door",
+      "horizon": 120,
+      "layout": "passage_audit",
+      "order": 2,
+      "rule_cue": "lidar",
+      "scene": "fresh_door_05",
+      "seed": 62600,
+      "stage": "eval",
+      "strategy": "margin",
+      "wait_mode": "cancel"
+    }
+  ],
+  "scripts": {
+    "report_visual_door_pairs.py": "7bef6657bce3f8e6d0b2ec2500d3c72d788b05c349be8acfe5ff14ff96cfa98d",
+    "run_doorway_failure_comparison.py": "3020d1a788ed7c8226c6bbb52ff0379df48c9fd371a77a43df72f259ab224939",
+    "run_matched_vision_training.py": "9cf602265988337a8c465fe9d360eba52270bc3bd91c4f9eb3e94b651f2f714b",
+    "run_scan_backed_doorway_study.py": "c96db66c63eb258d60b2243a38b108b639ea6690185e12ef6fc8e1af32191730",
+    "run_two_stage_doorway_validation.py": "e6616fbcb7aa616b86ef9fc4857b93f2423e66976a42d58df76f3c2e6a85cbe0"
+  },
+  "source_tree": "f1a404fe6970f97556fa297554ede259fcc6277a",
+  "stage": "reserved"
+}

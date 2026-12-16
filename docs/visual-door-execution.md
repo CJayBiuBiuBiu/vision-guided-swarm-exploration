@@ -444,3 +444,23 @@ through a doorway and whether the paired advantage is stable.
 
 [Patch 53 retests](../ros_gazebo/experiments/2026-12-16-doorway-failure-repair/patch53_retests.csv)
 · [Retest manifest](../ros_gazebo/experiments/2026-12-16-doorway-failure-repair/patch53_retest_manifest.json).
+
+### Fresh comparison after the repair
+
+The paired manifest binds the original failure replays and the
+matched retest results to six new worlds. Use the patch 53
+checkout and the archive containing seeds 89760–89765.
+
+```sh
+python3 scripts/run_doorway_failure_comparison.py reserved "$ROS_PROJECT" "$PARENT_RESERVE" "$PAIRED_RUNS" --retests "$RETESTS"
+python3 scripts/run_doorway_failure_comparison.py reserved "$ROS_PROJECT" "$PARENT_RESERVE" "$PAIRED_RUNS" --retests "$RETESTS" --audit-only
+python3 scripts/report_reserved_doorway_study.py "$PAIRED_RUNS" "$PAIRED_REPORT"
+```
+
+Keep the same comparison criterion as before. Use time until
+the team's first full crossing, capped at 120 s. Require a
+favourable paired 95% confidence interval and visual crossings
+in multiple reserved layouts before independent training and
+strong-baseline comparisons.
+
+[Paired schedule and repair evidence](../ros_gazebo/experiments/2026-12-16-doorway-failure-repair/paired_manifest.json).

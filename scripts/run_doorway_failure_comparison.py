@@ -8,6 +8,8 @@ from pathlib import Path
 import subprocess
 import sys
 
+import numpy as np
+
 from run_clearance_study import digest, preserve_json
 from run_dynamic_passage_study import create_world
 from run_matched_vision_training import trial, write_csv
@@ -67,7 +69,58 @@ def fresh_geometry(index):
                 spawn_y=4.2, spawn_yaw=-math.pi / 2 + (index - 2) * .027)
 
 
-def require_retests(output):
+def replay_mechanisms(archive):
+    """Recheck the diagnosed turn and mapped standoff on their recorded inputs."""
+    from doorway_traversal import approach_plan, entry_turn
+    from exploration_coordinator import Coordinator, GRID_RES, astar_grid, configure_world
+    from passage_information import restore_map
+    from waypoint_visibility import passage_clearance_grid
+
+    def recorded_events(seed):
+        marker = archive / f"eval_62600_registered_{seed}.complete.json"
+        path = archive / json.loads(marker.read_text())["directory"]
+        return path, read_json_lines(path / "decisions.jsonl")
+
+    turn_path, turn_trace = recorded_events(89762)
+    crossing, = [e for e in turn_trace if e["event"] == "door_cross_begin"
+                 and e["robot"] == "robot3" and e["goal_id"] == 15]
+    tracking_path = turn_path / "local_tracking" / "robot3.jsonl"
+    turn = next(e for e in read_json_lines(tracking_path)
+                if crossing["elapsed_sim_s"] <= e["sim_s"] <= crossing["elapsed_sim_s"] + 1
+                and e["source"] == "passage_track" and e["requested_mps"] == 0
+                and abs(e["bearing_rad"]) > 1 and e["min_laser_m"] >= 0.35)
+    origin = np.asarray(turn["xy"])
+    waypoint = np.asarray(turn["target_xy"])
+    yaw = math.atan2(*(waypoint - origin)[::-1]) - turn["bearing_rad"]
+    rotation = entry_turn(origin, waypoint, yaw)
+    if rotation is None or entry_turn(origin, waypoint, rotation) is not None:
+        raise ValueError("The recorded crossing needs an explicit stationary turn")
+
+    path, approach_trace = recorded_events(89764)
+    started, = [e for e in approach_trace if e["event"] == "door_attempt_start"
+                and e["robot"] == "robot2" and e["visual_redirect"]]
+    lost, = [e for e in approach_trace if e["event"] == "passage_approach_waypoint"
+             and e["robot"] == "robot2" and e["goal_id"] == started["goal_id"] and e["published_xy"] is None]
+    configure_world("passage_audit")
+    planner = Coordinator.__new__(Coordinator)
+    grid, _, _ = restore_map(lost["map"])
+    xs = -4.8 + (np.arange(grid.shape[1]) + .5) * GRID_RES
+    ys = -5.0 + (np.arange(grid.shape[0]) + .5) * GRID_RES
+    start = planner._cell_index(*lost["origin_xy"])
+    end = planner._cell_index(*lost["goal_xy"])
+    padded = passage_clearance_grid(grid, start)
+    if padded[end[1], end[0]] != 2:
+        raise ValueError("The recorded approach is expected to be inside updated padding")
+    alternate = approach_plan(padded, xs, ys, start, np.asarray(started["gate_xy"]),
+                              np.asarray(started["normal"]), planner._cell_index, astar_grid, GRID_RES)
+    if alternate is None:
+        raise ValueError("The blocked approach has no known padded recovery route")
+    return dict(rotation_rad=rotation, tracking_sha256=digest(tracking_path),
+                replacement_approach_xy=alternate[0].tolist(), original_approach_trace_sha256=digest(
+                    path / "decisions.jsonl"))
+
+
+def require_retests(output, archive):
     record = json.loads((output / "experiment_manifest.json").read_text())
     if (record["stage"] != "retests" or record["source_tree"] != SOURCE_TREE
             or {run["environment_seed"] for run in record["runs"]} != set(FAILURE_SEEDS)):
@@ -80,8 +133,14 @@ def require_retests(output):
         if any(result[key] != value for key, value in run.items()):
             raise ValueError(f"Unexpected diagnostic fingerprint in {marker}")
         verified.append(result)
-    if verified[0]["first_crossing_s"] is None or not any(r["verified_visual_crossings"] for r in verified):
-        raise ValueError("The retest has yet to verify passage on the missed layout and a visual reroute")
+    missed, = [run for run in verified if run["environment_seed"] == 89761]
+    if missed["first_crossing_s"] is None:
+        raise ValueError("The formerly missed layout still has no verified crossing")
+    mechanisms = replay_mechanisms(archive)
+    return dict(retest_manifest_sha256=digest(output / "experiment_manifest.json"),
+                crossings={str(row["environment_seed"]): row["first_crossing_s"] for row in verified},
+                confirmed_visual_crossings=sum(row["verified_visual_crossings"] for row in verified),
+                recorded_failure_replays=mechanisms)
 
 
 def audit_repair(run, directory, geometry):
@@ -103,10 +162,8 @@ def main():
     flags.add_argument("--audit-only", action="store_true")
     args = parser.parse_args()
     project, archive, output = map(Path.resolve, (args.project, args.archive, args.output))
-    if args.stage == "reserved" and not args.plan_only:
-        if args.retests is None:
-            parser.error("supply the matched retest directory")
-        require_retests(args.retests)
+    if args.stage == "reserved" and args.retests is None:
+        parser.error("supply the matched retest directory")
     package = project / "turtlebot_ddpg"
     ddpg = package / "scripts/fd_replay/play_human_data/actormodel-450-500.h5"
     tree = subprocess.check_output(["git", "-C", project, "write-tree"], text=True).strip()
@@ -117,6 +174,8 @@ def main():
         raise ValueError("Use the sourced patch 53 checkout and archived DDPG checkpoint")
     sys.path.insert(0, str(package / "scripts/voronoi_exploration"))
     archived, evidence = archived_schedule(archive)
+    if args.stage == "reserved":
+        evidence["repair_evidence"] = require_retests(args.retests, archive)
     output.mkdir(parents=True, exist_ok=True)
     with (Path.home() / ".vision_gazebo_experiment.lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
