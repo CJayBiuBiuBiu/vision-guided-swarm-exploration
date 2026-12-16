@@ -1,0 +1,76 @@
+{
+  "historical_and_world_inputs": {
+    "launches": {
+      "89761_lidar": "dcf86c38531bff8659e917973db617ca90a65f81e0e656cc7e864fc2e6cbda87",
+      "89761_registered": "66130723b776b39a4d97beba6c153e618a04a76887b617fc33fabcb49624fbe3",
+      "89762_lidar": "7d7bf9869a16d7edeab6db86e4c11219047dbbda48f8ef34cdd465cf7fb77af0",
+      "89762_registered": "d55499520859028d42a1018938ffe4a0ed5b4eb4365c8336b3a55787a374eddb",
+      "89764_lidar": "24420fb2b643e29c65d67bb264114a429219ce8d545b670c8268fbfa7ed1d213",
+      "89764_registered": "39a76a1b0c875966e029b478286632d7c8f3267e4b91c9f96c182d8b253fb8a4"
+    },
+    "parent_manifest_sha256": "0ac66b6869d1c792576ac32cf5dec87307ac28a5a5e9b678ba252da8a3872b0b",
+    "smoke_door": {
+      "models": {
+        "actor": "24c3c2edf94593484cf36a596054cc0d0273f922e3039e2fbe5fdd4d45cff212",
+        "ddpg": "2eae93434e7cc755f15992a73edec561ae2569e0573c4b9faf6b4d85a443bc21",
+        "rgb": "b3115535d34539e380d69335be76f7822ab2eeb9afab5a10674c951030217d21"
+      }
+    }
+  },
+  "runs": [
+    {
+      "case_label": "registered",
+      "cue": "lidar",
+      "environment_seed": 89761,
+      "family": "door",
+      "horizon": 120,
+      "layout": "passage_audit",
+      "order": 1,
+      "rule_cue": "lidar",
+      "scene": "reserved_door_01",
+      "seed": 62600,
+      "stage": "eval",
+      "strategy": "margin",
+      "wait_mode": "cancel"
+    },
+    {
+      "case_label": "registered",
+      "cue": "lidar",
+      "environment_seed": 89762,
+      "family": "door",
+      "horizon": 120,
+      "layout": "passage_audit",
+      "order": 2,
+      "rule_cue": "lidar",
+      "scene": "reserved_door_02",
+      "seed": 62600,
+      "stage": "eval",
+      "strategy": "margin",
+      "wait_mode": "cancel"
+    },
+    {
+      "case_label": "registered",
+      "cue": "lidar",
+      "environment_seed": 89764,
+      "family": "door",
+      "horizon": 120,
+      "layout": "passage_audit",
+      "order": 2,
+      "rule_cue": "lidar",
+      "scene": "reserved_door_04",
+      "seed": 62600,
+      "stage": "eval",
+      "strategy": "margin",
+      "wait_mode": "cancel"
+    }
+  ],
+  "scripts": {
+    "report_visual_door_pairs.py": "7bef6657bce3f8e6d0b2ec2500d3c72d788b05c349be8acfe5ff14ff96cfa98d",
+    "run_doorway_failure_repair.py": "d1d6a8ffd781548027ce3618712672e9c946a1e4bc1ef22b611e2b6e07493d9e",
+    "run_matched_vision_training.py": "9cf602265988337a8c465fe9d360eba52270bc3bd91c4f9eb3e94b651f2f714b",
+    "run_scan_backed_doorway_study.py": "c96db66c63eb258d60b2243a38b108b639ea6690185e12ef6fc8e1af32191730",
+    "run_two_stage_doorway_validation.py": "e6616fbcb7aa616b86ef9fc4857b93f2423e66976a42d58df76f3c2e6a85cbe0"
+  },
+  "source_tree": "38e33664a87c0b2fed69c6d1746b95e85a4741d6",
+  "stage": "retests"
+}

@@ -398,3 +398,24 @@ ranking in the registered condition.
 [Failure trace summary](../ros_gazebo/experiments/2026-12-16-doorway-failure-repair/failure_diagnosis.json)
 · [Instrumented replay manifest](../ros_gazebo/experiments/2026-12-16-doorway-failure-repair/probe_manifest.json)
 · [Frozen new-map schedule](../ros_gazebo/experiments/2026-12-16-doorway-failure-repair/reserved_manifest.json).
+
+### Matched repair retests
+
+The first repair reproduced the alignment and standoff corrections
+against the archived decision inputs. In the live retests the
+specific visual diversions did not recur. On 89761 a robot started
+the available right-door approach at 109.255 s and it remained
+open at the 120 s horizon. The trace also contains repeated
+assignments to the same wall-side frontier during the stalled
+portion of that run.
+
+| Seed | Coverage at 120 s | First crossing | Visual doorway crossings |
+| --- | ---: | ---: | ---: |
+| 89761 | 42.79% | No crossing | 0 |
+| 89762 | 50.07% | No crossing | 0 |
+| 89764 | 93.01% | 44.50 s | 0 |
+
+The reserve did not run with patch 52.
+
+[Patch 52 retests](../ros_gazebo/experiments/2026-12-16-doorway-failure-repair/patch52_retests.csv)
+· [Retest manifest](../ros_gazebo/experiments/2026-12-16-doorway-failure-repair/patch52_retest_manifest.json).
