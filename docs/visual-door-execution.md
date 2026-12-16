@@ -464,3 +464,30 @@ in multiple reserved layouts before independent training and
 strong-baseline comparisons.
 
 [Paired schedule and repair evidence](../ros_gazebo/experiments/2026-12-16-doorway-failure-repair/paired_manifest.json).
+
+All 12 runs on the fresh layouts passed the audit. The visual
+arm generated five doorway redirects. One resulted in a verified
+full crossing, on 89821.
+
+| Seed | LiDAR first crossing | Visual first crossing | LiDAR coverage | Visual coverage | Verified visual crossings |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 89820 | No crossing | 35.75 s | 65.54% | 95.62% | 0 |
+| 89821 | 42.00 s | 52.75 s | 91.91% | 87.13% | 1 |
+| 89822 | 90.75 s | No crossing | 55.77% | 55.62% | 0 |
+| 89823 | 59.25 s | No crossing | 71.03% | 40.29% | 0 |
+| 89824 | 69.50 s | 38.50 s | 80.95% | 96.57% | 0 |
+| 89825 | 104.50 s | 25.25 s | 62.35% | 91.31% | 0 |
+
+The capped first-crossing time averaged 81.00 s for LiDAR and
+65.38 s for vision. The paired difference was -15.63 s
+(95% CI -77.77 to +46.52 s, exact paired p = 0.53125).
+Five LiDAR runs and four vision runs crossed. Mean coverage
+was 71.26% and 77.76%, respectively (paired difference +6.50
+percentage points, 95% CI -17.89 to +30.89). LiDAR near-clearance
+entries totalled four in the LiDAR arm and eight in the vision
+arm. These entries measure proximity. The two benefit checks
+remain unmet. Independent training and strong-baseline
+comparisons remain pending.
+
+[Fresh paired summary](../ros_gazebo/experiments/2026-12-16-doorway-failure-repair/paired_summary.json)
+· [All 12 audited trials](../ros_gazebo/experiments/2026-12-16-doorway-failure-repair/paired_evaluation_runs.csv).
