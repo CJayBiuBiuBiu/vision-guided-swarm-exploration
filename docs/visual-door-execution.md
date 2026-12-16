@@ -284,3 +284,37 @@ the visual reassignment. On reserved maps, measure crossing time
 with 120 s assigned to cases without a crossing. Report paired
 differences in that outcome alongside coverage, stalls and
 verified visual crossings.
+
+### Aligned entry and the far-side target
+
+Patch 51 requires the approach to finish in the gate's lateral
+grid column. It moves the final target 1.20 m along the gate
+normal so that arrival has room for grid error. It keeps the
+scan confirmation, waypoint limit and local speed shield from
+patch 50.
+
+On seed 71323, the RGB cue changed robot 2's route to the right
+opening at 97.255 s. The robot reached the approach at
+100.752 s, crossed the mapped divider at approximately 104.816 s,
+and recorded a pose 0.55 m beyond the surveyed wall at 108.253 s.
+The same task ended at 110.502 s with the robot at
+`(1.699, -0.487)` m. The trace records zero LiDAR-selected
+doorway alternatives for that assignment. Seed 89400 recorded
+two team crossings without a visual doorway redirection.
+
+| Seed | Coverage at 120 s | Robots across | Visual reroutes | Verified visual crossings |
+| --- | ---: | ---: | ---: | ---: |
+| 71323 | 92.24% | 2 | 1 | 1 |
+| 89400 | 96.10% | 2 | 0 | 0 |
+
+The reserved study uses separate seeds 89760–89765. For a
+positive verification, look for a lower capped crossing time in
+the vision arm with a paired confidence interval that supports
+the improvement, plus verified visual crossings in multiple
+reserved layouts. Report coverage, path length, stalls and
+LiDAR near-clearance entries for context. Independent policy
+training and strong-baseline comparisons follow this check.
+
+[Verified crossing trace](../ros_gazebo/experiments/2026-12-16-aligned-doorway/visual_crossing_71323.json)
+· [Patch 51 diagnostics](../ros_gazebo/experiments/2026-12-16-aligned-doorway/evaluation_runs.csv)
+· [Frozen reserved schedule](../ros_gazebo/experiments/2026-12-16-aligned-doorway/reserved_manifest.json).

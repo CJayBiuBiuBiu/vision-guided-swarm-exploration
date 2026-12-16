@@ -1,0 +1,173 @@
+{
+  "actor_sha256": "24c3c2edf94593484cf36a596054cc0d0273f922e3039e2fbe5fdd4d45cff212",
+  "assignment": {
+    "actor_directional_clearance": [
+      0.5804195400328523,
+      1.0,
+      1.0
+    ],
+    "attempt_id": 34,
+    "candidate_frontier_ids": [
+      13,
+      27,
+      47,
+      30,
+      5,
+      40,
+      8,
+      36
+    ],
+    "candidate_owners": [
+      "robot3",
+      "robot3",
+      "robot3",
+      "robot3",
+      "robot1",
+      "robot3",
+      "robot1",
+      "robot2"
+    ],
+    "directional_clearance": [
+      0.5804195400328523,
+      1.0,
+      1.0
+    ],
+    "elapsed_sim_s": 85.261,
+    "event": "assigned",
+    "fusion_pair": {
+      "cue_lidar_scores": [
+        0.5804195400328523,
+        1.0,
+        1.0
+      ],
+      "cue_lidar_stamp_s": 85.158,
+      "latest_lidar_age_s": 0.20000000000000284,
+      "latest_rejection": "",
+      "latest_rgb_age_s": 0.09000000000000341,
+      "lidar_fallback": false,
+      "paired_lidar_age_s": 0.20000000000000284,
+      "paired_rgb_age_s": 0.09000000000000341,
+      "paired_rgb_scores": [
+        0.57729172706604,
+        0.6405504941940308,
+        0.8463084101676941
+      ],
+      "paired_skew_s": 0.10999999999999943,
+      "status": "latest"
+    },
+    "robot": "robot2",
+    "selected_actor_clearance_bonus": 0.0,
+    "selected_clearance_bonus": 0.0,
+    "selected_frontier_id": 36,
+    "selected_xy": [
+      -2.3,
+      0.10000000000000053
+    ],
+    "selection_source": "actor",
+    "team_area_m2": 60.52000000000001
+  },
+  "decisions_sha256": "19c51e4eb0f174669741d57d29079b77c1ca93ca20f58958798c3518fd7f7142",
+  "directory": "eval_62600_registered_71323.u9sm_bu5",
+  "metrics_sha256": "481dec1703919389b2a48fceff52c9aae7955f967f8477f92576f09d636b0895",
+  "outcome": {
+    "attempt_id": 34,
+    "elapsed_sim_s": 110.502,
+    "event": "outcome",
+    "outcome": "reached",
+    "robot": "robot2",
+    "team_area_gain_m2": 10.040000000000006,
+    "team_area_m2": 70.56000000000002
+  },
+  "phases": [
+    {
+      "anchor_xy": [
+        -2.3,
+        0.10000000000000053
+      ],
+      "approach_xy": [
+        1.7000000000000002,
+        0.9
+      ],
+      "control_stamp": 97.36,
+      "elapsed_sim_s": 97.255,
+      "event": "door_attempt_start",
+      "exit_xy": [
+        1.7000000000000002,
+        -0.7
+      ],
+      "gate_xy": [
+        1.7000000000000002,
+        0.5
+      ],
+      "goal_id": 36,
+      "lidar_gate_xy": null,
+      "normal": [
+        0,
+        -1
+      ],
+      "origin_xy": [
+        1.3594940051715545,
+        1.191513477057076
+      ],
+      "robot": "robot2",
+      "visual_evidence": {
+        "gain_cells": 23,
+        "image_stamps": [
+          97.134,
+          97.268
+        ],
+        "score": {
+          "bottleneck_m": null,
+          "bottleneck_width_m": null,
+          "clear_to_m": 5.75,
+          "starts_m": 1.0
+        }
+      },
+      "visual_redirect": true
+    },
+    {
+      "clearance_m": 0.8513345122337341,
+      "elapsed_sim_s": 100.752,
+      "event": "door_approach_complete",
+      "goal_id": 36,
+      "robot": "robot2",
+      "xy": [
+        1.620799952177669,
+        1.099225654272907
+      ]
+    },
+    {
+      "clearance_m": 0.8513345122337341,
+      "elapsed_sim_s": 100.752,
+      "event": "door_cross_begin",
+      "goal_id": 36,
+      "robot": "robot2",
+      "xy": [
+        1.620799952177669,
+        1.099225654272907
+      ]
+    },
+    {
+      "clearance_m": 2.8336634635925293,
+      "elapsed_sim_s": 110.502,
+      "event": "door_attempt_end",
+      "goal_id": 36,
+      "outcome": "reached",
+      "phase": "cross",
+      "robot": "robot2",
+      "xy": [
+        1.6993102414267116,
+        -0.48664338795790724
+      ]
+    }
+  ],
+  "physical_crossing": {
+    "direction": "north_to_south",
+    "far_side_time_s": 108.253,
+    "gate": 1,
+    "robot": "robot2",
+    "wall_time_s": 104.81571549669003,
+    "wall_x_m": 1.6897931345296224
+  },
+  "seed": 71323
+}

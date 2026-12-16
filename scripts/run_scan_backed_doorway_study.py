@@ -23,7 +23,7 @@ from run_wait_aligned_training import PLAN, recover_probe_attempt
 from run_wait_margin_study import ROBOTS, audit_rechecks, node_log, verify_actions
 
 
-SOURCE_TREE = "2c6dbd051bd39aeff6f66e453914d23159173267"
+SOURCE_TREE = "7fd16df9a62adff2c9ab8313e9b2b433ef2aa1aa"
 
 
 def reserved_geometry(index):

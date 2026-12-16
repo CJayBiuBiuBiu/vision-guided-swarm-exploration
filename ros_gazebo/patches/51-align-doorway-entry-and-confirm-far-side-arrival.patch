@@ -1,0 +1,76 @@
+diff --git a/turtlebot_ddpg/scripts/voronoi_exploration/doorway_traversal.py b/turtlebot_ddpg/scripts/voronoi_exploration/doorway_traversal.py
+index 173b0cf..d62ebbf 100644
+--- a/turtlebot_ddpg/scripts/voronoi_exploration/doorway_traversal.py
++++ b/turtlebot_ddpg/scripts/voronoi_exploration/doorway_traversal.py
+@@ -11,7 +11,7 @@ from active_passage import PASSAGE_APPROACH_LOOKAHEAD_M
+ 
+ 
+ APPROACH_M = 0.40
+-EXIT_M = 1.00
++EXIT_M = 1.20
+ FINISH_M = 0.75
+ GATE_LATERAL_M = 0.30
+ RECHECK_S = 0.50
+@@ -25,6 +25,13 @@ def known_ray(grid, start, end):
+             and all(grid[y, x] == 1 for x, y in bresenham_cells(start, end)))
+ 
+ 
++def aligned_approach(pos, approach, normal, resolution, tolerance):
++    """Finish the approach only in the lateral grid column of the opening."""
++    delta = pos - approach
++    lateral = float(normal[0] * delta[1] - normal[1] * delta[0])
++    return math.hypot(*delta) < tolerance and abs(lateral) < resolution / 2
++
++
+ def confirmed_exit_waypoint(grid, locate, pos, gate, normal, exit_point, resolution):
+     """Advance only along the observed prefix of the fixed exit direction."""
+     start = locate(*pos)
+diff --git a/turtlebot_ddpg/scripts/voronoi_exploration/exploration_coordinator.py b/turtlebot_ddpg/scripts/voronoi_exploration/exploration_coordinator.py
+index 016ed80..c499c59 100755
+--- a/turtlebot_ddpg/scripts/voronoi_exploration/exploration_coordinator.py
++++ b/turtlebot_ddpg/scripts/voronoi_exploration/exploration_coordinator.py
+@@ -90,7 +90,7 @@ from opening_probe import (
+     ProbeGate, openings, probe_route)
+ from doorway_traversal import (
+     FINISH_M as DOOR_FINISH_M, RECHECK_S as DOOR_RECHECK_S, RESCAN_S as DOOR_RESCAN_S,
+-    confirmed_exit_waypoint, crossed_gate, find_door)
++    aligned_approach, confirmed_exit_waypoint, crossed_gate, find_door)
+ from region_followup import (
+     MAX_CANDIDATES as REGION_MAX_CANDIDATES, MAX_GOALS as REGION_MAX_GOALS,
+     OVERLAP_RADIUS_M, WINDOW_S as REGION_WINDOW_S, RegionFollowup, travel_seconds)
+@@ -2295,7 +2295,8 @@ class Coordinator(object):
+             reason = 'timeout'
+         elif now - state['progress_at'] >= NO_PROGRESS_S:
+             reason = 'no_progress'
+-        if reason is None and state['phase'] == 'approach' and math.dist(pos, approach) < PASSAGE_APPROACH_ARRIVAL_M:
++        if (reason is None and state['phase'] == 'approach'
++                and aligned_approach(pos, approach, normal, GRID_RES, PASSAGE_APPROACH_ARRIVAL_M)):
+             state.update(phase='confirm', phase_at=now, progress_at=now)
+             self._door_event(name, 'door_approach_complete', xy=pos.tolist(), clearance_m=clearance)
+         if reason is None and state['phase'] == 'cross':
+diff --git a/turtlebot_ddpg/tests/test_doorway_traversal.py b/turtlebot_ddpg/tests/test_doorway_traversal.py
+index 79055ac..fd8edf6 100644
+--- a/turtlebot_ddpg/tests/test_doorway_traversal.py
++++ b/turtlebot_ddpg/tests/test_doorway_traversal.py
+@@ -7,7 +7,7 @@ import unittest
+ import numpy as np
+ 
+ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts/voronoi_exploration"))
+-from doorway_traversal import confirmed_exit_waypoint, crossed_gate, find_door, known_ray
++from doorway_traversal import aligned_approach, confirmed_exit_waypoint, crossed_gate, find_door, known_ray
+ from exploration_coordinator import astar_grid
+ 
+ 
+@@ -52,6 +52,12 @@ class DoorwayTraversalTests(unittest.TestCase):
+         self.assertFalse(crossed_gate(previous, np.array([2.0, 0.9]), gate, normal))
+         self.assertTrue(crossed_gate(previous, np.array([1.1, 0.9]), gate, normal))
+ 
++    def test_close_approach_still_has_to_align_laterally(self):
++        goal = np.array([1.7, 1.1])
++        normal = np.array([0, -1])
++        self.assertFalse(aligned_approach(np.array([1.835, 1.25]), goal, normal, 0.2, 0.22))
++        self.assertTrue(aligned_approach(np.array([1.75, 1.25]), goal, normal, 0.2, 0.22))
++
+     def test_unknown_exit_cells_cannot_authorize_crossing(self):
+         self.grid[23, 20] = 0
+         self.assertFalse(known_ray(self.grid, (20, 24), (20, 21)))
