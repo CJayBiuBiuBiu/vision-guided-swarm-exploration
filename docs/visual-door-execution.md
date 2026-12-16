@@ -295,7 +295,7 @@ patch 50.
 
 On seed 71323, the RGB cue changed robot 2's route to the right
 opening at 97.255 s. The robot reached the approach at
-100.752 s, crossed the mapped divider at approximately 104.816 s,
+100.752 s, crossed the surveyed divider at approximately 104.816 s,
 and recorded a pose 0.55 m beyond the surveyed wall at 108.253 s.
 The same task ended at 110.502 s with the robot at
 `(1.699, -0.487)` m. The trace records zero LiDAR-selected
@@ -318,3 +318,37 @@ training and strong-baseline comparisons follow this check.
 [Verified crossing trace](../ros_gazebo/experiments/2026-12-16-aligned-doorway/visual_crossing_71323.json)
 · [Patch 51 diagnostics](../ros_gazebo/experiments/2026-12-16-aligned-doorway/evaluation_runs.csv)
 · [Frozen reserved schedule](../ros_gazebo/experiments/2026-12-16-aligned-doorway/reserved_manifest.json).
+
+### Reserved comparison results
+
+All 12 runs passed auditing. The two conditions used the same
+two-stage controller. The LiDAR condition supplied no RGB content
+to doorway selection.
+
+| Seed | LiDAR first crossing | Visual first crossing | LiDAR coverage | Visual coverage | Verified visual crossings |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 89760 | 95.25 s | 42.01 s | 72.63% | 97.40% | 0 |
+| 89761 | 67.50 s | No crossing | 73.16% | 42.56% | 0 |
+| 89762 | 116.50 s | 74.25 s | 55.81% | 80.29% | 1 |
+| 89763 | 29.50 s | 40.00 s | 94.05% | 95.96% | 1 |
+| 89764 | 74.75 s | 54.00 s | 68.97% | 92.50% | 0 |
+| 89765 | 72.00 s | 66.00 s | 84.53% | 69.59% | 0 |
+
+The camera arm issued four redirects. Two produced fully verified
+crossings. Robot 1 crossed on 89762 and reached the far side at
+74.252 s during its assignment. Robot 3 did so on 89763 at
+41.002 s. One redirect ended on an invalidated assignment and one
+ended blocked.
+
+The vision-minus-LiDAR mean difference was -9.87 s in capped
+first-crossing time (95% CI -50.16 to +30.41 s, exact paired
+p = 0.5625). Five of six vision runs crossed versus six of six
+LiDAR runs. Mean coverage was 79.72% and 74.86%, respectively
+(paired difference +4.86 percentage points, 95% CI -19.92 to
++29.64). The repeated physical crossings support the mechanism.
+The aggregate comparison leaves its advantage over LiDAR uncertain.
+The benefit criterion remains unmet and the next training and baseline
+stages stay pending.
+
+[Reserved paired summary](../ros_gazebo/experiments/2026-12-16-aligned-doorway/reserved_summary.json)
+· [All 12 audited runs](../ros_gazebo/experiments/2026-12-16-aligned-doorway/reserved_evaluation_runs.csv).
