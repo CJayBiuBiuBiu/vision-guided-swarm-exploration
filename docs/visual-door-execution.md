@@ -251,3 +251,36 @@ crossings across the pair.
 
 [Patch 49 diagnostic results](../ros_gazebo/experiments/2026-12-16-scan-backed-doorway/evaluation_runs.csv)
 · [Diagnostic manifest](../ros_gazebo/experiments/2026-12-16-scan-backed-doorway/experiment_manifest.json).
+
+### Incremental observation of the exit
+
+Patch 50 confirms short visible segments of the fixed doorway axis.
+The scanner can discover the next portion of the route after the
+robot advances. The tracker stops or turns in place if there is no
+confirmed forward segment. The nominal scan-mapping range, the live
+clearance cutoff, and the local velocity shield use the prior values.
+Each exit command carries its scan map and is replayed in the audit.
+
+The 71323 and 89400 diagnostics reached 96.32% and 97.35%
+coverage at the 120 s cutoff. Two robots crossed in each run.
+The logs recorded no visual doorway redirections. One two-stage
+assignment stopped 0.49 m past the actual wall while satisfying
+the estimated-gate arrival rule. Another approached within
+0.22 m of the approach waypoint but remained off the gate
+centreline. Both cases motivate checking lateral alignment and
+adding enough forward travel to tolerate scan-grid quantisation
+of the wall position.
+
+[Patch 50 diagnostic results](../ros_gazebo/experiments/2026-12-16-incremental-doorway/evaluation_runs.csv)
+· [Diagnostic manifest](../ros_gazebo/experiments/2026-12-16-incremental-doorway/experiment_manifest.json).
+
+The reserved comparison uses six additional door layouts and paired
+120 s runs with alternating condition order. Both conditions use
+the same scan-backed approach, incremental exit, and shield. The
+registered arm can change the doorway selection using paired RGB
+evidence. The diagnostic gate requires an observed trajectory
+through the opening and at least 0.55 m beyond the divider during
+the visual reassignment. On reserved maps, measure crossing time
+with 120 s assigned to cases without a crossing. Report paired
+differences in that outcome alongside coverage, stalls and
+verified visual crossings.

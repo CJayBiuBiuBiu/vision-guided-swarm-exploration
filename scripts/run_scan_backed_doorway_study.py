@@ -23,7 +23,7 @@ from run_wait_aligned_training import PLAN, recover_probe_attempt
 from run_wait_margin_study import ROBOTS, audit_rechecks, node_log, verify_actions
 
 
-SOURCE_TREE = "a14175e0cb5505d6f10e6598171ee74c5d5c16c3"
+SOURCE_TREE = "2c6dbd051bd39aeff6f66e453914d23159173267"
 
 
 def reserved_geometry(index):
@@ -58,6 +58,37 @@ def prove(results, directory):
         results.append(item["result"]["verified_visual_crossings"])
     if not any(results):
         raise ValueError("A visual doorway crossing has yet to pass the diagnostic gate")
+
+
+def audit_exit_commands(events, geometry):
+    from doorway_traversal import confirmed_exit_waypoint
+    from exploration_coordinator import GRID_RES, Coordinator, configure_world
+    from passage_information import restore_map
+    from waypoint_visibility import passage_clearance_grid
+
+    configure_world("passage_audit")
+    planner = Coordinator.__new__(Coordinator)
+    current, count = {}, 0
+    for event in events:
+        kind, robot = event["event"], event.get("robot")
+        if kind == "door_attempt_start":
+            current[robot] = event
+        elif kind == "door_attempt_end":
+            current.pop(robot)
+        elif kind == "door_cross_waypoint":
+            record = current[robot]
+            if event["goal_id"] != record["goal_id"] or event["clearance_m"] <= 0.25:
+                raise ValueError("A short exit command lacks active safe clearance")
+            grid, _, _ = restore_map(event["map"])
+            origin = np.asarray(event["origin_xy"])
+            padded = passage_clearance_grid(grid, planner._cell_index(*origin))
+            expected = confirmed_exit_waypoint(
+                padded, planner._cell_index, origin, np.asarray(record["gate_xy"]),
+                np.asarray(record["normal"]), np.asarray(record["exit_xy"]), GRID_RES)
+            if expected is None or not np.allclose(expected, event["waypoint_xy"], rtol=0, atol=1e-9):
+                raise ValueError("The short exit command differs from its observed scan prefix")
+            count += 1
+    return count
 
 
 def audit_run(run, directory, geometry):
@@ -121,6 +152,7 @@ def audit_run(run, directory, geometry):
                 visual_door_redirects=counts["visual_door_redirects"],
                 verified_door_crossings=counts["verified_door_crossings"],
                 verified_visual_crossings=counts["verified_visual_crossings"],
+                audited_exit_waypoints=audit_exit_commands(events, geometry),
                 robot_crossings=json.dumps(crossings, sort_keys=True))
 
 

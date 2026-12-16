@@ -1,0 +1,159 @@
+diff --git a/turtlebot_ddpg/scripts/voronoi_exploration/doorway_traversal.py b/turtlebot_ddpg/scripts/voronoi_exploration/doorway_traversal.py
+index f4e3dc8..173b0cf 100644
+--- a/turtlebot_ddpg/scripts/voronoi_exploration/doorway_traversal.py
++++ b/turtlebot_ddpg/scripts/voronoi_exploration/doorway_traversal.py
+@@ -7,6 +7,7 @@ import numpy as np
+ from opening_probe import MAX_ROUTE_M, openings
+ from scan_mapping import bresenham_cells
+ from waypoint_visibility import passage_clearance_grid, waypoint_ray_blocked
++from active_passage import PASSAGE_APPROACH_LOOKAHEAD_M
+ 
+ 
+ APPROACH_M = 0.40
+@@ -24,6 +25,25 @@ def known_ray(grid, start, end):
+             and all(grid[y, x] == 1 for x, y in bresenham_cells(start, end)))
+ 
+ 
++def confirmed_exit_waypoint(grid, locate, pos, gate, normal, exit_point, resolution):
++    """Advance only along the observed prefix of the fixed exit direction."""
++    start = locate(*pos)
++    progress = float(np.dot(pos - gate, normal))
++    distance = float(np.dot(exit_point - gate, normal))
++    if progress < 0 and not known_ray(grid, start, locate(*gate)):
++        return None
++    for count in range(int(round(distance / resolution)), -1, -1):
++        advance = count * resolution
++        candidate = gate + advance * normal
++        if (advance - progress < resolution / 2
++                or math.dist(pos, candidate) > PASSAGE_APPROACH_LOOKAHEAD_M):
++            continue
++        end = locate(*candidate)
++        if end != start and known_ray(grid, start, end):
++            return candidate
++    return None
++
++
+ def find_door(grid, xs, ys, position, target, start, locate, planner, available, resolution,
+               camera_evidence=None):
+     """Choose among scan-supported doors and retain the LiDAR decision for comparison."""
+diff --git a/turtlebot_ddpg/scripts/voronoi_exploration/exploration_coordinator.py b/turtlebot_ddpg/scripts/voronoi_exploration/exploration_coordinator.py
+index 48e692a..016ed80 100755
+--- a/turtlebot_ddpg/scripts/voronoi_exploration/exploration_coordinator.py
++++ b/turtlebot_ddpg/scripts/voronoi_exploration/exploration_coordinator.py
+@@ -90,7 +90,7 @@ from opening_probe import (
+     ProbeGate, openings, probe_route)
+ from doorway_traversal import (
+     FINISH_M as DOOR_FINISH_M, RECHECK_S as DOOR_RECHECK_S, RESCAN_S as DOOR_RESCAN_S,
+-    crossed_gate, find_door, known_ray)
++    confirmed_exit_waypoint, crossed_gate, find_door)
+ from region_followup import (
+     MAX_CANDIDATES as REGION_MAX_CANDIDATES, MAX_GOALS as REGION_MAX_GOALS,
+     OVERLAP_RADIUS_M, WINDOW_S as REGION_WINDOW_S, RegionFollowup, travel_seconds)
+@@ -2298,19 +2298,6 @@ class Coordinator(object):
+         if reason is None and state['phase'] == 'approach' and math.dist(pos, approach) < PASSAGE_APPROACH_ARRIVAL_M:
+             state.update(phase='confirm', phase_at=now, progress_at=now)
+             self._door_event(name, 'door_approach_complete', xy=pos.tolist(), clearance_m=clearance)
+-        if reason is None and state['phase'] == 'confirm':
+-            start, gate_cell, exit_cell = (self._cell_index(*p) for p in (pos, gate, exit_point))
+-            grid = passage_clearance_grid(self.grid.copy(), start)
+-            if known_ray(grid, start, gate_cell) and known_ray(grid, gate_cell, exit_cell):
+-                state.update(phase='cross', phase_at=now, previous=pos.copy(), progress_at=now)
+-                self._door_event(name, 'door_cross_begin', xy=pos.tolist(), clearance_m=clearance)
+-            elif now - state['phase_at'] >= DOOR_RESCAN_S:
+-                reason = 'unconfirmed_exit'
+-            else:
+-                yaw = math.atan2(normal[1], normal[0])
+-                self.targets_pub[name].publish(Point(x=yaw, z=INSPECTION_Z))
+-                self.policy_waypoints.add(name)
+-                return True
+         if reason is None and state['phase'] == 'cross':
+             if np.dot(pos - gate, normal) < 0:
+                 state['crossed'] = False
+@@ -2319,15 +2306,33 @@ class Coordinator(object):
+             state['previous'] = pos.copy()
+             if math.dist(pos, exit_point) < PASSAGE_APPROACH_ARRIVAL_M:
+                 reason = 'reached' if state['crossed'] and np.dot(pos - gate, normal) >= DOOR_FINISH_M else 'missed_gate'
+-            else:
+-                start = self._cell_index(*pos)
+-                grid = passage_clearance_grid(self.grid.copy(), start)
+-                end = self._cell_index(*(exit_point if state['crossed'] else gate))
+-                if not known_ray(grid, start, end):
+-                    reason = 'blocked_exit'
++        waypoint = None
+         if reason is None:
+-            target = approach if state['phase'] == 'approach' else exit_point
+-            waypoint, _ = self._passage_short_waypoint(name, pos, target, known_only=True, goal_id=state['goal_id'])
++            if state['phase'] == 'approach':
++                waypoint, _ = self._passage_short_waypoint(
++                    name, pos, approach, known_only=True, goal_id=state['goal_id'])
++                if waypoint is None:
++                    reason = 'blocked'
++            else:
++                raw_grid = self.grid.copy()
++                padded = passage_clearance_grid(raw_grid, self._cell_index(*pos))
++                waypoint = confirmed_exit_waypoint(
++                    padded, self._cell_index, pos, gate, normal, exit_point, GRID_RES)
++                if waypoint is not None:
++                    state.pop('unconfirmed_at', None)
++                    if state['phase'] == 'confirm':
++                        state.update(phase='cross', previous=pos.copy(), progress_at=now)
++                        self._door_event(name, 'door_cross_begin', xy=pos.tolist(), clearance_m=clearance)
++                    self._door_event(name, 'door_cross_waypoint', origin_xy=pos.tolist(),
++                                     waypoint_xy=waypoint.tolist(), clearance_m=clearance,
++                                     map=map_evidence(raw_grid, self.xs, self.ys))
++                elif now - state.setdefault('unconfirmed_at', now) >= DOOR_RESCAN_S:
++                    reason = 'unconfirmed_exit'
++                else:
++                    yaw = math.atan2(normal[1], normal[0])
++                    self.targets_pub[name].publish(Point(x=yaw, z=INSPECTION_Z))
++                    self.policy_waypoints.add(name)
++                    return True
+             if self.current_goal_id.get(name) != state['goal_id']:
+                 waypoint, reason = None, 'invalidated'
+             if waypoint is not None:
+@@ -2336,7 +2341,6 @@ class Coordinator(object):
+                 if math.dist(pos, state['progress_xy']) >= MIN_PROGRESS_M:
+                     state.update(progress_at=now, progress_xy=pos.copy())
+                 return True
+-            reason = reason or 'blocked'
+         self._door_event(name, 'door_attempt_end', outcome=reason, phase=state['phase'],
+                          xy=pos.tolist(), clearance_m=clearance)
+         self.door_attempts.pop(name)
+diff --git a/turtlebot_ddpg/tests/test_doorway_traversal.py b/turtlebot_ddpg/tests/test_doorway_traversal.py
+index 845d083..79055ac 100644
+--- a/turtlebot_ddpg/tests/test_doorway_traversal.py
++++ b/turtlebot_ddpg/tests/test_doorway_traversal.py
+@@ -7,7 +7,7 @@ import unittest
+ import numpy as np
+ 
+ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts/voronoi_exploration"))
+-from doorway_traversal import crossed_gate, find_door, known_ray
++from doorway_traversal import confirmed_exit_waypoint, crossed_gate, find_door, known_ray
+ from exploration_coordinator import astar_grid
+ 
+ 
+@@ -58,6 +58,24 @@ class DoorwayTraversalTests(unittest.TestCase):
+         self.grid[23, 20] = 1
+         self.assertTrue(known_ray(self.grid, (20, 24), (20, 21)))
+ 
++    def test_exit_extends_only_as_forward_cells_become_observed(self):
++        gate = np.array([self.axis[20], self.axis[20]])
++        normal = np.array([0, -1])
++        target = gate + normal
++        self.grid[17, 20] = self.grid[16, 20] = self.grid[15, 20] = 0
++
++        def locate(x, y):
++            return int(x / 0.2), int(y / 0.2)
++
++        before = gate - 0.36 * normal
++        step = confirmed_exit_waypoint(self.grid, locate, before, gate, normal, target, 0.2)
++        self.assertGreater(float(np.dot(step - gate, normal)), 0)
++        self.assertLess(float(np.dot(step - gate, normal)), 0.6)
++        self.assertIsNone(confirmed_exit_waypoint(self.grid, locate, step, gate, normal, target, 0.2))
++        self.grid[15:18, 20] = 1
++        np.testing.assert_allclose(
++            confirmed_exit_waypoint(self.grid, locate, step, gate, normal, target, 0.2), target)
++
+ 
+ if __name__ == "__main__":
+     unittest.main()
