@@ -419,3 +419,28 @@ The reserve did not run with patch 52.
 
 [Patch 52 retests](../ros_gazebo/experiments/2026-12-16-doorway-failure-repair/patch52_retests.csv)
 · [Retest manifest](../ros_gazebo/experiments/2026-12-16-doorway-failure-repair/patch52_retest_manifest.json).
+
+Patch 53 uses the existing team exploration stall rule to
+consider an observed opening when the current frontier no longer
+leads toward it. The opening must have useful unknown space to
+explore and a known padded approach. The same fallback is
+available in both conditions. Before any translation through the
+door, the original exit confirmation and motion checks still run.
+
+| Seed | Coverage at 120 s | First crossing | Visual doorway crossings |
+| --- | ---: | ---: | ---: |
+| 89761 | 78.68% | 33.50 s | 0 |
+| 89762 | 96.03% | 56.75 s | 0 |
+| 89764 | 78.38% | 73.50 s | 0 |
+
+The stalled-layout retest recovered a physical crossing and
+all three maps recorded passage. The original visual assignments
+did not recur. The verification reran the targeted repair checks
+on the old turn and occupancy records before launching the fresh
+comparison. Those mechanical checks and the restored overall
+passage establish readiness for the comparison. The new
+comparison measures how often RGB genuinely redirects a robot
+through a doorway and whether the paired advantage is stable.
+
+[Patch 53 retests](../ros_gazebo/experiments/2026-12-16-doorway-failure-repair/patch53_retests.csv)
+· [Retest manifest](../ros_gazebo/experiments/2026-12-16-doorway-failure-repair/patch53_retest_manifest.json).

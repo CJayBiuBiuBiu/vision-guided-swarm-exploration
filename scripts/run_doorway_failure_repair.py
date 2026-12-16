@@ -17,7 +17,7 @@ from run_visual_causal_study import DDPG_SHA
 from run_wait_aligned_training import PLAN, recover_probe_attempt
 
 
-SOURCE_TREE = "38e33664a87c0b2fed69c6d1746b95e85a4741d6"
+SOURCE_TREE = "f1a404fe6970f97556fa297554ede259fcc6277a"
 FAILURE_SEEDS = (89761, 89762, 89764)
 
 
@@ -114,7 +114,7 @@ def main():
     subprocess.run(["git", "-C", project, "diff", "--quiet", "--", "turtlebot_ddpg",
                     "turtlebot3_description", "laser_filters"], check=True)
     if tree != SOURCE_TREE or Path(found).resolve() != package or digest(ddpg) != DDPG_SHA:
-        raise ValueError("Use the sourced patch 52 checkout and archived DDPG checkpoint")
+        raise ValueError("Use the sourced patch 53 checkout and archived DDPG checkpoint")
     sys.path.insert(0, str(package / "scripts/voronoi_exploration"))
     archived, evidence = archived_schedule(archive)
     output.mkdir(parents=True, exist_ok=True)
