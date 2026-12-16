@@ -1,0 +1,22 @@
+{
+  "actor_sha256": "24c3c2edf94593484cf36a596054cc0d0273f922e3039e2fbe5fdd4d45cff212",
+  "archived_launch_sha256": "66130723b776b39a4d97beba6c153e618a04a76887b617fc33fabcb49624fbe3",
+  "camera_sha256": "b3115535d34539e380d69335be76f7822ab2eeb9afab5a10674c951030217d21",
+  "coordinator_sha256": "0454bc3fcda7a9e367e365debd417ce895cb6c0711198dbe5ee577c57999d56a",
+  "run": {
+    "case_label": "registered",
+    "cue": "lidar",
+    "environment_seed": 89761,
+    "family": "door",
+    "horizon": 120,
+    "layout": "passage_audit",
+    "order": 1,
+    "rule_cue": "lidar",
+    "scene": "reserved_door_01",
+    "seed": 62600,
+    "stage": "eval",
+    "strategy": "margin",
+    "wait_mode": "cancel"
+  },
+  "world_sha256": "71c04e2c73eefad764d40b7a758774ce931e0a638927feef1eb561d8da04a217"
+}

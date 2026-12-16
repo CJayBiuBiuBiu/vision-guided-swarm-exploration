@@ -1,0 +1,100 @@
+{
+  "89761": {
+    "lidar_crossing_s": 67.502,
+    "original_attempts": 0,
+    "original_crossing_s": null,
+    "original_trace_sha256": "205aed5fe727e8e130e338b5d0346c6a2db08ba01831fb67d470f8bf37bdef2c",
+    "original_wait_outcomes": 5,
+    "probe_crossing_s": 102.502,
+    "probe_door_attempts": 2,
+    "probe_manifest_sha256": "c7399ce19a314b69f79a505c3f1f3c9e91850d0a9c3a1141b4629b6d40805196",
+    "probe_right_gate_counts": {
+      "candidate_observations": 90,
+      "padded_throat_rejections": 79
+    },
+    "probe_trace_sha256": "01df46ec2da106ea8f10cf46fd43847f4e05dc9cffce73f40279c4cd8255e9c3",
+    "probe_visual_redirects": 0
+  },
+  "89762": {
+    "attempt_outcome": {
+      "attempt_id": 11,
+      "elapsed_sim_s": 27.645,
+      "event": "outcome",
+      "outcome": "stuck",
+      "robot": "robot3",
+      "team_area_gain_m2": 9.200000000000003,
+      "team_area_m2": 30.320000000000007
+    },
+    "cross_begin": {
+      "clearance_m": 0.8820992112159729,
+      "elapsed_sim_s": 25.253,
+      "event": "door_cross_begin",
+      "goal_id": 15,
+      "robot": "robot3",
+      "xy": [
+        1.403126571682535,
+        0.4786327257365871
+      ]
+    },
+    "door_end": {
+      "clearance_m": 0.8009088039398193,
+      "elapsed_sim_s": 27.752,
+      "event": "door_attempt_end",
+      "goal_id": 15,
+      "outcome": "invalidated",
+      "phase": "cross",
+      "robot": "robot3",
+      "xy": [
+        1.4697547346435718,
+        0.40526948950057273
+      ]
+    },
+    "original_trace_sha256": "25148ac16204e5496bd836d5813c435268730f54059817dd3291e40fe8278f01",
+    "original_tracking_sha256": "dfdb4479deddf167440d5f7238002665a2dc1d72a0987dccd1a6d09e1d14f072",
+    "repaired_entry_command_is_stationary_turn": true,
+    "turn_sample": {
+      "angular_rps": -0.8,
+      "bearing_rad": -1.6632847785949707,
+      "distance_m": 0.7850162060891355,
+      "front_laser_m": 0.8679627180099487,
+      "linear_mps": 0.0,
+      "min_laser_m": 0.8679627180099487,
+      "requested_mps": 0.0,
+      "scan_s": 25.566,
+      "sim_s": 25.567,
+      "source": "passage_track",
+      "target_xy": [
+        1.5000000000000009,
+        -0.29999999999999966
+      ],
+      "xy": [
+        1.4073124325715283,
+        0.47952514947676506
+      ]
+    }
+  },
+  "89764": {
+    "approach_lost_s": 42.754,
+    "door_end": {
+      "clearance_m": 1.1606632471084595,
+      "elapsed_sim_s": 42.754,
+      "event": "door_attempt_end",
+      "goal_id": 16,
+      "outcome": "blocked",
+      "phase": "approach",
+      "robot": "robot2",
+      "xy": [
+        -3.2066392782211053,
+        0.7619772391861314
+      ]
+    },
+    "original_trace_sha256": "4472759e244246aa3f452e1962bb1885bb51b637ccf7122ad6bc23e2e1f4871e",
+    "padded_target_cell": 2,
+    "raw_target_cell": 1,
+    "repaired_approach_xy": [
+      -2.3,
+      0.10000000000000009
+    ],
+    "repaired_route_length_m": 1.365685424949238
+  }
+}

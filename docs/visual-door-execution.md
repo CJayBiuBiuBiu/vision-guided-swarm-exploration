@@ -352,3 +352,49 @@ stages stay pending.
 
 [Reserved paired summary](../ros_gazebo/experiments/2026-12-16-aligned-doorway/reserved_summary.json)
 · [All 12 audited runs](../ros_gazebo/experiments/2026-12-16-aligned-doorway/reserved_evaluation_runs.csv).
+
+## Replaying the three doorway failures
+
+On 89761 the registered arm issued 26 frontier assignments and
+started zero doorway attempts. The LiDAR run crossed the right
+opening at 67.502 s. An instrumented repeat of the registered
+configuration recorded 79 rejected observations out of 90 candidate
+observations near the right opening because the padded gate cell
+was unavailable. This count includes repeated observations. The
+original run has no candidate-map snapshots. The instrumented
+repeat crossed at 102.502 s without a visual redirect, showing
+variation across launches with the same declared seed.
+
+On 89762, robot 3's visual assignment entered the crossing stage
+with a bearing error of about 95 degrees. The geometric tracker
+commanded rotation with zero forward speed while fresh LiDAR
+clearance exceeded 0.86 m. The displacement watchdog marked
+the goal stuck at 27.645 s. That event invalidated the visual
+assignment before the robot could pass the divider.
+
+On 89764, robot 2 lost its approach at 42.754 s. The target cell
+remained free in the scan map and fell inside the padding of newly
+occupied neighbouring cells. The recorded snapshot yields a
+known padded approach at `(-2.30, 0.10)` m when the planner looks
+one cell further from the gate.
+
+Patch 52 can move to a confirmed standoff before it confirms the
+throat of a candidate opening. It replans the standoff when
+updated occupancy invalidates the original one. It aligns the
+robot using the existing stationary turn mode before it hands
+over to translation. It retains the original clearance thresholds,
+map padding, short-waypoint limit and watchdog timeouts. An
+uncertain candidate only authorises motion on the approach side.
+Exit translation still requires a known-free segment in the
+padded scan map.
+
+The retests reuse both Gazebo and environment seeds, world files,
+spawn poses and frozen checkpoints from the three original
+registered trials. The next reserve uses six further layouts,
+seeds 89820–89825, alternating condition order. The same
+controller runs in both conditions. RGB only affects doorway
+ranking in the registered condition.
+
+[Failure trace summary](../ros_gazebo/experiments/2026-12-16-doorway-failure-repair/failure_diagnosis.json)
+· [Instrumented replay manifest](../ros_gazebo/experiments/2026-12-16-doorway-failure-repair/probe_manifest.json)
+· [Frozen new-map schedule](../ros_gazebo/experiments/2026-12-16-doorway-failure-repair/reserved_manifest.json).
