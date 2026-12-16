@@ -1,0 +1,212 @@
+"""Re-evaluate scan-backed door selection before testing reserved paired maps."""
+
+import argparse
+from collections import Counter
+import fcntl
+import json
+import math
+from pathlib import Path
+import subprocess
+import sys
+
+import numpy as np
+
+from report_visual_door_pairs import passage_crossings
+from run_clearance_study import digest, preserve_json
+from run_dynamic_passage_study import ARENA, create_world, crossing_audit
+from run_matched_vision_training import csv_rows, threshold_time, trial, write_csv
+from run_policy_goal_retention import audit_decisions, read_json_lines
+from run_revised_visual_lidar_pairs import pair_plan
+from run_two_stage_doorway_validation import audit_stages
+from run_visual_causal_study import DDPG_SHA
+from run_wait_aligned_training import PLAN, recover_probe_attempt
+from run_wait_margin_study import ROBOTS, audit_rechecks, node_log, verify_actions
+
+
+SOURCE_TREE = "a14175e0cb5505d6f10e6598171ee74c5d5c16c3"
+
+
+def reserved_geometry(index):
+    wall = (-0.74, 0.52, -0.06, 0.28, -0.45, 0.80)[index]
+    left = (-2.01, -1.40, -2.10, -1.55, -2.19, -1.85)[index]
+    right = (1.32, 2.18, 1.46, 2.04, 1.37, 1.91)[index]
+    widths = ((0.94, 1.16), (1.22, 0.90), (0.88, 1.26),
+              (1.23, 0.96), (1.17, 1.04), (0.98, 1.18))[index]
+    openings = [[centre - width / 2, centre + width / 2]
+                for centre, width in zip((left, right), widths)]
+    edges = [ARENA[0], *(edge for gap in openings for edge in gap), ARENA[2]]
+    obstacles = [[edges[i], wall - 0.10, edges[i + 1], wall + 0.10] for i in (0, 2, 4)]
+    blocked = (1, 0, None, 1, None, 0)[index]
+    if blocked is not None:
+        lo, hi = openings[blocked]
+        obstacles.append([lo - 0.04, wall - 0.88, hi + 0.04, wall - 0.72])
+    return dict(arena=list(ARENA), wall_y=wall, openings=openings,
+                obstacles=obstacles, blocked_exit=blocked, spawn_y=4.35,
+                spawn_yaw=-math.pi / 2 + (index - 2.5) * 0.025)
+
+
+def prove(results, directory):
+    record = json.loads((directory / "experiment_manifest.json").read_text())
+    if record["stage"] != "diagnostics" or record["source_tree"] != SOURCE_TREE:
+        raise ValueError("The diagnostic stage must use the same deployed tree")
+    for run in record["runs"]:
+        seed = run["environment_seed"]
+        marker = directory / f"eval_{run['seed']}_registered_{seed}.complete.json"
+        item = json.loads(marker.read_text())
+        if any(item["result"][key] != value for key, value in run.items()):
+            raise ValueError("Diagnostic trial differs from its manifest")
+        results.append(item["result"]["verified_visual_crossings"])
+    if not any(results):
+        raise ValueError("A visual doorway crossing has yet to pass the diagnostic gate")
+
+
+def audit_run(run, directory, geometry):
+    from active_passage import MAX_IMAGE_AGE_S
+    from passage_information import MIN_GAIN_CELLS, restore_map, unknown_corridor_cells
+
+    rows = [row for row in csv_rows(directory / "metrics.csv")
+            if float(row["elapsed_sim_s"]) <= run["horizon"]]
+    events = read_json_lines(directory / "decisions.jsonl")
+    header = events[0]
+    visual = run["case_label"] == "registered"
+    if (not rows or not header["doorway_two_stage"] or header["rgb_passage_short_approach"]
+            or (header.get("rgb_passage_mode", "off") == "rerank") != visual
+            or header.get("rgb_passage_mirror", False)
+            or any(event["event"].startswith("gain_") for event in events)):
+        raise ValueError(f"Unexpected visual or traversal settings in {directory}")
+    logs = {name: node_log(directory, name + "_explorer") for name in ROBOTS}
+    if any(f"[{name}] safety shield: enabled=True" not in log for name, log in logs.items()):
+        raise ValueError(f"Missing LiDAR safety shield in {directory}")
+    common = verify_actions(run, directory)
+    common.update(audit_decisions(run, directory, logs))
+    common.update(audit_rechecks(run, directory, common["recheck_requests"]))
+    stages = audit_stages(events)
+    crossings = passage_crossings(rows, geometry)
+    counts, outcomes = Counter(), Counter()
+    for item in stages:
+        if item["elapsed_sim_s"] > run["horizon"]:
+            continue
+        phases = item["stages"]
+        terminal = phases.get("door_attempt_end")
+        end = terminal["elapsed_sim_s"] if terminal else run["horizon"]
+        outcomes[terminal["outcome"] if terminal else "open"] += 1
+        if (not item["visual_redirect"]) != (item["visual_evidence"] is None):
+            raise ValueError(f"Visual attribution disagrees with evidence in {directory}")
+        if item["visual_redirect"]:
+            evidence = item["visual_evidence"]
+            stamps = evidence["image_stamps"]
+            gate, baseline = item["gate_xy"], item["lidar_gate_xy"]
+            origin = item["origin_xy"]
+            grid, _, _ = restore_map(item["map"])
+            step = 0.20
+            xs = geometry["arena"][0] + (np.arange(grid.shape[1]) + 0.5) * step
+            ys = geometry["arena"][1] + (np.arange(grid.shape[0]) + 0.5) * step
+            if (not visual or len(stamps) != 2 or stamps != sorted(set(stamps))
+                    or any(not 0 <= item["control_stamp"] - stamp <= MAX_IMAGE_AGE_S for stamp in stamps)
+                    or (baseline is not None and math.dist(gate, baseline) <= 0.65)
+                    or evidence["score"]["clear_to_m"] < math.dist(origin, item["exit_xy"])
+                    or evidence["gain_cells"] < MIN_GAIN_CELLS
+                    or unknown_corridor_cells(grid, xs, ys, origin, gate, evidence["score"]) != evidence["gain_cells"]):
+                raise ValueError(f"Visual doorway reroute lacks matching evidence in {directory}")
+            counts["visual_door_redirects"] += 1
+        counted = (terminal is not None and terminal["outcome"] == "reached"
+                   and any(item["elapsed_sim_s"] <= event["wall_time_s"] <= event["far_side_time_s"] <= end
+                           for event in crossings if event["robot"] == item["robot"]))
+        counts["verified_door_crossings"] += counted
+        counts["verified_visual_crossings"] += counted and item["visual_redirect"]
+    common.update(crossing_audit(rows, geometry))
+    return dict(**common, at_horizon_coverage_pct=float(rows[-1]["coverage_pct"]),
+                at_horizon_time_to_90_s=threshold_time(rows, 90),
+                door_attempts=len(stages), door_attempt_outcomes=json.dumps(outcomes, sort_keys=True),
+                visual_door_redirects=counts["visual_door_redirects"],
+                verified_door_crossings=counts["verified_door_crossings"],
+                verified_visual_crossings=counts["verified_visual_crossings"],
+                robot_crossings=json.dumps(crossings, sort_keys=True))
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("stage", choices=("diagnostics", "reserved"))
+    for name in ("project", "source", "output"):
+        parser.add_argument(name, type=Path)
+    parser.add_argument("--diagnostics", type=Path)
+    flags = parser.add_mutually_exclusive_group()
+    flags.add_argument("--plan-only", action="store_true")
+    flags.add_argument("--audit-only", action="store_true")
+    args = parser.parse_args()
+    project, source, output = map(Path.resolve, (args.project, args.source, args.output))
+    if args.stage == "reserved" and not args.plan_only:
+        if args.diagnostics is None:
+            parser.error("supply the verified diagnostic output directory")
+        prove([], args.diagnostics)
+    package = project / "turtlebot_ddpg"
+    found = subprocess.check_output(["rospack", "find", "turtlebot_ddpg"], text=True).strip()
+    tree = subprocess.check_output(["git", "-C", project, "write-tree"], text=True).strip()
+    subprocess.run(["git", "-C", project, "diff", "--quiet", "--", "turtlebot_ddpg",
+                    "turtlebot3_description", "laser_filters"], check=True)
+    ddpg = package / "scripts/fd_replay/play_human_data/actormodel-450-500.h5"
+    if Path(found).resolve() != package or tree != SOURCE_TREE or digest(ddpg) != DDPG_SHA:
+        raise ValueError("Use the sourced patch 49 checkout and archived DDPG weights")
+    sys.path.insert(0, str(package / "scripts/voronoi_exploration"))
+    prior, inputs, evidence = pair_plan(source)
+    output.mkdir(parents=True, exist_ok=True)
+    with (Path.home() / ".vision_gazebo_experiment.lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        if args.stage == "diagnostics":
+            runs = [dict(run, order=1) for run in prior if run["case_label"] == "registered"]
+        else:
+            runs = []
+            template = inputs[prior[0]["scene"]]
+            for index in range(6):
+                scene = f"reserved_door_{index:02d}"
+                seed = 89760 + index
+                geometry = reserved_geometry(index)
+                world, mask = create_world(scene, geometry, output)
+                order = ("lidar", "registered") if index % 2 == 0 else ("registered", "lidar")
+                options = {}
+                for i, condition in enumerate(order, 1):
+                    runs.append(dict(prior[0], case_label=condition, scene=scene, environment_seed=seed, order=i))
+                    options[condition] = dict(template["options"][condition], world_name=world,
+                                              reference_obstacles_path=mask, experiment_seed=seed, gazebo_seed=seed)
+                    for robot, x in enumerate((-1.65, 0, 1.65), 1):
+                        options[condition].update({f"robot{robot}_x": x,
+                                                   f"robot{robot}_y": geometry["spawn_y"],
+                                                   f"robot{robot}_yaw": geometry["spawn_yaw"]})
+                inputs[scene] = dict(template, geometry=geometry, options=options)
+                evidence[scene] = dict(geometry=geometry, world_hash=digest(world), mask_hash=digest(mask))
+        preserve_json(output / "experiment_manifest.json", dict(
+            stage=args.stage, source_tree=tree, runs=runs, historical_and_world_inputs=evidence,
+            scripts={path.name: digest(path) for path in sorted(Path(__file__).parent.glob("*.py"))
+                     if not path.stem.endswith("_original")}))
+        if args.plan_only:
+            return
+
+        def configure(run, plan, package, rgb, directory, actor):
+            options = dict(inputs[run["scene"]]["options"][run["case_label"]], doorway_two_stage="true",
+                           rgb_passage_short_approach="false", rgb_passage_strategy="passive",
+                           metrics_path=directory / "metrics.csv",
+                           frontier_trace_path=directory / "decisions.jsonl",
+                           network_action_trace_path=directory / "actions.jsonl",
+                           local_tracking_trace_dir=directory / "local_tracking")
+            return [f"{name}:={value}" for name, value in options.items()]
+
+        def verify(run, directory):
+            return audit_run(run, directory, inputs[run["scene"]]["geometry"])
+
+        results = []
+        for run in runs:
+            scene = inputs[run["scene"]]
+            if not args.audit_only:
+                recover_probe_attempt(run, PLAN, package, scene["rgb"], output, scene["actor"], configure, verify)
+            result, _ = trial(run, PLAN, package, scene["rgb"], output, scene["actor"],
+                              configure=configure, audit=verify, audit_only=args.audit_only)
+            results.append(result)
+        for scene in {row["scene"] for row in results}:
+            if len({row["coverage_mask_sha256"] for row in results if row["scene"] == scene}) != 1:
+                raise ValueError(f"Paired masks differ for {scene}")
+        write_csv(output / "evaluation_runs.csv", results)
+        print("Verified visual crossings:", sum(r["verified_visual_crossings"] for r in results), flush=True)
+
+
+if __name__ == "__main__":
+    main()

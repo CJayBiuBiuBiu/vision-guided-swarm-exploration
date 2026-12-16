@@ -229,3 +229,25 @@ not pass the visual mechanism test.
 
 [Patch 48 diagnostic results](../ros_gazebo/experiments/2026-12-16-two-stage-doorway/evaluation_runs.csv)
 · [Diagnostic manifest](../ros_gazebo/experiments/2026-12-16-two-stage-doorway/experiment_manifest.json).
+
+### Scan-supported visual redirection
+
+Patch 49 requires 0.60 m of contiguous wall evidence on each side of
+the opening in the original scan grid. It uses the padded grid for
+clearance and planning. Both sensor conditions share the search,
+route and tracking rules. The camera arm can use a fresh pair of
+RGB observations to select a different candidate, including when the
+LiDAR-only rule would keep the existing frontier. The trace records
+the LiDAR decision, the visual evidence and the chosen opening.
+
+The 71323 run made one verified visual redirection to the right
+opening. Robot 1 reached the approach at 59.25 s with 0.739 m of
+LiDAR clearance. It held there and timed out while waiting to verify
+the exit. The exit target was about 1.54 m away, outside the 1.30 m
+default scan-mapping range at that pose. The other attempts also
+ended at exit confirmation. No visual redirection started in
+89400. Both runs passed their audits, with zero verified visual
+crossings across the pair.
+
+[Patch 49 diagnostic results](../ros_gazebo/experiments/2026-12-16-scan-backed-doorway/evaluation_runs.csv)
+· [Diagnostic manifest](../ros_gazebo/experiments/2026-12-16-scan-backed-doorway/experiment_manifest.json).

@@ -1,0 +1,225 @@
+diff --git a/turtlebot_ddpg/scripts/voronoi_exploration/doorway_traversal.py b/turtlebot_ddpg/scripts/voronoi_exploration/doorway_traversal.py
+index f028d36..f4e3dc8 100644
+--- a/turtlebot_ddpg/scripts/voronoi_exploration/doorway_traversal.py
++++ b/turtlebot_ddpg/scripts/voronoi_exploration/doorway_traversal.py
+@@ -15,6 +15,8 @@ FINISH_M = 0.75
+ GATE_LATERAL_M = 0.30
+ RECHECK_S = 0.50
+ RESCAN_S = 3.0
++MIN_WALL_FLANK_M = 0.60
++GATE_ASSOCIATION_M = 0.85
+ 
+ 
+ def known_ray(grid, start, end):
+@@ -22,36 +24,48 @@ def known_ray(grid, start, end):
+             and all(grid[y, x] == 1 for x, y in bresenham_cells(start, end)))
+ 
+ 
+-def find_door(grid, xs, ys, position, target, start, locate, planner, available, resolution):
+-    """Match a selected frontier to an observed opening on its approach route."""
+-    grid = passage_clearance_grid(grid, start)
+-    choices = []
++def find_door(grid, xs, ys, position, target, start, locate, planner, available, resolution,
++              camera_evidence=None):
++    """Choose among scan-supported doors and retain the LiDAR decision for comparison."""
++    padded = passage_clearance_grid(grid, start)
++    choices, visual = [], []
+     forward = target - position
+     for opening in openings(grid, start, resolution, MAX_ROUTE_M,
+-                            min_separation_m=0.20, min_unknown_cells=0):
++                            min_separation_m=0.20, min_unknown_cells=0,
++                            flank_cells=math.ceil(MIN_WALL_FLANK_M / resolution - 1e-9)):
+         gate = np.array([xs[opening.gate[0]], ys[opening.gate[1]]])
+         normal = np.asarray(opening.out)
+         approach, exit_point = gate - APPROACH_M * normal, gate + EXIT_M * normal
+         offset = target - gate
+         lateral = normal[0] * offset[1] - normal[1] * offset[0]
+-        if (np.dot(normal, forward) <= 0.20 or np.dot(position - gate, normal) >= 0
+-                or abs(lateral) > 0.85
+-                or np.dot(normal, target - gate) < -APPROACH_M
+-                or not available(gate, exit_point)):
++        associated = (np.dot(normal, forward) > 0.20 and abs(lateral) <= GATE_ASSOCIATION_M
++                      and np.dot(normal, offset) >= -APPROACH_M)
++        if (np.dot(position - gate, normal) >= 0 or not available(gate, exit_point)
++                or (not associated and camera_evidence is None)):
+             continue
+         destination = locate(*approach)
+-        if grid[destination[1], destination[0]] != 1:
++        if padded[destination[1], destination[0]] != 1 or padded[opening.gate[1], opening.gate[0]] != 1:
+             continue
+-        path = planner(grid, start, destination, allow_unknown=False, avoid_occupied_corners=True)
++        path = planner(padded, start, destination, allow_unknown=False, avoid_occupied_corners=True)
+         if not path:
+             continue
+         length = sum(math.dist(a, b) for a, b in zip(path, path[1:])) * resolution
+         # Keep the first leg on the entry side and cap the route from the robot.
+         if length + APPROACH_M + EXIT_M <= MAX_ROUTE_M and all(
+                 np.dot(np.array([xs[x], ys[y]]) - gate, normal) < 0 for x, y in path):
+-            choices.append((length, math.dist(gate, target), opening.gate,
+-                            (gate, normal, approach, exit_point)))
+-    return min(choices, key=lambda item: item[:3])[-1] if choices else None
++            choice = (length, math.dist(gate, target), opening.gate, (gate, normal, approach, exit_point))
++            if associated:
++                choices.append(choice)
++            evidence = camera_evidence(gate, exit_point) if camera_evidence is not None else None
++            if evidence is not None:
++                visual.append((evidence, choice))
++    baseline = min(choices, key=lambda item: item[:3]) if choices else None
++    if visual:
++        evidence, candidate = min(visual, key=lambda item: (-item[0]["gain_cells"], *item[1][:3]))
++        baseline_gate = baseline[-1][0] if baseline else None
++        if baseline is None or math.dist(candidate[-1][0], baseline_gate) > 0.65:
++            return candidate[-1], evidence, baseline_gate
++    return (baseline[-1], None, baseline[-1][0]) if baseline else None
+ 
+ 
+ def crossed_gate(previous, current, gate, normal):
+diff --git a/turtlebot_ddpg/scripts/voronoi_exploration/exploration_coordinator.py b/turtlebot_ddpg/scripts/voronoi_exploration/exploration_coordinator.py
+index d843d84..48e692a 100755
+--- a/turtlebot_ddpg/scripts/voronoi_exploration/exploration_coordinator.py
++++ b/turtlebot_ddpg/scripts/voronoi_exploration/exploration_coordinator.py
+@@ -2247,19 +2247,33 @@ class Coordinator(object):
+                     and self._retry_target_available(name, exit_point)
+                     and self._unreachable_target_available(name, exit_point))
+ 
+-        route = find_door(self.grid.copy(), self.xs, self.ys, pos, np.asarray(goal),
+-                          self._cell_index(*pos), self._cell_index, astar_grid, available, GRID_RES)
++        grid = self.grid.copy()
++
++        def visual_evidence(gate, exit_point):
++            score, stamps = fresh_score(self.passage_width_frames.get(name, ()), now, pos, gate)
++            if score is None or score['clear_to_m'] < math.dist(pos, exit_point):
++                return None
++            gain = unknown_corridor_cells(grid, self.xs, self.ys, pos, gate, score)
++            if gain < MIN_GAIN_CELLS:
++                return None
++            return dict(score=score, image_stamps=stamps, gain_cells=gain)
++
++        use_camera = self.rgb_passage_mode == 'rerank'
++        route = find_door(grid, self.xs, self.ys, pos, np.asarray(goal), self._cell_index(*pos),
++                          self._cell_index, astar_grid, available, GRID_RES,
++                          camera_evidence=visual_evidence if use_camera else None)
+         if route is None or self.current_goal_id.get(name) != goal_id:
+             return None
+-        gate, normal, approach, exit_point = route
+-        visual = self.passage_continuations.pop(name, None) is not None
++        (gate, normal, approach, exit_point), evidence, lidar_gate = route
+         state = dict(goal_id=goal_id, phase='approach', gate=gate, normal=normal,
+                      approach=approach, exit=exit_point, start=now, phase_at=now,
+                      progress_at=now, progress_xy=pos.copy(), previous=pos.copy(), crossed=False)
+         self.door_attempts[name] = state
+         self._door_event(name, 'door_attempt_start', anchor_xy=list(goal), origin_xy=pos.tolist(),
+-                         visual_redirect=visual, gate_xy=gate.tolist(), normal=normal.tolist(),
+-                         approach_xy=approach.tolist(), exit_xy=exit_point.tolist())
++                         visual_redirect=evidence is not None, gate_xy=gate.tolist(), normal=normal.tolist(),
++                         approach_xy=approach.tolist(), exit_xy=exit_point.tolist(), control_stamp=now,
++                         visual_evidence=evidence, lidar_gate_xy=None if lidar_gate is None else lidar_gate.tolist(),
++                         map=map_evidence(grid, self.xs, self.ys))
+         return state
+ 
+     def _advance_door_attempt(self, name, pos):
+@@ -4039,7 +4053,7 @@ td, th {{ border: 1px solid #ccc; padding: 6px 14px; text-align: left; }}
+                         if inspection_choice is not None:
+                             best_index, selected_path = inspection_choice
+                             selection_source = 'passage_inspection'
+-                        elif self.rgb_passage_mode != 'off':
++                        elif self.rgb_passage_mode != 'off' and not self.doorway_two_stage:
+                             best_index, selected_path = self._passage_target(
+                                 name, pos, best_index,
+                                 self._route_available_indices(name, frontiers, np.flatnonzero(owner == i)),
+diff --git a/turtlebot_ddpg/scripts/voronoi_exploration/opening_probe.py b/turtlebot_ddpg/scripts/voronoi_exploration/opening_probe.py
+index 63d4364..7a13e07 100644
+--- a/turtlebot_ddpg/scripts/voronoi_exploration/opening_probe.py
++++ b/turtlebot_ddpg/scripts/voronoi_exploration/opening_probe.py
+@@ -43,7 +43,7 @@ class ProbeGate:
+ 
+ 
+ def openings(grid, start, resolution, max_route_m=MAX_ROUTE_M, *,
+-             min_separation_m=0.50, min_unknown_cells=2):
++             min_separation_m=0.50, min_unknown_cells=2, flank_cells=2):
+     """Find observed free gaps between wall flanks, facing unexplored cells."""
+     target_steps = math.ceil(1.4 / resolution - 1e-9)
+     candidates = []
+@@ -60,9 +60,11 @@ def openings(grid, start, resolution, max_route_m=MAX_ROUTE_M, *,
+             occupied = np.flatnonzero(row == 2)
+             for left, right in zip(occupied, occupied[1:]):
+                 width = (right - left - 1) * resolution
+-                if not 0.39 <= width <= 1.41 or left < 1 or right + 1 >= len(row):
++                if (not 0.39 <= width <= 1.41
++                        or left + 1 < flank_cells or right + flank_cells > len(row)):
+                     continue
+-                if row[left - 1] != 2 or row[right + 1] != 2:
++                if not ((row[left + 1 - flank_cells:left + 1] == 2).all()
++                        and (row[right:right + flank_cells] == 2).all()):
+                     continue
+                 between = [i for i in range(left + 1, right) if row[i] == 1]
+                 if not between:
+diff --git a/turtlebot_ddpg/tests/test_doorway_traversal.py b/turtlebot_ddpg/tests/test_doorway_traversal.py
+new file mode 100644
+index 0000000..845d083
+--- /dev/null
++++ b/turtlebot_ddpg/tests/test_doorway_traversal.py
+@@ -0,0 +1,63 @@
++"""Regressions for the common LiDAR geometry and its visual override."""
++
++from pathlib import Path
++import sys
++import unittest
++
++import numpy as np
++
++sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts/voronoi_exploration"))
++from doorway_traversal import crossed_gate, find_door, known_ray
++from exploration_coordinator import astar_grid
++
++
++class DoorwayTraversalTests(unittest.TestCase):
++    def setUp(self):
++        self.axis = (np.arange(40) + 0.5) * 0.2
++        self.grid = np.ones((40, 40), dtype=np.uint8)
++        self.pos = np.array([self.axis[20], self.axis[27]])
++        self.grid[20, :18] = self.grid[20, 24:] = 2
++
++    def choose(self, target, camera=None):
++        def locate(x, y):
++            return int(x / 0.2), int(y / 0.2)
++
++        return find_door(self.grid, self.axis, self.axis, self.pos, np.array(target),
++                         locate(*self.pos), locate, astar_grid, lambda *_: True, 0.2,
++                         camera_evidence=camera)
++
++    def test_camera_can_change_the_choice_but_uses_the_same_scan_geometry(self):
++        toward = [self.axis[20], self.axis[19]]
++        unrelated = [self.axis[32], self.axis[27]]
++        evidence = {"gain_cells": 8}
++        route, source, lidar_gate = self.choose(toward)
++        self.assertIsNone(source)
++        self.assertIsNone(self.choose(unrelated))
++        redirected, source, lidar_gate = self.choose(unrelated, lambda *_: evidence)
++        self.assertEqual(source, evidence)
++        self.assertIsNone(lidar_gate)
++        np.testing.assert_allclose(route, redirected)
++        self.assertIsNone(self.choose(toward, lambda *_: evidence)[1])
++
++    def test_short_obstacle_blobs_are_not_wall_flanks(self):
++        self.grid[:] = 1
++        self.grid[20, 16:18] = self.grid[20, 24:26] = 2
++        self.assertIsNone(self.choose([self.axis[20], self.axis[19]], lambda *_: {"gain_cells": 15}))
++
++    def test_approach_and_wall_crossing_are_distinct(self):
++        gate = np.array([1.0, 1.0])
++        normal = np.array([0, -1])
++        previous = np.array([1.1, 1.5])
++        self.assertFalse(crossed_gate(previous, np.array([1.1, 1.1]), gate, normal))
++        self.assertFalse(crossed_gate(previous, np.array([2.0, 0.9]), gate, normal))
++        self.assertTrue(crossed_gate(previous, np.array([1.1, 0.9]), gate, normal))
++
++    def test_unknown_exit_cells_cannot_authorize_crossing(self):
++        self.grid[23, 20] = 0
++        self.assertFalse(known_ray(self.grid, (20, 24), (20, 21)))
++        self.grid[23, 20] = 1
++        self.assertTrue(known_ray(self.grid, (20, 24), (20, 21)))
++
++
++if __name__ == "__main__":
++    unittest.main()
