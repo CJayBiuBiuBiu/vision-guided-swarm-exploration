@@ -1,0 +1,22 @@
+{
+  "seed": 89822,
+  "observed_map_time_s": 62.751,
+  "method": "counterfactual coordinator replay with no active frontier",
+  "candidate_log_sha256": "2bc33290e1d81b75b42d169f05df42108d23a081412876de887004214a9a8333",
+  "eligible_after_wait": {
+    "robot": "robot2",
+    "goal": null,
+    "goal_id": null,
+    "gate": [
+      -1.6999999999999975,
+      0.10000000000000409
+    ],
+    "opportunity": "idle",
+    "entry_cost_m": 1.5656854249492382,
+    "entry_budget_m": 4.0,
+    "opportunity_gain_cells": 63
+  },
+  "without_wait": [],
+  "stale_wait": [],
+  "at_minimum_clearance": []
+}

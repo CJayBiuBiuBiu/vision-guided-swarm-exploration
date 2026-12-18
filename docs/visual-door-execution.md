@@ -788,9 +788,42 @@ at 34.504 s and 35.751 s. Their coverage was 95.92% and 92.00%.
 On 89823 they first crossed at 64.502 s and 89.001 s. Their
 coverage was 84.26% and 61.91%. The visual runs used the ordinary
 scan-backed selection for both first crossings. Neither had a
-verified crossing during a visual redirect. In both runs the
-directional fallback had no opportunity to act. The earlier
-recorded reversal provides the direct test of its invariant.
-The remaining four paired layouts follow the same frozen schedule.
+verified crossing during a visual redirect. Neither visual run
+issued an opportunistic doorway assignment. The earlier recorded
+reversal provides the direct test of the directional check.
 
 [Four focused retests](../ros_gazebo/experiments/2026-12-18-doorway-selection/guarded_focused_summary.json).
+
+The final 12-run comparison reused the four focus runs and
+completed the remaining four pairs. All 12 passed the audit.
+It recorded seven short-entry opportunities and no idle
+opportunities. A separate counterfactual replay used the
+recorded 89822 map and the same pose with the active frontier
+removed. A recent wait with fresh clearance enabled a known
+1.57 m entry, while an expired wait or clearance at 0.25 m
+prevented the selection. This replay verifies eligibility
+without claiming a live crossing through that entry.
+
+| Seed | LiDAR first crossing | Visual first crossing | LiDAR coverage | Visual coverage |
+| --- | ---: | ---: | ---: | ---: |
+| 89820 | 35.51 s | No crossing | 97.31% | 64.54% |
+| 89821 | 30.00 s | 33.25 s | 92.13% | 64.19% |
+| 89822 | 35.75 s | 34.50 s | 92.00% | 95.92% |
+| 89823 | 89.00 s | 64.50 s | 61.91% | 84.26% |
+| 89824 | 46.50 s | 68.01 s | 84.68% | 53.51% |
+| 89825 | 77.75 s | 112.50 s | 73.93% | 53.89% |
+
+The capped mean time to the first crossing was 72.13 s in the
+visual condition and 52.42 s in the LiDAR condition. The paired
+difference was +19.71 s (95% CI -19.81 to +59.23 s, exact
+paired p = 0.28125). Visual coverage averaged 69.39% and
+LiDAR coverage averaged 83.66%. The only visual redirect
+started on 89822 after the first crossing and ended without
+another verified passage. The comparison did not satisfy the
+conditions for a stable visual advantage. Independent training
+and strong-baseline comparisons remain pending.
+
+[Guarded comparison](../ros_gazebo/experiments/2026-12-18-doorway-selection/guarded_summary.json)
+· [All 12 guarded runs](../ros_gazebo/experiments/2026-12-18-doorway-selection/guarded_evaluation_runs.csv)
+· [Idle eligibility replay](../ros_gazebo/experiments/2026-12-18-doorway-selection/seed_89822_idle_gate_replay.json)
+· [Raw output checksums](../ros_gazebo/experiments/2026-12-18-doorway-selection/guarded_raw_sha256.txt).
