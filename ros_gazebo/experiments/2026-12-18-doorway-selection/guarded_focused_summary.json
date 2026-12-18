@@ -1,0 +1,389 @@
+{
+  "manifest_sha256": "e4973f746d06a0d8245db063481c31285fcde03d30a56f43611e9794eef1afc4",
+  "paired_runs": [
+    {
+      "capped_time_difference_s": -1.2469999999999999,
+      "coverage_difference_pct": 3.923100000000005,
+      "lidar": {
+        "attempts": [
+          {
+            "anchor_xy": [
+              -3.0999999999999996,
+              -0.09999999999999964
+            ],
+            "approach_xy": [
+              -1.2999999999999998,
+              0.5000000000000006
+            ],
+            "elapsed_sim_s": 23.258,
+            "gate_xy": [
+              -1.2999999999999998,
+              0.10000000000000053
+            ],
+            "goal_id": 18,
+            "normal": [
+              0,
+              -1
+            ],
+            "opportunity": "short_entry",
+            "robot": "robot1",
+            "visual_redirect": false
+          }
+        ],
+        "capped_crossing_s": 35.751,
+        "condition": "lidar",
+        "coverage_pct": 92.0,
+        "crossing_events": [
+          {
+            "direction": "north_to_south",
+            "far_side_time_s": 35.751,
+            "gate": 1,
+            "robot": "robot2",
+            "wall_time_s": 30.17028001068048,
+            "wall_x_m": 1.6595030415296095
+          },
+          {
+            "direction": "north_to_south",
+            "far_side_time_s": 41.751,
+            "gate": 0,
+            "robot": "robot1",
+            "wall_time_s": 32.2134368811488,
+            "wall_x_m": -1.349503979841732
+          }
+        ],
+        "decisions_sha256": "94429734368fa5a2ada36ac93185a8b12ce34c2a916e8fb4f6822802862f2255",
+        "first_crossing_s": 35.751,
+        "first_door_task_s": 23.258,
+        "first_opportunity_s": 23.258,
+        "mask": "615ad9a6078124c3580a7bf2b099f96f7836204c3e4385467ddabeff10953612",
+        "near_clearance_entries": 2,
+        "opportunity_count": 1,
+        "opportunity_modes": [
+          "short_entry"
+        ],
+        "path_m": 44.9955,
+        "robots_crossing": 2,
+        "run": "eval_62600_lidar_89822.vd_fs7vs",
+        "scene": "fresh_door_02",
+        "seed": 89822,
+        "stalls": 6,
+        "time_to_90_s": 101.751,
+        "time_to_97_s": null,
+        "visual_crossings": 0,
+        "visual_redirects": 0
+      },
+      "seed": 89822,
+      "visual": {
+        "attempts": [
+          {
+            "anchor_xy": [
+              1.7000000000000002,
+              -0.8999999999999995
+            ],
+            "approach_xy": [
+              2.1000000000000005,
+              0.3000000000000004
+            ],
+            "elapsed_sim_s": 27.757,
+            "gate_xy": [
+              2.1000000000000005,
+              -0.09999999999999964
+            ],
+            "goal_id": 21,
+            "normal": [
+              0,
+              -1
+            ],
+            "opportunity": null,
+            "robot": "robot3",
+            "visual_redirect": false
+          },
+          {
+            "anchor_xy": [
+              -1.2999999999999998,
+              -0.5
+            ],
+            "approach_xy": [
+              -1.4999999999999996,
+              0.5000000000000006
+            ],
+            "elapsed_sim_s": 36.762,
+            "gate_xy": [
+              -1.4999999999999996,
+              0.10000000000000053
+            ],
+            "goal_id": 22,
+            "normal": [
+              0,
+              -1
+            ],
+            "opportunity": null,
+            "robot": "robot1",
+            "visual_redirect": false
+          },
+          {
+            "anchor_xy": [
+              3.500000000000001,
+              -1.5
+            ],
+            "approach_xy": [
+              2.1000000000000005,
+              0.3000000000000004
+            ],
+            "elapsed_sim_s": 111.004,
+            "gate_xy": [
+              2.1000000000000005,
+              -0.09999999999999964
+            ],
+            "goal_id": 27,
+            "normal": [
+              0,
+              -1
+            ],
+            "opportunity": null,
+            "robot": "robot2",
+            "visual_redirect": true
+          }
+        ],
+        "capped_crossing_s": 34.504,
+        "condition": "registered",
+        "coverage_pct": 95.9231,
+        "crossing_events": [
+          {
+            "direction": "north_to_south",
+            "far_side_time_s": 34.504,
+            "gate": 1,
+            "robot": "robot3",
+            "wall_time_s": 30.850271515208238,
+            "wall_x_m": 2.0546989823774897
+          },
+          {
+            "direction": "north_to_south",
+            "far_side_time_s": 64.753,
+            "gate": 0,
+            "robot": "robot1",
+            "wall_time_s": 55.01510429124127,
+            "wall_x_m": -1.4059622218814474
+          }
+        ],
+        "decisions_sha256": "9cf7ee9578d94876f7decf435d6c281c4646f63590b8a02383caccc086eee807",
+        "first_crossing_s": 34.504,
+        "first_door_task_s": 27.757,
+        "first_opportunity_s": null,
+        "mask": "615ad9a6078124c3580a7bf2b099f96f7836204c3e4385467ddabeff10953612",
+        "near_clearance_entries": 1,
+        "opportunity_count": 0,
+        "opportunity_modes": [],
+        "path_m": 48.9843,
+        "robots_crossing": 2,
+        "run": "eval_62600_registered_89822.hcqcohds",
+        "scene": "fresh_door_02",
+        "seed": 89822,
+        "stalls": 5,
+        "time_to_90_s": 99.753,
+        "time_to_97_s": null,
+        "visual_crossings": 0,
+        "visual_redirects": 1
+      }
+    },
+    {
+      "capped_time_difference_s": -24.49900000000001,
+      "coverage_difference_pct": 22.352900000000005,
+      "lidar": {
+        "attempts": [
+          {
+            "anchor_xy": [
+              -1.2999999999999998,
+              0.9000000000000004
+            ],
+            "approach_xy": [
+              -2.0999999999999996,
+              1.1
+            ],
+            "elapsed_sim_s": 41.001999999999995,
+            "gate_xy": [
+              -2.0999999999999996,
+              0.7000000000000002
+            ],
+            "goal_id": 3,
+            "normal": [
+              0,
+              -1
+            ],
+            "opportunity": null,
+            "robot": "robot1",
+            "visual_redirect": false
+          },
+          {
+            "anchor_xy": [
+              1.9000000000000004,
+              0.10000000000000053
+            ],
+            "approach_xy": [
+              1.5000000000000009,
+              1.3000000000000003
+            ],
+            "elapsed_sim_s": 62.751,
+            "gate_xy": [
+              1.5000000000000009,
+              0.9000000000000004
+            ],
+            "goal_id": 8,
+            "normal": [
+              0,
+              -1
+            ],
+            "opportunity": null,
+            "robot": "robot3",
+            "visual_redirect": false
+          }
+        ],
+        "capped_crossing_s": 89.001,
+        "condition": "lidar",
+        "coverage_pct": 61.9118,
+        "crossing_events": [
+          {
+            "direction": "north_to_south",
+            "far_side_time_s": 89.001,
+            "gate": 1,
+            "robot": "robot3",
+            "wall_time_s": 84.88889171310365,
+            "wall_x_m": 1.5667735612847842
+          }
+        ],
+        "decisions_sha256": "1366893b17a4425b691a3312834971d2837c8e4eb135a37736c6415f52b3596e",
+        "first_crossing_s": 89.001,
+        "first_door_task_s": 41.001999999999995,
+        "first_opportunity_s": null,
+        "mask": "ba98ca9af07837237d4d64a83f8b22f5820a70c65876594973cbb994863cd8a7",
+        "near_clearance_entries": 1,
+        "opportunity_count": 0,
+        "opportunity_modes": [],
+        "path_m": 37.6787,
+        "robots_crossing": 1,
+        "run": "eval_62600_lidar_89823.2kzk8uw_",
+        "scene": "fresh_door_03",
+        "seed": 89823,
+        "stalls": 6,
+        "time_to_90_s": null,
+        "time_to_97_s": null,
+        "visual_crossings": 0,
+        "visual_redirects": 0
+      },
+      "seed": 89823,
+      "visual": {
+        "attempts": [
+          {
+            "anchor_xy": [
+              -1.6999999999999997,
+              0.10000000000000053
+            ],
+            "approach_xy": [
+              -2.0999999999999996,
+              1.5000000000000004
+            ],
+            "elapsed_sim_s": 48.003,
+            "gate_xy": [
+              -2.0999999999999996,
+              1.1000000000000005
+            ],
+            "goal_id": 17,
+            "normal": [
+              0,
+              -1
+            ],
+            "opportunity": null,
+            "robot": "robot1",
+            "visual_redirect": false
+          },
+          {
+            "anchor_xy": [
+              1.9000000000000004,
+              0.9000000000000004
+            ],
+            "approach_xy": [
+              4.900000000000001,
+              1.5
+            ],
+            "elapsed_sim_s": 74.012,
+            "gate_xy": [
+              4.500000000000001,
+              1.5
+            ],
+            "goal_id": 20,
+            "normal": [
+              -1,
+              0
+            ],
+            "opportunity": null,
+            "robot": "robot3",
+            "visual_redirect": false
+          },
+          {
+            "anchor_xy": [
+              -0.09999999999999964,
+              0.9000000000000004
+            ],
+            "approach_xy": [
+              -0.2999999999999998,
+              1.5000000000000004
+            ],
+            "elapsed_sim_s": 98.252,
+            "gate_xy": [
+              -0.2999999999999998,
+              1.1000000000000005
+            ],
+            "goal_id": 36,
+            "normal": [
+              0,
+              -1
+            ],
+            "opportunity": null,
+            "robot": "robot3",
+            "visual_redirect": false
+          }
+        ],
+        "capped_crossing_s": 64.502,
+        "condition": "registered",
+        "coverage_pct": 84.2647,
+        "crossing_events": [
+          {
+            "direction": "north_to_south",
+            "far_side_time_s": 64.502,
+            "gate": 0,
+            "robot": "robot1",
+            "wall_time_s": 60.66898688780878,
+            "wall_x_m": -2.0693368885393024
+          },
+          {
+            "direction": "north_to_south",
+            "far_side_time_s": 108.006,
+            "gate": 0,
+            "robot": "robot2",
+            "wall_time_s": 103.94134647340978,
+            "wall_x_m": -1.9960286599622619
+          }
+        ],
+        "decisions_sha256": "b147ccf2a84d299838a246b1c555e5ade6a9948d405fef593dc7a0cc11fb86e3",
+        "first_crossing_s": 64.502,
+        "first_door_task_s": 48.003,
+        "first_opportunity_s": null,
+        "mask": "ba98ca9af07837237d4d64a83f8b22f5820a70c65876594973cbb994863cd8a7",
+        "near_clearance_entries": 1,
+        "opportunity_count": 0,
+        "opportunity_modes": [],
+        "path_m": 47.0294,
+        "robots_crossing": 2,
+        "run": "eval_62600_registered_89823.uxa9796n",
+        "scene": "fresh_door_03",
+        "seed": 89823,
+        "stalls": 4,
+        "time_to_90_s": null,
+        "time_to_97_s": null,
+        "visual_crossings": 0,
+        "visual_redirects": 0
+      }
+    }
+  ],
+  "scope": "guarded_retest_of_89822_and_89823"
+}

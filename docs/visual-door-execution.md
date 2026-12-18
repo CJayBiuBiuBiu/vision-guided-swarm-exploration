@@ -781,3 +781,16 @@ The manifest retains all six scheduled pairs so later runs can
 reuse the completed focus trials.
 
 [89822 reverse-entry replay](../ros_gazebo/experiments/2026-12-18-doorway-selection/seed_89822_reverse_entry_replay.json).
+
+The focused retest recorded completed crossings in both conditions
+on both maps. On 89822 the visual and LiDAR conditions first crossed
+at 34.504 s and 35.751 s. Their coverage was 95.92% and 92.00%.
+On 89823 they first crossed at 64.502 s and 89.001 s. Their
+coverage was 84.26% and 61.91%. The visual runs used the ordinary
+scan-backed selection for both first crossings. Neither had a
+verified crossing during a visual redirect. In both runs the
+directional fallback had no opportunity to act. The earlier
+recorded reversal provides the direct test of its invariant.
+The remaining four paired layouts follow the same frozen schedule.
+
+[Four focused retests](../ros_gazebo/experiments/2026-12-18-doorway-selection/guarded_focused_summary.json).
