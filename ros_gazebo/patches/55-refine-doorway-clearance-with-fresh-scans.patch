@@ -1,0 +1,276 @@
+diff --git a/turtlebot_ddpg/launch/gazebo_research_experiment.launch b/turtlebot_ddpg/launch/gazebo_research_experiment.launch
+index 3069dd4..b9d4c61 100644
+--- a/turtlebot_ddpg/launch/gazebo_research_experiment.launch
++++ b/turtlebot_ddpg/launch/gazebo_research_experiment.launch
+@@ -18,6 +18,7 @@
+   <arg name="rgb_passage_mirror" default="false"/>
+   <arg name="rgb_passage_short_approach" default="false"/>
+   <arg name="doorway_two_stage" default="false"/>
++  <arg name="doorway_fine_clearance" default="false"/>
+   <arg name="depth_velocity_unregistered" default="false"/>
+   <arg name="rgb_passage_strategy" default="passive"/>
+   <arg name="world_name"
+@@ -234,6 +235,7 @@
+     <param name="rgb_passage_mirror" value="$(arg rgb_passage_mirror)"/>
+     <param name="rgb_passage_short_approach" value="$(arg rgb_passage_short_approach)"/>
+     <param name="doorway_two_stage" value="$(arg doorway_two_stage)"/>
++    <param name="doorway_fine_clearance" value="$(arg doorway_fine_clearance)"/>
+     <param name="rgb_passage_strategy" value="$(arg rgb_passage_strategy)"/>
+     <param name="reference_obstacles_path" value="$(arg reference_obstacles_path)" type="str"/>
+     <param name="depth_corridor_mode" value="$(arg depth_corridor_mode)"/>
+diff --git a/turtlebot_ddpg/scripts/voronoi_exploration/doorway_refinement.py b/turtlebot_ddpg/scripts/voronoi_exploration/doorway_refinement.py
+new file mode 100644
+index 0000000..cea3b49
+--- /dev/null
++++ b/turtlebot_ddpg/scripts/voronoi_exploration/doorway_refinement.py
+@@ -0,0 +1,84 @@
++"""Recheck a short doorway segment at a finer resolution with live LiDAR."""
++
++import math
++
++import numpy as np
++from scipy.ndimage import binary_dilation
++
++from active_passage import PASSAGE_APPROACH_LOOKAHEAD_M
++from depth_corridor import LASER_ORIGIN
++from doorway_traversal import confirmed_exit_waypoint
++from near_goal_tracking import MAX_SCAN_AGE_S
++from scan_mapping import bresenham_cells
++
++
++def focused_grid(scans, gate, coarse_resolution, now):
++    recent = [s for s in scans if 0 <= now - s["stamp"] <= MAX_SCAN_AGE_S + 1e-9]
++    resolution = coarse_resolution / 4
++    half_cells = math.ceil((2 * PASSAGE_APPROACH_LOOKAHEAD_M) / resolution)
++    shape = (2 * half_cells + 1, 2 * half_cells + 1)
++    edge = gate - (half_cells + .5) * resolution
++    free = np.zeros(shape, dtype=bool)
++    hits = np.zeros_like(free)
++
++    def locate(x, y):
++        return math.floor((x - edge[0]) / resolution), math.floor((y - edge[1]) / resolution)
++
++    stamps = set()
++    for scan in recent:
++        yaw = scan["yaw"]
++        origin = np.asarray(scan["xy"]) + LASER_ORIGIN[0] * np.array([math.cos(yaw), math.sin(yaw)])
++        start = locate(*origin)
++        if not all(0 <= i < n for i, n in zip(start, shape)):
++            continue
++        ranges = np.asarray(scan["ranges"], dtype=float)
++        indexes = np.flatnonzero((ranges >= scan["range_min"]) & ~np.isnan(ranges))
++        if indexes.size == 0:
++            continue
++        stamps.add(scan["stamp"])
++        angles = yaw + scan["angle_min"] + scan["angle_increment"] * indexes
++        distances = np.minimum(ranges[indexes], scan["range_max"])
++        endpoints = origin + distances[:, None] * np.column_stack((np.cos(angles), np.sin(angles)))
++        for xy, distance in zip(endpoints, ranges[indexes]):
++            end = locate(*xy)
++            measured = distance < scan["range_max"] - 1e-3
++            for x, y in bresenham_cells(start, end):
++                if not (0 <= x < shape[1] and 0 <= y < shape[0]):
++                    break
++                if measured and (x, y) == end:
++                    hits[y, x] = True
++                else:
++                    free[y, x] = True
++    if len(stamps) < 2:
++        return None
++    # The scan map has a circular one-cell margin, followed by a square
++    # one-cell passage margin. Apply the same distances on the finer grid.
++    radius = round(coarse_resolution / resolution)
++    offsets = np.arange(-radius, radius + 1)
++    disk = offsets[:, None] ** 2 + offsets ** 2 <= radius ** 2
++    occupied = binary_dilation(binary_dilation(hits, structure=disk),
++                               structure=np.ones_like(disk))
++    grid = np.where(occupied, 2, free.astype(np.uint8))
++    return grid, locate, resolution
++
++
++def fine_exit_waypoint(scans, pos, gate, normal, exit_point, coarse_resolution, now):
++    focused = focused_grid(scans, gate, coarse_resolution, now)
++    if focused is None:
++        return None
++    grid, locate, resolution = focused
++    start = locate(*pos)
++    if not (0 <= start[0] < grid.shape[1] and 0 <= start[1] < grid.shape[0]):
++        return None
++    lateral = np.array([-normal[1], normal[0]]) * resolution
++    progress = float(np.dot(pos - gate, normal))
++    options = []
++    for shift in (0, -1, 1, -2, 2):
++        offset = shift * lateral
++        waypoint = confirmed_exit_waypoint(grid, locate, pos, gate + offset, normal,
++                                           exit_point + offset, resolution)
++        if waypoint is not None:
++            advance = float(np.dot(waypoint - gate, normal))
++            if advance >= resolution and advance - progress >= coarse_resolution / 2 - 1e-9:
++                options.append((advance, -abs(shift), waypoint))
++    return max(options, key=lambda option: option[:2])[2] if options else None
+diff --git a/turtlebot_ddpg/scripts/voronoi_exploration/exploration_coordinator.py b/turtlebot_ddpg/scripts/voronoi_exploration/exploration_coordinator.py
+index 3b8935f..41ca63c 100755
+--- a/turtlebot_ddpg/scripts/voronoi_exploration/exploration_coordinator.py
++++ b/turtlebot_ddpg/scripts/voronoi_exploration/exploration_coordinator.py
+@@ -97,6 +97,7 @@ from region_followup import (
+     MAX_CANDIDATES as REGION_MAX_CANDIDATES, MAX_GOALS as REGION_MAX_GOALS,
+     OVERLAP_RADIUS_M, WINDOW_S as REGION_WINDOW_S, RegionFollowup, travel_seconds)
+ from motion_safety import recovery_succeeded
++from doorway_refinement import fine_exit_waypoint
+ from policy_goal import (
+     POLICY_IDLE_Z, POST_PROBE_RETRY_MODES, RECHECK_LIMIT_S, RECHECK_PROGRESS_EXTRA_S, WAIT_MODES,
+     WAIT_RETRY_ENFORCED_MODES, post_probe_retry_reason,
+@@ -521,6 +522,12 @@ class Coordinator(object):
+         self.rgb_passage_mirror = rospy.get_param('~rgb_passage_mirror', False)
+         self.rgb_passage_short_approach = rospy.get_param('~rgb_passage_short_approach', False)
+         self.doorway_two_stage = rospy.get_param('~doorway_two_stage', False)
++        self.doorway_fine_clearance = rospy.get_param('~doorway_fine_clearance', False)
++        if self.doorway_fine_clearance and (not self.doorway_two_stage or self.pose_source != 'gazebo_truth'
++                or rospy.get_param('~depth_camera_model', 'waffle_pi') != 'waffle_pi'):
++            raise ValueError('Fine doorway clearance requires traced two-stage navigation and Waffle Pi Gazebo poses')
++        self.door_refinement_scans = ({name: deque(maxlen=4) for name in self.robot_names}
++                                      if self.doorway_fine_clearance else None)
+         if self.doorway_two_stage and (self.mapping_mode != 'laser_scan'
+                 or self.rgb_passage_short_approach
+                 or not rospy.get_param('~frontier_trace_path', '')):
+@@ -580,7 +587,8 @@ class Coordinator(object):
+             self.depth_intrinsics = {}
+             self.depth_returns = {}
+             self.corridor_scan_returns = {}
+-        self.needs_sensor_pose = self.depth_corridor_mode != 'off' or self.rgb_passage_mode != 'off'
++        self.needs_sensor_pose = (self.depth_corridor_mode != 'off' or self.rgb_passage_mode != 'off'
++                                  or self.doorway_fine_clearance)
+         if self.needs_sensor_pose:
+             self.sensor_pose_lock = threading.Lock()
+             self.sensor_poses = {name: deque(maxlen=48) for name in self.robot_names}
+@@ -589,6 +597,8 @@ class Coordinator(object):
+         self.scan_ray_stride = max(1, int(rospy.get_param('~scan_ray_stride', 4)))
+         self.scan_inflation_cells = max(
+             0, int(rospy.get_param('~scan_inflation_cells', 1)))
++        if self.doorway_fine_clearance and self.scan_inflation_cells != 1:
++            raise ValueError('Fine doorway clearance requires the one-cell scan margin')
+         self.execution_path_cost_mode = rospy.get_param(
+             '~execution_path_cost_mode', 'euclidean')
+         if self.execution_path_cost_mode not in ('euclidean', 'line_risk'):
+@@ -1116,6 +1126,7 @@ class Coordinator(object):
+                 rgb_passage_mirror=self.rgb_passage_mirror,
+                 rgb_passage_short_approach=self.rgb_passage_short_approach,
+                 doorway_two_stage=self.doorway_two_stage,
++                doorway_fine_clearance=self.doorway_fine_clearance,
+                 reference_mask_override=self.reference_mask_override, **cue_metadata)
+             if self.wait_retries is not None:
+                 self.frontier_trace.record('wait_retry_mode', mode=self.wait_retry_mode)
+@@ -1269,6 +1280,21 @@ class Coordinator(object):
+         progress_guard = (self._observed_progress_lock
+                           if self.observed_free is not None else nullcontext())
+         with progress_guard:
++            if self.door_refinement_scans is not None:
++                stamp = msg.header.stamp.to_sec()
++                matched = self._nearest_sensor_pose(name, stamp)
++                if matched is not None:
++                    xyz, quat = matched
++                    qx, qy, qz, qw = quat
++                    matched_yaw = math.atan2(2 * (qw * qz + qx * qy),
++                                             1 - 2 * (qy * qy + qz * qz))
++                    samples = self.door_refinement_scans[name]
++                    if not samples or stamp > samples[-1]['stamp']:
++                        ranges = np.nan_to_num(np.asarray(msg.ranges), nan=0., posinf=effective_max, neginf=0.)
++                        samples.append(dict(stamp=stamp, xy=xyz[:2], yaw=matched_yaw,
++                                            ranges=ranges.tolist(), angle_min=msg.angle_min,
++                                            angle_increment=msg.angle_increment, range_min=msg.range_min,
++                                            range_max=effective_max))
+             processed = update_grid_from_scan(
+                 self.grid, position, yaw, msg.ranges, msg.angle_min,
+                 msg.angle_increment, msg.range_min, effective_max, ARENA,
+@@ -2330,6 +2356,7 @@ class Coordinator(object):
+             if math.dist(pos, exit_point) < PASSAGE_APPROACH_ARRIVAL_M:
+                 reason = 'reached' if state['crossed'] and np.dot(pos - gate, normal) >= DOOR_FINISH_M else 'missed_gate'
+         waypoint = None
++        refinement = {}
+         if reason is None:
+             if state['phase'] == 'approach':
+                 waypoint, _ = self._passage_short_waypoint(
+@@ -2352,6 +2379,12 @@ class Coordinator(object):
+                 padded = passage_clearance_grid(raw_grid, self._cell_index(*pos))
+                 waypoint = confirmed_exit_waypoint(
+                     padded, self._cell_index, pos, gate, normal, exit_point, GRID_RES)
++                if waypoint is None and self.door_refinement_scans is not None:
++                    with self._observed_progress_lock:
++                        scans = tuple(self.door_refinement_scans[name])
++                    waypoint = fine_exit_waypoint(scans, pos, gate, normal, exit_point, GRID_RES, now)
++                    if waypoint is not None:
++                        refinement = dict(refined_scans=scans, refined_at=now)
+                 if waypoint is not None:
+                     state.pop('unconfirmed_at', None)
+                     if state['phase'] == 'confirm':
+@@ -2403,7 +2436,7 @@ class Coordinator(object):
+                 if state['phase'] == 'cross':
+                     self._door_event(name, 'door_cross_waypoint', origin_xy=pos.tolist(),
+                                      waypoint_xy=waypoint.tolist(), clearance_m=clearance,
+-                                     map=map_evidence(raw_grid, self.xs, self.ys))
++                                     map=map_evidence(raw_grid, self.xs, self.ys), **refinement)
+                 self.targets_pub[name].publish(Point(x=waypoint[0], y=waypoint[1], z=PASSAGE_TRACK_Z))
+                 self.policy_waypoints.add(name)
+                 if math.dist(pos, state['progress_xy']) >= MIN_PROGRESS_M:
+diff --git a/turtlebot_ddpg/tests/test_doorway_refinement.py b/turtlebot_ddpg/tests/test_doorway_refinement.py
+new file mode 100644
+index 0000000..92f4eca
+--- /dev/null
++++ b/turtlebot_ddpg/tests/test_doorway_refinement.py
+@@ -0,0 +1,56 @@
++"""Check that a fine doorway still requires observed clearance at both margins."""
++
++import math
++from pathlib import Path
++import sys
++import unittest
++
++import numpy as np
++
++sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts/voronoi_exploration"))
++from depth_corridor import LASER_ORIGIN
++from doorway_refinement import fine_exit_waypoint
++
++
++class DoorwayRefinementTests(unittest.TestCase):
++    def scans(self, width):
++        pos = np.array([0., .46])
++        yaw = -math.pi / 2
++        origin = pos + LASER_ORIGIN[0] * np.array([0., -1.])
++        increment = math.pi / 180
++        angles = yaw + np.arange(360) * increment
++        ranges = np.full(360, np.inf)
++        south = np.sin(angles) < -1e-9
++        distances = -origin[1] / np.sin(angles[south])
++        crosses_wall = np.abs(distances * np.cos(angles[south])) >= width / 2
++        ranges[np.flatnonzero(south)[crosses_wall]] = distances[crosses_wall]
++        return pos, [dict(stamp=stamp, xy=pos.tolist(), yaw=yaw, ranges=ranges.tolist(),
++                          angle_min=0., angle_increment=increment, range_min=.12, range_max=3.5)
++                     for stamp in (1.0, 1.2)]
++
++    def next_waypoint(self, pos, scans, now=1.25):
++        return fine_exit_waypoint(scans, pos, np.array([0., 0.]), np.array([0., -1.]),
++                                  np.array([0., -1.2]), .2, now)
++
++    def test_dense_returns_support_a_short_exit_through_clearance(self):
++        pos, scans = self.scans(.94)
++        waypoint = self.next_waypoint(pos, scans)
++        self.assertIsNotNone(waypoint)
++        self.assertLess(waypoint[1], 0.)
++
++    def test_combined_padding_still_rejects_a_narrow_opening(self):
++        pos, scans = self.scans(.70)
++        self.assertIsNone(self.next_waypoint(pos, scans))
++
++    def test_missing_stale_and_unobserved_input_cannot_authorise_motion(self):
++        pos, scans = self.scans(.94)
++        self.assertIsNone(self.next_waypoint(pos, scans[:1]))
++        self.assertIsNone(self.next_waypoint(pos, scans, now=1.7))
++        for scan in scans:
++            scan["ranges"] = [0.] * 360
++        self.assertIsNone(self.next_waypoint(pos, scans))
++
++
++if __name__ == "__main__":
++    unittest.main()
++

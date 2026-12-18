@@ -1,0 +1,63 @@
+diff --git a/turtlebot_ddpg/scripts/voronoi_exploration/exploration_coordinator.py b/turtlebot_ddpg/scripts/voronoi_exploration/exploration_coordinator.py
+index 3b8935f..05f0a69 100755
+--- a/turtlebot_ddpg/scripts/voronoi_exploration/exploration_coordinator.py
++++ b/turtlebot_ddpg/scripts/voronoi_exploration/exploration_coordinator.py
+@@ -954,6 +954,12 @@ class Coordinator(object):
+         self.vision_observation_square_sum = 0.0
+         self.vision_direction_contrast_sum = 0.0
+         self.scan_ready = set()
++        self.doorway_scan_replay = None
++        self.doorway_scan_index = 0
++        if trace_path and os.environ.get('DOORWAY_SCAN_REPLAY') == '1':
++            self.doorway_scan_replay = open(os.path.join(os.path.dirname(trace_path),
++                                                         'mapping_scans.jsonl'), 'x')
++            rospy.on_shutdown(self.doorway_scan_replay.close)
+         self.first_node_pos = {}  # name -> (x, y), recorded on first sighting
+         self.current_goal = {}    # name -> (x, y) or None -- the selected frontier point
+         self.current_goal_id = {} # name -> persistent frontier-track ID or None
+@@ -1275,9 +1281,19 @@ class Coordinator(object):
+                 GRID_RES, ray_stride=self.scan_ray_stride,
+                 inflation_cells=self.scan_inflation_cells,
+                 observed_free=self.observed_free)
++            footprints = list(self.positions.values())
+             clear_robot_footprints(
+-                self.grid, list(self.positions.values()), ARENA, GRID_RES,
++                self.grid, footprints, ARENA, GRID_RES,
+                 radius_cells=max(1, self.scan_inflation_cells))
++            if self.doorway_scan_replay is not None and not self.doorway_scan_replay.closed:
++                self.doorway_scan_index += 1
++                self.doorway_scan_replay.write(json.dumps(dict(
++                    index=self.doorway_scan_index, robot=name, stamp=msg.header.stamp.to_sec(),
++                    measured_at=rospy.get_time(), xy=position, yaw=yaw, footprints=footprints,
++                    ranges=msg.ranges[::self.scan_ray_stride], angle_min=msg.angle_min,
++                    angle_increment=msg.angle_increment, stride=self.scan_ray_stride,
++                    range_min=msg.range_min, range_max=effective_max,
++                    inflation=self.scan_inflation_cells)) + '\n')
+             self.ever_explored_truth_free |= (
+                 (self.grid == 1) & ~self.truth_obstacle_mask)
+             if processed or self.observed_free is None:
+@@ -2348,7 +2364,13 @@ class Coordinator(object):
+                         self._turn_at_door(name, heading(pos, alternative[0]))
+                         return True
+             else:
+-                raw_grid = self.grid.copy()
++                if self.doorway_scan_replay is None:
++                    raw_grid = self.grid.copy()
++                    scan_details = {}
++                else:
++                    with self._observed_progress_lock:
++                        raw_grid = self.grid.copy()
++                        scan_details = dict(mapping_scan_index=self.doorway_scan_index)
+                 padded = passage_clearance_grid(raw_grid, self._cell_index(*pos))
+                 waypoint = confirmed_exit_waypoint(
+                     padded, self._cell_index, pos, gate, normal, exit_point, GRID_RES)
+@@ -2369,7 +2391,8 @@ class Coordinator(object):
+                     if 'unconfirmed_at' not in state:
+                         state['unconfirmed_at'] = now
+                         self._door_event(name, 'door_exit_unconfirmed', phase=state['phase'], xy=pos.tolist(),
+-                                         clearance_m=clearance, map=map_evidence(raw_grid, self.xs, self.ys))
++                                         clearance_m=clearance, map=map_evidence(raw_grid, self.xs, self.ys),
++                                         **scan_details)
+                     if state['phase'] == 'confirm' and not state.get('recentered'):
+                         lane = recenter_approach(
+                             raw_grid, padded, self.xs, self.ys, pos, gate, normal,

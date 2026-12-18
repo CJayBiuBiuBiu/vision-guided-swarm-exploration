@@ -1,0 +1,105 @@
+{
+  "historical_and_world_inputs": {
+    "fresh_door_03": {
+      "geometry": {
+        "arena": [
+          -4.8,
+          -5.0,
+          4.8,
+          5.0
+        ],
+        "blocked_exit": null,
+        "obstacles": [
+          [
+            -4.8,
+            0.6900000000000001,
+            -2.62,
+            0.89
+          ],
+          [
+            -1.46,
+            0.6900000000000001,
+            1.12,
+            0.89
+          ],
+          [
+            2.04,
+            0.6900000000000001,
+            4.8,
+            0.89
+          ]
+        ],
+        "openings": [
+          [
+            -2.62,
+            -1.46
+          ],
+          [
+            1.12,
+            2.04
+          ]
+        ],
+        "spawn_y": 4.2,
+        "spawn_yaw": -1.5437963267948966,
+        "wall_y": 0.79
+      },
+      "mask_hash": "b6587b1f666b8c564d331821e9782d505f8c5c12e4e8d8b7f2c42a3f32d4ce78",
+      "world_hash": "cf928bc528f25ba2030dd5a79e8fc00b65a94d7e5e0b8f9779f8ea5e68c5363d"
+    },
+    "launches": {
+      "89823_lidar": "e79494c1ecff9a6ecfa9a790dfbf1f1b5be99bfa6bf16d7dff8cd2ddb596c3dd",
+      "89823_registered": "9f8b58bfc0d15d8978af74c3e16a03ff8a15f44332353d31f252983b8ad9bca4"
+    },
+    "parent_manifest_sha256": "db08188cc92fd6daff5d6ea421bc46a87f478ec2eb2826e0568da91d73d152ce",
+    "smoke_door": {
+      "models": {
+        "actor": "24c3c2edf94593484cf36a596054cc0d0273f922e3039e2fbe5fdd4d45cff212",
+        "ddpg": "2eae93434e7cc755f15992a73edec561ae2569e0573c4b9faf6b4d85a443bc21",
+        "rgb": "b3115535d34539e380d69335be76f7822ab2eeb9afab5a10674c951030217d21"
+      }
+    }
+  },
+  "purpose": "occupancy_attribution",
+  "runs": [
+    {
+      "case_label": "registered",
+      "cue": "lidar",
+      "environment_seed": 89823,
+      "family": "door",
+      "horizon": 120,
+      "layout": "passage_audit",
+      "order": 1,
+      "rule_cue": "lidar",
+      "scene": "fresh_door_03",
+      "seed": 62600,
+      "stage": "eval",
+      "strategy": "margin",
+      "wait_mode": "cancel"
+    },
+    {
+      "case_label": "lidar",
+      "cue": "lidar",
+      "environment_seed": 89823,
+      "family": "door",
+      "horizon": 120,
+      "layout": "passage_audit",
+      "order": 2,
+      "rule_cue": "lidar",
+      "scene": "fresh_door_03",
+      "seed": 62600,
+      "stage": "eval",
+      "strategy": "margin",
+      "wait_mode": "cancel"
+    }
+  ],
+  "scripts": {
+    "report_reserved_doorway_study.py": "31aa0db1658f8a22cccfe80c38fc12a08d1500dbb3675e5d37b7b57096ff6fa4",
+    "run_doorway_failure_comparison.py": "c2af7a028ebe8275af4fc60b46a5f87bbdd8350b29fac03070e4d80eee485135",
+    "run_matched_vision_training.py": "9cf602265988337a8c465fe9d360eba52270bc3bd91c4f9eb3e94b651f2f714b",
+    "run_occupancy_diagnostic.py": "e55bbf9722e7fa9f182f246704d3b96049ee8e74743fb09b3295f34a67419784",
+    "run_scan_backed_doorway_study.py": "48b1f95d8fcfd48784486008a4fbc9f47244ece3c473392091071c72ba1c6593",
+    "run_two_stage_doorway_validation.py": "ab5b860d8b868eb03ece34681a01dbc5e9f451f9115ec661e1a812e8ae357386"
+  },
+  "source_tree": "040361d28d4ae5dc4099760744343e4e524f7c2c",
+  "stage": "reserved"
+}

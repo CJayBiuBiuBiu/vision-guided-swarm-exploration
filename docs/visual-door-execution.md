@@ -597,3 +597,57 @@ training and strong-baseline comparisons remain pending.
 [Paired retest summary](../ros_gazebo/experiments/2026-12-18-doorway-reliability/matched_summary.json)
 · [All 12 audited runs](../ros_gazebo/experiments/2026-12-18-doorway-reliability/matched_evaluation_runs.csv)
 · [Raw output checksums](../ros_gazebo/experiments/2026-12-18-doorway-reliability/matched_raw_sha256.txt).
+
+### Separating LiDAR hits from inflation on 89823
+
+We repeated both conditions on the same map and seed and logged
+each scan that entered the mapper. The replay reconstructed all
+five recorded veto maps cell for cell. The runs produced different
+assignments from the earlier recording, including a visual redirect
+to the left opening and an ordinary approach to the right opening.
+These runs reproduce the failure mechanism and supply the raw scan
+inputs that the earlier decision snapshots lack.
+
+At the right opening, the two central cells in the divider row
+at y = 0.70 m were free in the endpoint replay and after the first
+inflation. The second inflation marked them occupied. A measured
+endpoint appeared in an edge cell at x = 1.90 m, y = 0.90 m. The
+replay also found four opening cells marked occupied by the first
+inflation alone. Both inflation steps together prevented the next
+known waypoint. The left visual redirect failed for the same
+reason. The fifth veto concerned an estimated gate outside either
+physical opening and had no exit even without padding.
+
+Patch 55 keeps the normal planner and its coarse map. When a
+short doorway segment fails the coarse test, the shared controller
+can verify it using a 0.05 m local grid built from at least two
+fresh scans paired with Waffle Pi Gazebo poses. It retains the
+0.20 m circular scan margin and the additional 0.20 m square
+passage margin in metric units. Only observed free cells can
+support a waypoint. The existing LiDAR stop, tracking shield,
+alignment, timeout and crossing criteria remain in force.
+The run audit replays every accepted refined waypoint from
+the scans in the decision trace.
+
+The regression checks cover a narrow passage that must stay
+blocked and missing, stale or invalid scans. The matched test
+uses the same six maps, model weights, seed pairs and execution
+orders. It evaluates 89823 first, with the fine-clearance option
+enabled in both conditions. Recreate it from the patch 55 ROS
+tree and the original patch 54 matched archive.
+
+```sh
+python3 scripts/run_doorway_reliability_retests.py "$ROS_PROJECT" "$PATCH54_MATCHED" "$FINE_MATCHED" --fine
+python3 scripts/run_doorway_reliability_retests.py "$ROS_PROJECT" "$PATCH54_MATCHED" "$FINE_MATCHED" --fine --audit-only
+python3 scripts/report_reserved_doorway_study.py "$FINE_MATCHED" "$FINE_REPORT"
+```
+
+The scan recorder was enabled only for the diagnostic pair.
+The archive includes the recorder overlay, the diagnostic manifest
+and the raw-output hashes. To replay the diagnostic, use
+`report_doorway_occupancy.py` with the sourced ROS code on
+`PYTHONPATH` and the directory containing the two completed
+diagnostic runs.
+
+[Scan and inflation replay](../ros_gazebo/experiments/2026-12-18-doorway-occupancy/diagnostic_occupancy_summary.json)
+· [Fine clearance comparison manifest](../ros_gazebo/experiments/2026-12-18-doorway-occupancy/fine_matched_manifest.json).

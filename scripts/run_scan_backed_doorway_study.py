@@ -105,6 +105,15 @@ def audit_exit_commands(events, geometry):
             expected = confirmed_exit_waypoint(
                 padded, planner._cell_index, origin, np.asarray(record["gate_xy"]),
                 np.asarray(record["normal"]), np.asarray(record["exit_xy"]), GRID_RES)
+            if "refined_scans" in event:
+                from doorway_refinement import fine_exit_waypoint
+
+                if expected is not None or not events[0].get("doorway_fine_clearance"):
+                    raise ValueError("Fine clearance must follow a veto on the coarse path")
+                expected = fine_exit_waypoint(
+                    event["refined_scans"], origin, np.asarray(record["gate_xy"]),
+                    np.asarray(record["normal"]), np.asarray(record["exit_xy"]),
+                    GRID_RES, event["refined_at"])
             if expected is None or not np.allclose(expected, event["waypoint_xy"], rtol=0, atol=1e-9):
                 raise ValueError("The short exit command differs from its observed scan prefix")
             count += 1
