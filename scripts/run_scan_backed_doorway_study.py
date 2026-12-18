@@ -161,10 +161,12 @@ def audit_opportunity_starts(events, geometry):
             budget = route_length(path, GRID_RES) + SCAN_MAX_EXTRA_ROUTE_M if path else MAX_ROUTE_M
         gate = event["gate_xy"]
         exit_point = event["exit_xy"]
+        direction = {"frontier": anchor} if events[0].get("doorway_forward_opportunities") else {}
         found = find_door_opportunity(
             grid, xs, ys, pos, start, locate, astar_grid,
             lambda g, target: np.allclose(g, gate, atol=1e-9, rtol=0)
-            and np.allclose(target, exit_point, atol=1e-9, rtol=0), GRID_RES, budget)
+            and np.allclose(target, exit_point, atol=1e-9, rtol=0), GRID_RES, budget,
+            **direction)
         if found is None:
             raise ValueError("A selected opportunity lacks a known affordable approach")
         route, cost, gain = found

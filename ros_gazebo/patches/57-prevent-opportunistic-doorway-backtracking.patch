@@ -1,0 +1,96 @@
+diff --git a/turtlebot_ddpg/scripts/voronoi_exploration/doorway_traversal.py b/turtlebot_ddpg/scripts/voronoi_exploration/doorway_traversal.py
+index 35c016c..8acb5f1 100644
+--- a/turtlebot_ddpg/scripts/voronoi_exploration/doorway_traversal.py
++++ b/turtlebot_ddpg/scripts/voronoi_exploration/doorway_traversal.py
+@@ -106,13 +106,16 @@ def observed_doors(grid, xs, ys, start, resolution):
+         yield opening.gate, gate, normal, gate + EXIT_M * normal
+ 
+ 
+-def find_door_opportunity(grid, xs, ys, pos, start, locate, planner, available, resolution, budget):
++def find_door_opportunity(grid, xs, ys, pos, start, locate, planner, available, resolution, budget,
++                          frontier=None):
+     """Offer an affordable entry to a known opening with new space beyond."""
+     padded = passage_clearance_grid(grid, start)
+     choices = []
+     for (x, y), gate, normal, exit_point in observed_doors(grid, xs, ys, start, resolution):
+         if padded[y, x] != 1 or np.dot(pos - gate, normal) >= 0 or not available(gate, exit_point):
+             continue
++        if frontier is not None and np.dot(np.asarray(frontier) - pos, normal) <= 0:
++            continue
+         plan = approach_plan(padded, xs, ys, start, gate, normal, locate, planner, resolution)
+         if plan is None:
+             continue
+diff --git a/turtlebot_ddpg/scripts/voronoi_exploration/exploration_coordinator.py b/turtlebot_ddpg/scripts/voronoi_exploration/exploration_coordinator.py
+index 87becf3..7235c4b 100755
+--- a/turtlebot_ddpg/scripts/voronoi_exploration/exploration_coordinator.py
++++ b/turtlebot_ddpg/scripts/voronoi_exploration/exploration_coordinator.py
+@@ -1133,6 +1133,7 @@ class Coordinator(object):
+                 doorway_two_stage=self.doorway_two_stage,
+                 doorway_fine_clearance=self.doorway_fine_clearance,
+                 doorway_opportunities=self.doorway_opportunities,
++                doorway_forward_opportunities=self.doorway_opportunities,
+                 reference_mask_override=self.reference_mask_override, **cue_metadata)
+             if self.wait_retries is not None:
+                 self.frontier_trace.record('wait_retry_mode', mode=self.wait_retry_mode)
+@@ -2315,7 +2316,8 @@ class Coordinator(object):
+         gate, normal, approach, exit_point = route
+         state = dict(goal_id=goal_id, phase='approach', gate=gate, normal=normal,
+                      approach=approach, exit=exit_point, start=now, phase_at=now,
+-                     progress_at=now, progress_xy=pos.copy(), previous=pos.copy(), crossed=False)
++                     progress_at=now, progress_xy=pos.copy(), previous=pos.copy(), crossed=False,
++                     opportunity=bool(selection))
+         self.door_attempts[name] = state
+         self.door_progress_gate.defer(now, PROBE_COOLDOWN_S)
+         self._door_event(name, 'door_attempt_start', anchor_xy=None if goal is None else list(goal),
+@@ -2360,7 +2362,7 @@ class Coordinator(object):
+             found = find_door_opportunity(
+                 grid, self.xs, self.ys, pos, start, self._cell_index, astar_grid,
+                 lambda gate, target: self._door_route_available(name, gate, target, now),
+-                GRID_RES, budget)
++                GRID_RES, budget, frontier=goal)
+             if found is not None:
+                 route, cost, gain = found
+                 options.append((cost, -gain, name, goal, goal_id, pos, route, budget, reason))
+@@ -2514,9 +2516,13 @@ class Coordinator(object):
+         if reason == 'invalidated':
+             self._retire_policy_waypoint(name)
+             return True
+-        if reason == 'reached':
+-            self.goals_reached += 1
+-        self._finish_frontier_attempt(name, 'reached' if reason == 'reached' else 'blocked')
++        frontier = self.current_goal.get(name)
++        if state.get('opportunity') and (frontier is None or math.dist(pos, frontier) >= ARRIVE_THRESH):
++            self._finish_frontier_attempt(name, 'replaced')
++        else:
++            if reason == 'reached':
++                self.goals_reached += 1
++            self._finish_frontier_attempt(name, 'reached' if reason == 'reached' else 'blocked')
+         self.current_goal[name] = self.current_goal_id[name] = self.current_path[name] = None
+         self._retire_policy_waypoint(name)
+         return True
+diff --git a/turtlebot_ddpg/tests/test_doorway_traversal.py b/turtlebot_ddpg/tests/test_doorway_traversal.py
+index 6bd3460..7105577 100644
+--- a/turtlebot_ddpg/tests/test_doorway_traversal.py
++++ b/turtlebot_ddpg/tests/test_doorway_traversal.py
+@@ -110,10 +110,10 @@ class DoorwayTraversalTests(unittest.TestCase):
+         def locate(x, y):
+             return int(x / .2), int(y / .2)
+ 
+-        def choose(budget):
++        def choose(budget, frontier=None):
+             return find_door_opportunity(
+                 self.grid, self.axis, self.axis, self.pos, locate(*self.pos),
+-                locate, astar_grid, lambda *_: True, .2, budget)
++                locate, astar_grid, lambda *_: True, .2, budget, frontier=frontier)
+ 
+         self.assertIsNone(choose(4.0))
+         self.grid[2:18, 18:24] = 0
+@@ -122,6 +122,8 @@ class DoorwayTraversalTests(unittest.TestCase):
+         self.assertLess(cost, 4.0)
+         self.assertGreaterEqual(cells, 6)
+         self.assertLess(route[0][1], self.pos[1])
++        self.assertIsNone(choose(4.0, self.pos + np.array([0., .5])))
++        self.assertIsNotNone(choose(4.0, self.pos - np.array([0., .5])))
+         self.grid[20, :19] = self.grid[20, 21:] = 2
+         self.assertIsNone(choose(4.0))
+ 

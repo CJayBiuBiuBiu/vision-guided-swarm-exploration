@@ -743,3 +743,24 @@ python3 scripts/report_reserved_doorway_study.py "$OPPORTUNITY_MATCHED" "$OPPORT
 
 [Timing and candidate evidence](../ros_gazebo/experiments/2026-12-18-doorway-selection/selection_timing_evidence.json)
 · [Matched schedule](../ros_gazebo/experiments/2026-12-18-doorway-selection/matched_manifest.json).
+
+The first opportunity run on 89822 exposed a reversal. Robot 3
+had entered the right doorway and still held a southern frontier.
+At 29.536 s, the new selector assigned a northbound opening.
+The robot returned to the original side before reaching the
+south-side evaluation line. The controller also marked the
+southern frontier reached when it completed the northbound
+doorway task. Those are separate outcomes.
+
+Patch 57 requires an opportunistic door to point in the same
+direction as progress towards an active frontier. The archived
+route passes the original budget test and fails this directional
+check. A doorway completed away from the original frontier now
+closes that frontier as replaced. It receives no frontier
+completion credit. The direction requirement applies to the
+new opportunity selector. The controller still uses the existing
+frontier-associated and camera-supported selection paths.
+The same paired retest command accepts `--guarded-opportunities`
+on the patch 57 checkout.
+
+[89822 reverse-entry replay](../ros_gazebo/experiments/2026-12-18-doorway-selection/seed_89822_reverse_entry_replay.json).
