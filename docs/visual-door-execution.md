@@ -744,6 +744,20 @@ python3 scripts/report_reserved_doorway_study.py "$OPPORTUNITY_MATCHED" "$OPPORT
 [Timing and candidate evidence](../ros_gazebo/experiments/2026-12-18-doorway-selection/selection_timing_evidence.json)
 · [Matched schedule](../ros_gazebo/experiments/2026-12-18-doorway-selection/matched_manifest.json).
 
+The first 12-run comparison verified 17 doorway opportunities.
+On 89823 the visual-condition robot accepted a right-door entry
+at 16.254 s and completed its first physical crossing at 28.503 s.
+The attempt ended before the crossing. The LiDAR condition first
+crossed at 35.006 s. Across all six pairs, first crossing at the
+120 s cap averaged 55.17 s for the visual condition and 53.67 s
+for LiDAR. The paired difference was +1.50 s (95% CI -20.15 to
++23.15 s), and the visual arm recorded one verified visual
+redirect crossing. The comparison did not support a stable
+visual advantage.
+
+[Paired opportunity summary](../ros_gazebo/experiments/2026-12-18-doorway-selection/matched_summary.json)
+· [All 12 opportunity retests](../ros_gazebo/experiments/2026-12-18-doorway-selection/matched_evaluation_runs.csv).
+
 The first opportunity run on 89822 exposed a reversal. Robot 3
 had entered the right doorway and still held a southern frontier.
 At 29.536 s, the new selector assigned a northbound opening.
