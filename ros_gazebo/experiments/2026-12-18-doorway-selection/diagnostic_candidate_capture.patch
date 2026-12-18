@@ -1,0 +1,82 @@
+diff --git a/turtlebot_ddpg/scripts/voronoi_exploration/exploration_coordinator.py b/turtlebot_ddpg/scripts/voronoi_exploration/exploration_coordinator.py
+index 41ca63c..ce0214a 100755
+--- a/turtlebot_ddpg/scripts/voronoi_exploration/exploration_coordinator.py
++++ b/turtlebot_ddpg/scripts/voronoi_exploration/exploration_coordinator.py
+@@ -98,6 +98,7 @@ from region_followup import (
+     OVERLAP_RADIUS_M, WINDOW_S as REGION_WINDOW_S, RegionFollowup, travel_seconds)
+ from motion_safety import recovery_succeeded
+ from doorway_refinement import fine_exit_waypoint
++from doorway_traversal import APPROACH_M as DOOR_APPROACH_M, EXIT_M as DOOR_EXIT_M
+ from policy_goal import (
+     POLICY_IDLE_Z, POST_PROBE_RETRY_MODES, RECHECK_LIMIT_S, RECHECK_PROGRESS_EXTRA_S, WAIT_MODES,
+     WAIT_RETRY_ENFORCED_MODES, post_probe_retry_reason,
+@@ -528,6 +529,8 @@ class Coordinator(object):
+             raise ValueError('Fine doorway clearance requires traced two-stage navigation and Waffle Pi Gazebo poses')
+         self.door_refinement_scans = ({name: deque(maxlen=4) for name in self.robot_names}
+                                       if self.doorway_fine_clearance else None)
++        self.trace_door_selection = os.environ.get('TRACE_DOOR_SELECTION') == '1'
++        self.last_door_selection_trace = {}
+         if self.doorway_two_stage and (self.mapping_mode != 'laser_scan'
+                 or self.rgb_passage_short_approach
+                 or not rospy.get_param('~frontier_trace_path', '')):
+@@ -2261,6 +2264,52 @@ class Coordinator(object):
+         self.targets_pub[name].publish(Point(x=yaw, z=INSPECTION_Z))
+         self.policy_waypoints.add(name)
+ 
++    def _trace_door_selection(self, name, pos, goal, now, stalled):
++        if not self.trace_door_selection or now - self.last_door_selection_trace.get(name, -math.inf) < 1.:
++            return
++        self.last_door_selection_trace[name] = now
++        elapsed, area = self._frontier_trace_snapshot()
++        grid = self.grid.copy()
++        start = self._cell_index(*pos)
++        clearance = self.clearance_telemetry.recent_clearance(name, now)
++        if clearance is None or clearance <= self.near_collision_clear_range:
++            return
++        options = []
++        padded = passage_clearance_grid(grid, start)
++        for candidate in openings(grid, start, GRID_RES, MAX_ROUTE_M,
++                                  min_separation_m=.20, min_unknown_cells=0,
++                                  flank_cells=math.ceil(.60 / GRID_RES - 1e-9)):
++            gate = np.array([self.xs[candidate.gate[0]], self.ys[candidate.gate[1]]])
++            normal = np.array(candidate.out)
++            endpoint = gate + DOOR_EXIT_M * normal
++            layout = approach_plan(padded, self.xs, self.ys, start, gate, normal,
++                                   self._cell_index, astar_grid, GRID_RES)
++            gain = None if layout is None else unknown_corridor_cells(grid,self.xs,self.ys,layout[0],gate)
++            association = (goal is not None and np.dot(normal, np.asarray(goal) - pos) > .20
++                           and abs(np.cross(normal, np.asarray(goal) - gate)) <= .85
++                           and np.dot(normal,np.asarray(goal) - gate) >= -DOOR_APPROACH_M)
++            image, stamps = fresh_score(self.passage_width_frames.get(name, ()), now, pos, gate)
++            needed = math.dist(pos,endpoint)
++            blocked = next((True for other, expiry in self.door_recent_gates
++                            if expiry > now and math.dist(gate, other) <= .65), False)
++            options.append(dict(gate=gate.tolist(), normal=normal.tolist(), route_m=(
++                                None if layout is None else layout[1]), approach_xy=(
++                                None if layout is None else layout[0].tolist()), potential=gain,
++                                associated=bool(association), legacy_cooldown=blocked,
++                                refractory_routes=not (self._route_target_available(name, endpoint)
++                                  and self._retry_target_available(name, endpoint)
++                                  and self._unreachable_target_available(name, endpoint)),
++                                camera_range=None if image is None else image['clear_to_m'],
++                                camera_stamps=stamps, camera_required_range=needed, visual_gain=(
++                                    None if image is None else unknown_corridor_cells(grid,self.xs,self.ys,pos,gate,image)),
++                                gate_is_clear=padded[candidate.gate[1], candidate.gate[0]] == 1))
++        self.frontier_trace.record('door_candidate_check', robot=name, elapsed_sim_s=elapsed,
++                                   stamp=now, area=area, stalled=stalled, xy=pos.tolist(),
++                                   yaw=self.yaws[name], goal=goal, clearance_m=clearance,
++                                   busy=bool(self.door_attempts or self.opening_probe is not None),
++                                   candidates=[dict(row, gate_is_clear=bool(row['gate_is_clear'])) for row in options],
++                                   map=map_evidence(grid,self.xs,self.ys) if options else None)
++
+     def _start_door_attempt(self, name, pos, goal, now, stalled):
+         goal_id = self.current_goal_id.get(name)
+         if (goal is None or goal_id is None or name in self.passage_inspections or name in self.depth_interrupted
+@@ -2316,6 +2365,7 @@ class Coordinator(object):
+         state = self.door_attempts.get(name)
+         if state is None:
+             stalled = self.door_progress_gate.ready(now, observed_area)
++            self._trace_door_selection(name, pos, self.current_goal.get(name), now, stalled)
+             state = self._start_door_attempt(name, pos, self.current_goal.get(name), now, stalled)
+         if state is None:
+             return False

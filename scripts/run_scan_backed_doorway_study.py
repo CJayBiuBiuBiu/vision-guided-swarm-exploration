@@ -120,6 +120,64 @@ def audit_exit_commands(events, geometry):
     return count
 
 
+def audit_opportunity_starts(events, geometry):
+    from active_passage import SCAN_MAX_EXTRA_ROUTE_M
+    from doorway_traversal import find_door_opportunity
+    from exploration_coordinator import GRID_RES, Coordinator, astar_grid, configure_world, route_length
+    from opening_probe import MAX_ROUTE_M, WAIT_WINDOW_S
+    from passage_information import restore_map
+
+    configure_world("passage_audit")
+    locate = Coordinator.__new__(Coordinator)._cell_index
+    count = 0
+    waited = {}
+    for event in events:
+        kind, robot = event["event"], event.get("robot")
+        if kind == "policy_wait" and not event["keep"]:
+            waited[robot] = event["elapsed_sim_s"]
+        if kind != "door_attempt_start" or "opportunity" not in event:
+            continue
+        if not events[0].get("doorway_opportunities") or event["visual_redirect"]:
+            raise ValueError("An unbound LiDAR opportunity cannot count as a visual redirect")
+        grid, _, _ = restore_map(event["map"])
+        xs = geometry["arena"][0] + (np.arange(grid.shape[1]) + 0.5) * GRID_RES
+        ys = geometry["arena"][1] + (np.arange(grid.shape[0]) + 0.5) * GRID_RES
+        pos = np.asarray(event["origin_xy"])
+        start = locate(*pos)
+        anchor = event["anchor_xy"]
+        if event["opportunity"] == "idle":
+            delay = event["elapsed_sim_s"] - waited.get(robot, -math.inf)
+            if (anchor is not None or event["goal_id"] is not None
+                    or not (event["team_exploration_stalled"] or 0 <= delay <= WAIT_WINDOW_S + .25)):
+                raise ValueError("An idle opportunity lacks a recent wait or team stall")
+            budget = MAX_ROUTE_M
+        else:
+            if anchor is None or event["goal_id"] is None:
+                raise ValueError("An active opportunity lacks a frontier for cost comparison")
+            path = astar_grid(grid, start, locate(*anchor), allow_unknown=False, avoid_occupied_corners=True)
+            reason = "short_entry" if path else "disconnected_goal"
+            if event["opportunity"] != reason:
+                raise ValueError("The declared active opportunity differs from its frontier path")
+            budget = route_length(path, GRID_RES) + SCAN_MAX_EXTRA_ROUTE_M if path else MAX_ROUTE_M
+        gate = event["gate_xy"]
+        exit_point = event["exit_xy"]
+        found = find_door_opportunity(
+            grid, xs, ys, pos, start, locate, astar_grid,
+            lambda g, target: np.allclose(g, gate, atol=1e-9, rtol=0)
+            and np.allclose(target, exit_point, atol=1e-9, rtol=0), GRID_RES, budget)
+        if found is None:
+            raise ValueError("A selected opportunity lacks a known affordable approach")
+        route, cost, gain = found
+        if (not math.isclose(event["entry_budget_m"], budget, abs_tol=1e-9)
+                or not math.isclose(event["entry_cost_m"], cost, abs_tol=1e-9)
+                or event["opportunity_gain_cells"] != gain
+                or any(not np.allclose(value, event[key], atol=1e-9, rtol=0) for value, key in zip(
+                    route, ("gate_xy", "normal", "approach_xy", "exit_xy")))):
+            raise ValueError("A selected opportunity differs from its scan evidence")
+        count += 1
+    return count
+
+
 def audit_run(run, directory, geometry):
     from active_passage import MAX_IMAGE_AGE_S
     from passage_information import MIN_GAIN_CELLS, restore_map, unknown_corridor_cells

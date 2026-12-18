@@ -687,3 +687,59 @@ Independent training and strong-baseline comparisons remain pending.
 · [All 12 retests](../ros_gazebo/experiments/2026-12-18-doorway-occupancy/fine_evaluation_runs.csv)
 · [Audited refined attempts](../ros_gazebo/experiments/2026-12-18-doorway-occupancy/fine_refined_attempts.json)
 · [Raw output checksums](../ros_gazebo/experiments/2026-12-18-doorway-occupancy/fine_raw_sha256.txt).
+
+### Doorway opportunity selection on 89822 and 89823
+
+The previous visual run on 89822 logged 58 policy waits without an
+active frontier. The doorway selector required an active frontier
+identifier, including after team coverage stopped growing. That
+prerequisite ruled out a door whenever the robot had no goal.
+The original trace does not contain the map at each of those
+checks. Instrumented repetitions on the same maps exposed another
+selection constraint. On 89822 at 62.751 s, robot 2 had a known
+route to a nearby opening and 63 unknown cells beyond its entry.
+Its active frontier was on the other side of the robot from the
+opening, so the frontier association rejected that opportunity.
+The replay supports selection of the entry. It does not establish
+that the robot could complete a crossing through it.
+
+On 89823, the same robot made the first right-door crossing in both
+conditions in the previous matched run. The visual-condition robot
+travelled 6.45 m before its first doorway attempt, versus 3.00 m in
+the LiDAR condition. It reached the 1 m neighbourhood of the right
+door at 44.002 s, versus 14.502 s. The first doorway task started
+at 45.252 s and 15.754 s, respectively. From task start to physical
+crossing the times were 14.500 s and 16.998 s. The visual condition
+lost 29.498 s before the attempt and regained 2.498 s afterwards.
+The first attempt in the visual-condition run used a scan-backed
+door and carried no visual redirect. The instrumented repetition
+started the right-door attempt at 15.773 s when the active
+frontier was already in that direction.
+
+Patch 56 retains normal doorway selection as the first choice.
+When no robot has taken a door, the same fallback is available to
+both conditions. An idle robot can consider a door after a recent
+policy wait or a team stall. A robot with an active frontier
+can consider another opening if the known route to its entry
+fits the existing inspection allowance. The opening must have a
+known padded approach, a free padded gate cell and unexplored
+space beyond it. The coordinator chooses the shortest eligible
+entry across robots. The previous range, retry and cooldown
+limits still apply. Entry selection does not authorise crossing.
+The two-stage exit checks, fine LiDAR verification and motion
+shield retain their previous settings. The audit verifies the
+selected entry, route budget and unknown-cell count from the
+recorded map. The fallback does not count as visual evidence.
+
+Run the paired study with both options enabled on the patch 56
+ROS checkout and the patch 55 matched archive. The six original
+maps retain their model weights, seeds and within-pair order.
+
+```sh
+python3 scripts/run_doorway_reliability_retests.py "$ROS_PROJECT" "$PATCH55_MATCHED" "$OPPORTUNITY_MATCHED" --opportunities
+python3 scripts/run_doorway_reliability_retests.py "$ROS_PROJECT" "$PATCH55_MATCHED" "$OPPORTUNITY_MATCHED" --opportunities --audit-only
+python3 scripts/report_reserved_doorway_study.py "$OPPORTUNITY_MATCHED" "$OPPORTUNITY_REPORT"
+```
+
+[Timing and candidate evidence](../ros_gazebo/experiments/2026-12-18-doorway-selection/selection_timing_evidence.json)
+· [Matched schedule](../ros_gazebo/experiments/2026-12-18-doorway-selection/matched_manifest.json).

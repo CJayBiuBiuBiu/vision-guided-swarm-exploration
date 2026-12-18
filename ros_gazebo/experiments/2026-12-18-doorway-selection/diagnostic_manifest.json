@@ -1,0 +1,159 @@
+{
+  "historical_and_world_inputs": {
+    "fresh_door_02": {
+      "geometry": {
+        "arena": [
+          -4.8,
+          -5.0,
+          4.8,
+          5.0
+        ],
+        "blocked_exit": 0,
+        "obstacles": [
+          [
+            -4.8,
+            -0.33,
+            -1.8699999999999999,
+            -0.13
+          ],
+          [
+            -0.8899999999999999,
+            -0.33,
+            1.3900000000000001,
+            -0.13
+          ],
+          [
+            2.57,
+            -0.33,
+            4.8,
+            -0.13
+          ],
+          [
+            -1.91,
+            -1.25,
+            -0.8499999999999999,
+            -1.08
+          ]
+        ],
+        "openings": [
+          [
+            -1.8699999999999999,
+            -0.8899999999999999
+          ],
+          [
+            1.3900000000000001,
+            2.57
+          ]
+        ],
+        "spawn_y": 4.2,
+        "spawn_yaw": -1.5707963267948966,
+        "wall_y": -0.23
+      },
+      "mask_hash": "d1c39f6abe6aa301f90c7e749e23e3fd7a3f3f68ddcf5c7a19b0f40758cb8163",
+      "world_hash": "f43aa6c1e723f42be30b041c8d705137fc8e39b74d2cc27fa898e41d6eba29fc"
+    },
+    "fresh_door_03": {
+      "geometry": {
+        "arena": [
+          -4.8,
+          -5.0,
+          4.8,
+          5.0
+        ],
+        "blocked_exit": null,
+        "obstacles": [
+          [
+            -4.8,
+            0.6900000000000001,
+            -2.62,
+            0.89
+          ],
+          [
+            -1.46,
+            0.6900000000000001,
+            1.12,
+            0.89
+          ],
+          [
+            2.04,
+            0.6900000000000001,
+            4.8,
+            0.89
+          ]
+        ],
+        "openings": [
+          [
+            -2.62,
+            -1.46
+          ],
+          [
+            1.12,
+            2.04
+          ]
+        ],
+        "spawn_y": 4.2,
+        "spawn_yaw": -1.5437963267948966,
+        "wall_y": 0.79
+      },
+      "mask_hash": "b6587b1f666b8c564d331821e9782d505f8c5c12e4e8d8b7f2c42a3f32d4ce78",
+      "world_hash": "cf928bc528f25ba2030dd5a79e8fc00b65a94d7e5e0b8f9779f8ea5e68c5363d"
+    },
+    "launches": {
+      "89822_lidar": "99afb469b71ca95252b6ba81dd82dfb718182ac472e6072cbccb31a20c8c69f8",
+      "89822_registered": "2d0597733ed37151d30139ea3eb72cb70fa82fbac1dd1b318b67743fa11106ab",
+      "89823_lidar": "21eee59157cadc21acb5de3add687a461bbf7c6ba883bdeb95496e370c3b2992",
+      "89823_registered": "2144a7ec430a26788d82252de551d6c1d5a8f2081c5eb48bb40ad965e9a9f811"
+    },
+    "parent_manifest_sha256": "684f17a5916e46714467f978fa55ca6e990e39759ee3a556321e965bffa7dbc2",
+    "smoke_door": {
+      "models": {
+        "actor": "24c3c2edf94593484cf36a596054cc0d0273f922e3039e2fbe5fdd4d45cff212",
+        "ddpg": "2eae93434e7cc755f15992a73edec561ae2569e0573c4b9faf6b4d85a443bc21",
+        "rgb": "b3115535d34539e380d69335be76f7822ab2eeb9afab5a10674c951030217d21"
+      }
+    }
+  },
+  "purpose": "instrumented_door_selection",
+  "runs": [
+    {
+      "case_label": "registered",
+      "cue": "lidar",
+      "environment_seed": 89822,
+      "family": "door",
+      "horizon": 120,
+      "layout": "passage_audit",
+      "order": 2,
+      "rule_cue": "lidar",
+      "scene": "fresh_door_02",
+      "seed": 62600,
+      "stage": "eval",
+      "strategy": "margin",
+      "wait_mode": "cancel"
+    },
+    {
+      "case_label": "registered",
+      "cue": "lidar",
+      "environment_seed": 89823,
+      "family": "door",
+      "horizon": 120,
+      "layout": "passage_audit",
+      "order": 1,
+      "rule_cue": "lidar",
+      "scene": "fresh_door_03",
+      "seed": 62600,
+      "stage": "eval",
+      "strategy": "margin",
+      "wait_mode": "cancel"
+    }
+  ],
+  "scripts": {
+    "report_reserved_doorway_study.py": "31aa0db1658f8a22cccfe80c38fc12a08d1500dbb3675e5d37b7b57096ff6fa4",
+    "run_doorway_failure_comparison.py": "c2af7a028ebe8275af4fc60b46a5f87bbdd8350b29fac03070e4d80eee485135",
+    "run_doorway_selection_diagnostic.py": "44874f4b170e54685fe6c5b5a45e7ddf97b3235c767b8969f42e37d4c6328fe8",
+    "run_matched_vision_training.py": "9cf602265988337a8c465fe9d360eba52270bc3bd91c4f9eb3e94b651f2f714b",
+    "run_scan_backed_doorway_study.py": "52a7e0dec6f96f534961596e4146f4197a35475b2d44d63aea2c27d7a8857c8e",
+    "run_two_stage_doorway_validation.py": "ab5b860d8b868eb03ece34681a01dbc5e9f451f9115ec661e1a812e8ae357386"
+  },
+  "source_tree": "e4dc1867d3fe3c62ef16096bd4fc834578515df9",
+  "stage": "reserved"
+}

@@ -10,12 +10,14 @@ from run_clearance_study import digest, preserve_json
 from run_doorway_failure_comparison import archived_schedule, audit_repair
 from run_matched_vision_training import trial, write_csv
 from run_policy_goal_retention import read_json_lines
+from run_scan_backed_doorway_study import audit_opportunity_starts
 from run_visual_causal_study import DDPG_SHA
 from run_wait_aligned_training import PLAN, recover_probe_attempt
 
 
 SOURCE_TREE = "5cc52891d7125c4a0ec71654509f0efb20d53af1"
 FINE_TREE = "4a20ac892bffa525102acf211326c96ace099d8c"
+OPPORTUNITY_TREE = "704c434ecb0533d9d01463e450722876bcb0dedf"
 SEEDS = (89822, 89823, 89820, 89821, 89824, 89825)
 
 
@@ -34,7 +36,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("project", "archive", "output"):
         parser.add_argument(name, type=Path)
-    parser.add_argument("--fine", action="store_true")
+    revision = parser.add_mutually_exclusive_group()
+    revision.add_argument("--fine", action="store_true")
+    revision.add_argument("--opportunities", action="store_true")
     flags = parser.add_mutually_exclusive_group()
     flags.add_argument("--plan-only", action="store_true")
     flags.add_argument("--audit-only", action="store_true")
@@ -46,7 +50,7 @@ def main():
     subprocess.run(["git", "-C", project, "diff", "--quiet", "--", "turtlebot_ddpg",
                     "turtlebot3_description", "laser_filters"], check=True)
     ddpg = package / "scripts/fd_replay/play_human_data/actormodel-450-500.h5"
-    expected_tree = FINE_TREE if args.fine else SOURCE_TREE
+    expected_tree = OPPORTUNITY_TREE if args.opportunities else FINE_TREE if args.fine else SOURCE_TREE
     if tree != expected_tree or Path(found).resolve() != package or digest(ddpg) != DDPG_SHA:
         raise ValueError("Use the sourced doorway checkout and archived DDPG checkpoint")
     sys.path.insert(0, str(package / "scripts/voronoi_exploration"))
@@ -65,7 +69,8 @@ def main():
     with (Path.home() / ".vision_gazebo_experiment.lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         preserve_json(output / "experiment_manifest.json", dict(
-            stage="reserved", purpose="fine_clearance_retest" if args.fine else "matched_repair_retest",
+            stage="reserved", purpose=("doorway_opportunity_retest" if args.opportunities else
+                                       "fine_clearance_retest" if args.fine else "matched_repair_retest"),
             source_tree=tree,
             runs=[run for run, _, _ in cases], historical_and_world_inputs=evidence,
             scripts={name: digest(Path(__file__).with_name(name)) for name in frozen}))
@@ -78,19 +83,25 @@ def main():
                           frontier_trace_path=directory / "decisions.jsonl",
                           network_action_trace_path=directory / "actions.jsonl",
                           local_tracking_trace_dir=directory / "local_tracking")
-            if args.fine:
+            if args.fine or args.opportunities:
                 launch["doorway_fine_clearance"] = "true"
+            if args.opportunities:
+                launch["doorway_opportunities"] = "true"
             return [f"{key}:={value}" for key, value in launch.items()]
 
         def verify(run, directory):
             _, _, geometry = archived[run["environment_seed"], run["case_label"]]
             result = audit_retest(run, directory, geometry)
-            if args.fine:
+            if args.fine or args.opportunities:
                 events = read_json_lines(directory / "decisions.jsonl")
                 if not events[0].get("doorway_fine_clearance"):
                     raise ValueError(f"Missing fine clearance in {directory}")
                 result["audited_refined_waypoints"] = sum(
                     e["event"] == "door_cross_waypoint" and "refined_scans" in e for e in events)
+                if args.opportunities:
+                    if not events[0].get("doorway_opportunities"):
+                        raise ValueError(f"Missing doorway opportunities in {directory}")
+                    result["audited_opportunities"] = audit_opportunity_starts(events, geometry)
             return result
 
         results = []
