@@ -547,3 +547,53 @@ python3 scripts/report_reserved_doorway_study.py "$MATCHED_RUNS" "$MATCHED_REPOR
 
 [Archived failure evidence](../ros_gazebo/experiments/2026-12-18-doorway-reliability/prior_failure_diagnosis.json)
 · [Matched retest manifest](../ros_gazebo/experiments/2026-12-18-doorway-reliability/matched_manifest.json).
+
+On 89823, the retest camera redirected robot 2 to the right opening
+at 18.007 s. It reached the approach point at 26.002 s with 0.74 m
+of measured clearance. The occupancy replay shows how the approach
+became untraversable under the mapped safety margin. Two of the
+four cell centres within the physical opening were marked occupied
+on each divider row. Applying the existing passage padding blocked
+the remaining two. The controller could confirm neither the direct
+exit nor a shifted lane and ended the attempt at 29.005 s.
+Robot 2 reached the far-side line through the same opening at
+35.755 s, after the redirect had ended. The run receives credit for
+physical passage and no credit for a completed visual redirect.
+The decision snapshots do not distinguish scan endpoints from
+inflation in the persistent occupancy map.
+
+[89823 occupancy replay](../ros_gazebo/experiments/2026-12-18-doorway-reliability/seed_89823_exit_replay.json).
+
+All 12 matched runs passed a second audit of the retained outputs.
+The visual arm recorded three redirects and two verified crossings,
+on 89821 and 89824. The three redirects occurred on different
+assignments from those used in the archived diagnosis. Neither
+arm experienced a clearance telemetry hold or a lane change.
+The hold and lane geometry passed focused regression checks.
+
+| Seed | LiDAR first crossing | Visual first crossing | LiDAR coverage | Visual coverage | Verified visual crossings |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 89820 | 38.00 s | 45.50 s | 96.77% | 98.08% | 0 |
+| 89821 | 31.75 s | 29.75 s | 94.85% | 84.56% | 1 |
+| 89822 | No crossing | 55.00 s | 56.08% | 90.38% | 0 |
+| 89823 | 39.75 s | 35.76 s | 95.59% | 92.50% | 0 |
+| 89824 | 35.50 s | 75.25 s | 96.88% | 89.10% | 1 |
+| 89825 | 102.25 s | 73.50 s | 57.93% | 80.11% | 0 |
+
+Visual runs crossed in six layouts and LiDAR runs crossed in five.
+The capped means were 52.46 s and 61.21 s, respectively. The
+paired difference was -8.75 s (95% CI -45.85 to +28.35 s,
+exact paired p = 0.65625). Visual coverage averaged 89.12% and
+LiDAR coverage averaged 83.01% (paired difference +6.11
+percentage points, 95% CI -12.80 to +25.01). On 89822 the
+visual arm crossed the right opening twice, both after ordinary
+frontier activity without a visual redirect. On 89824 the
+confirmed visual redirect took longer than the first LiDAR
+crossing on the same map. The matched result therefore supports
+repeatable execution of visual redirects in some layouts.
+The criteria for a stable improvement remain unmet. Independent
+training and strong-baseline comparisons remain pending.
+
+[Paired retest summary](../ros_gazebo/experiments/2026-12-18-doorway-reliability/matched_summary.json)
+· [All 12 audited runs](../ros_gazebo/experiments/2026-12-18-doorway-reliability/matched_evaluation_runs.csv)
+· [Raw output checksums](../ros_gazebo/experiments/2026-12-18-doorway-reliability/matched_raw_sha256.txt).

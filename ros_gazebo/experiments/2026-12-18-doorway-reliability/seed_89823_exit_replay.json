@@ -1,0 +1,258 @@
+{
+  "crossing_after_cancellation": {
+    "direction": "north_to_south",
+    "far_side_time_s": 35.755,
+    "gate": 1,
+    "robot": "robot2",
+    "wall_time_s": 33.53999278112962,
+    "wall_x_m": 1.4988906732606413
+  },
+  "decisions_sha256": "ec156573fd74d7f897977b0939147d5f305ece05ddbf43394995f7a020e0d60e",
+  "divider_y": 0.79,
+  "goal_id": 1,
+  "opening_world_x": [
+    1.12,
+    2.04
+  ],
+  "original_gate_xy": [
+    1.7000000000000002,
+    0.9000000000000004
+  ],
+  "position_for_replay": [
+    1.602406504220253,
+    1.3959358787363723
+  ],
+  "robot": "robot2",
+  "seed": 89823,
+  "snapshots": [
+    {
+      "cells": [
+        {
+          "observed": 0,
+          "padded": 2,
+          "x": 1.3,
+          "y": 0.5
+        },
+        {
+          "observed": 0,
+          "padded": 0,
+          "x": 1.5,
+          "y": 0.5
+        },
+        {
+          "observed": 0,
+          "padded": 0,
+          "x": 1.7,
+          "y": 0.5
+        },
+        {
+          "observed": 1,
+          "padded": 1,
+          "x": 1.9,
+          "y": 0.5
+        },
+        {
+          "observed": 0,
+          "padded": 2,
+          "x": 1.3,
+          "y": 0.7
+        },
+        {
+          "observed": 0,
+          "padded": 2,
+          "x": 1.5,
+          "y": 0.7
+        },
+        {
+          "observed": 0,
+          "padded": 0,
+          "x": 1.7,
+          "y": 0.7
+        },
+        {
+          "observed": 1,
+          "padded": 1,
+          "x": 1.9,
+          "y": 0.7
+        },
+        {
+          "observed": 2,
+          "padded": 2,
+          "x": 1.3,
+          "y": 0.9
+        },
+        {
+          "observed": 0,
+          "padded": 2,
+          "x": 1.5,
+          "y": 0.9
+        },
+        {
+          "observed": 1,
+          "padded": 1,
+          "x": 1.7,
+          "y": 0.9
+        },
+        {
+          "observed": 1,
+          "padded": 1,
+          "x": 1.9,
+          "y": 0.9
+        },
+        {
+          "observed": 1,
+          "padded": 2,
+          "x": 1.3,
+          "y": 1.1
+        },
+        {
+          "observed": 1,
+          "padded": 2,
+          "x": 1.5,
+          "y": 1.1
+        },
+        {
+          "observed": 1,
+          "padded": 1,
+          "x": 1.7,
+          "y": 1.1
+        },
+        {
+          "observed": 1,
+          "padded": 1,
+          "x": 1.9,
+          "y": 1.1
+        }
+      ],
+      "elapsed_sim_s": 18.006999999999998,
+      "event": "door_attempt_start",
+      "turn_pose_alternate_lane": [
+        [
+          1.9000000000000001,
+          0.9000000000000004
+        ],
+        [
+          1.9000000000000001,
+          1.3000000000000003
+        ],
+        [
+          1.9000000000000001,
+          -0.2999999999999996
+        ]
+      ],
+      "turn_pose_direct_waypoint": [
+        1.7000000000000002,
+        0.9000000000000004
+      ]
+    },
+    {
+      "cells": [
+        {
+          "observed": 1,
+          "padded": 2,
+          "x": 1.3,
+          "y": 0.5
+        },
+        {
+          "observed": 1,
+          "padded": 2,
+          "x": 1.5,
+          "y": 0.5
+        },
+        {
+          "observed": 1,
+          "padded": 2,
+          "x": 1.7,
+          "y": 0.5
+        },
+        {
+          "observed": 1,
+          "padded": 2,
+          "x": 1.9,
+          "y": 0.5
+        },
+        {
+          "observed": 2,
+          "padded": 2,
+          "x": 1.3,
+          "y": 0.7
+        },
+        {
+          "observed": 1,
+          "padded": 2,
+          "x": 1.5,
+          "y": 0.7
+        },
+        {
+          "observed": 1,
+          "padded": 2,
+          "x": 1.7,
+          "y": 0.7
+        },
+        {
+          "observed": 2,
+          "padded": 2,
+          "x": 1.9,
+          "y": 0.7
+        },
+        {
+          "observed": 2,
+          "padded": 2,
+          "x": 1.3,
+          "y": 0.9
+        },
+        {
+          "observed": 1,
+          "padded": 2,
+          "x": 1.5,
+          "y": 0.9
+        },
+        {
+          "observed": 1,
+          "padded": 2,
+          "x": 1.7,
+          "y": 0.9
+        },
+        {
+          "observed": 2,
+          "padded": 2,
+          "x": 1.9,
+          "y": 0.9
+        },
+        {
+          "observed": 1,
+          "padded": 2,
+          "x": 1.3,
+          "y": 1.1
+        },
+        {
+          "observed": 1,
+          "padded": 2,
+          "x": 1.5,
+          "y": 1.1
+        },
+        {
+          "observed": 1,
+          "padded": 2,
+          "x": 1.7,
+          "y": 1.1
+        },
+        {
+          "observed": 1,
+          "padded": 2,
+          "x": 1.9,
+          "y": 1.1
+        }
+      ],
+      "elapsed_sim_s": 26.002,
+      "event": "door_exit_unconfirmed",
+      "turn_pose_alternate_lane": null,
+      "turn_pose_direct_waypoint": null
+    }
+  ],
+  "terminal": {
+    "clearance_m": 0.6703524589538574,
+    "elapsed_sim_s": 29.005,
+    "outcome": "unconfirmed_exit"
+  }
+}
