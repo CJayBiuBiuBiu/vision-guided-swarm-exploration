@@ -1,0 +1,375 @@
+[
+  {
+    "arm": "registered",
+    "end_s": 61.502,
+    "first_refined_waypoint": {
+      "clearance_m": 0.7195733785629272,
+      "elapsed_sim_s": 51.502,
+      "origin_xy": [
+        1.5738613196950142,
+        1.3541063686220054
+      ],
+      "waypoint_xy": [
+        1.550000000000001,
+        0.6000000000000003
+      ]
+    },
+    "gate_xy": [
+      1.5000000000000009,
+      0.9000000000000004
+    ],
+    "goal_id": 2,
+    "last_refined_waypoint": {
+      "clearance_m": 1.3686710596084595,
+      "elapsed_sim_s": 58.516000000000005,
+      "origin_xy": [
+        1.6026076017457875,
+        0.434389444944142
+      ],
+      "waypoint_xy": [
+        1.4500000000000008,
+        -0.2999999999999998
+      ]
+    },
+    "outcome": "reached",
+    "physical_crossings": [
+      {
+        "direction": "north_to_south",
+        "far_side_time_s": 59.752,
+        "gate": 1,
+        "robot": "robot3",
+        "wall_time_s": 55.876868901189866,
+        "wall_x_m": 1.601518081877213
+      }
+    ],
+    "refined_waypoint_count": 20,
+    "robot": "robot3",
+    "seed": 89823,
+    "start_s": 45.252,
+    "trace_sha256": "49c5732df0f7b3bdb47742a0e07db896848023b17d253dc62eedccc4d36f0cf9",
+    "visual_redirect": false
+  },
+  {
+    "arm": "registered",
+    "end_s": 92.002,
+    "first_refined_waypoint": {
+      "clearance_m": 0.4806472659111023,
+      "elapsed_sim_s": 85.50399999999999,
+      "origin_xy": [
+        -2.14447869094407,
+        0.9106303178325308
+      ],
+      "waypoint_xy": [
+        -2.0999999999999996,
+        0.15000000000000013
+      ]
+    },
+    "gate_xy": [
+      -2.0999999999999996,
+      0.7000000000000002
+    ],
+    "goal_id": 19,
+    "last_refined_waypoint": {
+      "clearance_m": 0.4841182231903076,
+      "elapsed_sim_s": 86.253,
+      "origin_xy": [
+        -2.138187200902796,
+        0.8028077555262505
+      ],
+      "waypoint_xy": [
+        -2.1499999999999995,
+        0.050000000000000155
+      ]
+    },
+    "outcome": "reached",
+    "physical_crossings": [
+      {
+        "direction": "north_to_south",
+        "far_side_time_s": 90.254,
+        "gate": 0,
+        "robot": "robot2",
+        "wall_time_s": 86.33270807639016,
+        "wall_x_m": -2.137746935112237
+      }
+    ],
+    "refined_waypoint_count": 4,
+    "robot": "robot2",
+    "seed": 89823,
+    "start_s": 77.753,
+    "trace_sha256": "49c5732df0f7b3bdb47742a0e07db896848023b17d253dc62eedccc4d36f0cf9",
+    "visual_redirect": true
+  },
+  {
+    "arm": "lidar",
+    "end_s": 55.003,
+    "first_refined_waypoint": {
+      "clearance_m": 0.7815170288085938,
+      "elapsed_sim_s": 48.004999999999995,
+      "origin_xy": [
+        -1.5471375685290467,
+        -0.36316949683918986
+      ],
+      "waypoint_xy": [
+        -1.4999999999999996,
+        -1.1500000000000001
+      ]
+    },
+    "gate_xy": [
+      -1.4999999999999996,
+      -0.7000000000000002
+    ],
+    "goal_id": 6,
+    "last_refined_waypoint": {
+      "clearance_m": 0.5350865721702576,
+      "elapsed_sim_s": 50.251999999999995,
+      "origin_xy": [
+        -1.5307689655455456,
+        -0.7863729628249222
+      ],
+      "waypoint_xy": [
+        -1.5499999999999996,
+        -1.5500000000000003
+      ]
+    },
+    "outcome": "reached",
+    "physical_crossings": [
+      {
+        "direction": "north_to_south",
+        "far_side_time_s": 53.751,
+        "gate": 0,
+        "robot": "robot1",
+        "wall_time_s": 50.74912168455449,
+        "wall_x_m": -1.5295461768741763
+      }
+    ],
+    "refined_waypoint_count": 10,
+    "robot": "robot1",
+    "seed": 89820,
+    "start_s": 33.751999999999995,
+    "trace_sha256": "db9afb069aad2efb3d80dfc51295827edc1332f8f00d0b7483bdd57074d94b7e",
+    "visual_redirect": false
+  },
+  {
+    "arm": "registered",
+    "end_s": 47.252,
+    "first_refined_waypoint": {
+      "clearance_m": 0.7820537090301514,
+      "elapsed_sim_s": 37.757000000000005,
+      "origin_xy": [
+        -1.5466809597918085,
+        -0.3140617489605988
+      ],
+      "waypoint_xy": [
+        -1.4499999999999995,
+        -1.0999999999999994
+      ]
+    },
+    "gate_xy": [
+      -1.4999999999999996,
+      -0.8999999999999995
+    ],
+    "goal_id": 19,
+    "last_refined_waypoint": {
+      "clearance_m": 0.521224319934845,
+      "elapsed_sim_s": 42.502,
+      "origin_xy": [
+        -1.5316260275935358,
+        -1.0051261247824346
+      ],
+      "waypoint_xy": [
+        -1.4999999999999996,
+        -1.7999999999999994
+      ]
+    },
+    "outcome": "reached",
+    "physical_crossings": [
+      {
+        "direction": "north_to_south",
+        "far_side_time_s": 45.002,
+        "gate": 0,
+        "robot": "robot1",
+        "wall_time_s": 41.848084140503545,
+        "wall_x_m": -1.5324226715602498
+      }
+    ],
+    "refined_waypoint_count": 18,
+    "robot": "robot1",
+    "seed": 89820,
+    "start_s": 31.256,
+    "trace_sha256": "ba75628ee6c3b187c406300c27f620b7bf93e2e53d7f64081e1c2d6bfa010a12",
+    "visual_redirect": true
+  },
+  {
+    "arm": "lidar",
+    "end_s": 79.007,
+    "first_refined_waypoint": {
+      "clearance_m": 0.7620768547058105,
+      "elapsed_sim_s": 68.25200000000001,
+      "origin_xy": [
+        2.037013458375173,
+        0.11968632371782184
+      ],
+      "waypoint_xy": [
+        2.2000000000000006,
+        -0.6499999999999999
+      ]
+    },
+    "gate_xy": [
+      2.1000000000000005,
+      -0.2999999999999998
+    ],
+    "goal_id": 15,
+    "last_refined_waypoint": {
+      "clearance_m": 0.6460973024368286,
+      "elapsed_sim_s": 75.75200000000001,
+      "origin_xy": [
+        2.104119030363216,
+        -0.838583956961089
+      ],
+      "waypoint_xy": [
+        2.1000000000000005,
+        -0.9499999999999998
+      ]
+    },
+    "outcome": "unconfirmed_exit",
+    "physical_crossings": [],
+    "refined_waypoint_count": 20,
+    "robot": "robot2",
+    "seed": 89824,
+    "start_s": 55.254000000000005,
+    "trace_sha256": "b797d698dcf712b90db06b0b3dbb1f5e2039874139dc62e43ff37398743eb61a",
+    "visual_redirect": false
+  },
+  {
+    "arm": "registered",
+    "end_s": 61.5,
+    "first_refined_waypoint": {
+      "clearance_m": 0.5107554197311401,
+      "elapsed_sim_s": 54.5,
+      "origin_xy": [
+        -1.9201089154261803,
+        -0.27798054384673226
+      ],
+      "waypoint_xy": [
+        -1.8499999999999994,
+        -1.05
+      ]
+    },
+    "gate_xy": [
+      -1.8999999999999995,
+      -0.5
+    ],
+    "goal_id": 16,
+    "last_refined_waypoint": {
+      "clearance_m": 0.44612154364585876,
+      "elapsed_sim_s": 56.752,
+      "origin_xy": [
+        -1.905917911805412,
+        -0.5723147069494078
+      ],
+      "waypoint_xy": [
+        -1.8999999999999995,
+        -1.35
+      ]
+    },
+    "outcome": "reached",
+    "physical_crossings": [
+      {
+        "direction": "north_to_south",
+        "far_side_time_s": 59.751,
+        "gate": 0,
+        "robot": "robot2",
+        "wall_time_s": 56.73147771096642,
+        "wall_x_m": -1.9060217753613233
+      }
+    ],
+    "refined_waypoint_count": 7,
+    "robot": "robot2",
+    "seed": 89824,
+    "start_s": 50.007,
+    "trace_sha256": "dfa30b0ed77af7804309d56d7801a61afddcef99ea1f889d800b004c06af0ad0",
+    "visual_redirect": false
+  },
+  {
+    "arm": "registered",
+    "end_s": 86.75200000000001,
+    "first_refined_waypoint": {
+      "clearance_m": 0.7578489780426025,
+      "elapsed_sim_s": 77.003,
+      "origin_xy": [
+        2.1875435139874186,
+        0.029890944840679688
+      ],
+      "waypoint_xy": [
+        2.1000000000000005,
+        -0.75
+      ]
+    },
+    "gate_xy": [
+      2.1000000000000005,
+      -0.5
+    ],
+    "goal_id": 12,
+    "last_refined_waypoint": {
+      "clearance_m": 0.5511343479156494,
+      "elapsed_sim_s": 83.50200000000001,
+      "origin_xy": [
+        2.1159387128079805,
+        -0.848817245062318
+      ],
+      "waypoint_xy": [
+        2.1000000000000005,
+        -0.95
+      ]
+    },
+    "outcome": "unconfirmed_exit",
+    "physical_crossings": [],
+    "refined_waypoint_count": 20,
+    "robot": "robot1",
+    "seed": 89824,
+    "start_s": 62.007999999999996,
+    "trace_sha256": "dfa30b0ed77af7804309d56d7801a61afddcef99ea1f889d800b004c06af0ad0",
+    "visual_redirect": false
+  },
+  {
+    "arm": "lidar",
+    "end_s": 84.506,
+    "first_refined_waypoint": {
+      "clearance_m": 0.8181540369987488,
+      "elapsed_sim_s": 74.75,
+      "origin_xy": [
+        -2.2155037853230977,
+        1.1286274815895923
+      ],
+      "waypoint_xy": [
+        -2.1999999999999997,
+        0.6000000000000002
+      ]
+    },
+    "gate_xy": [
+      -2.3,
+      0.7000000000000002
+    ],
+    "goal_id": 19,
+    "last_refined_waypoint": {
+      "clearance_m": 0.42363548278808594,
+      "elapsed_sim_s": 80.751,
+      "origin_xy": [
+        -2.21337082580197,
+        0.41458635681914585
+      ],
+      "waypoint_xy": [
+        -2.1999999999999997,
+        0.050000000000000155
+      ]
+    },
+    "outcome": "timeout",
+    "physical_crossings": [],
+    "refined_waypoint_count": 17,
+    "robot": "robot1",
+    "seed": 89825,
+    "start_s": 58.506,
+    "trace_sha256": "07a2927288f95efa3e6cc5bb944329f4712b4c58eeb6c081fbc9b0e0fed44453",
+    "visual_redirect": false
+  }
+]

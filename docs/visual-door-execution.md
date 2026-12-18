@@ -651,3 +651,39 @@ diagnostic runs.
 
 [Scan and inflation replay](../ros_gazebo/experiments/2026-12-18-doorway-occupancy/diagnostic_occupancy_summary.json)
 · [Fine clearance comparison manifest](../ros_gazebo/experiments/2026-12-18-doorway-occupancy/fine_matched_manifest.json).
+
+All 12 formal retests passed a second audit. We reproduced 116
+fine waypoint commands from the retained scans. Five doorway
+attempts that used those commands achieved a verified physical
+crossing, across both conditions. On 89823, robot 3 advanced
+through the right opening at 59.752 s during a shared doorway
+attempt. Robot 2 reached the far side of the left opening at
+90.254 s during its visual redirect. The LiDAR condition crossed
+earlier overall on the same layout.
+
+| Seed | LiDAR first crossing | Visual first crossing | LiDAR coverage | Visual coverage | Verified visual crossings |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 89820 | 53.75 s | 45.00 s | 92.92% | 92.69% | 1 |
+| 89821 | 28.50 s | 39.25 s | 91.03% | 80.37% | 0 |
+| 89822 | 91.00 s | No crossing | 70.38% | 54.85% | 0 |
+| 89823 | 32.75 s | 59.75 s | 97.35% | 91.62% | 1 |
+| 89824 | 37.50 s | 59.75 s | 94.28% | 93.06% | 0 |
+| 89825 | 86.75 s | 50.00 s | 63.26% | 81.02% | 0 |
+
+Five visual runs and six LiDAR runs crossed. The capped
+first-crossing means were 62.29 s and 55.04 s, respectively.
+The paired difference was +7.25 s (95% CI -19.68 to +34.18 s,
+exact paired p = 0.50). Mean coverage was 82.27% in the
+visual condition and 84.87% in the LiDAR condition. The paired
+coverage difference was -2.60 percentage points (95% CI -14.70
+to +9.49). The visual arm completed two of its three redirects.
+These results show that the fine check can recover a usable
+doorway in both conditions. Evidence for a stable visual advantage
+remains insufficient. The visual arm had no doorway attempt on
+89822, so the fine exit check had no opportunity to help that run.
+Independent training and strong-baseline comparisons remain pending.
+
+[Fine clearance paired summary](../ros_gazebo/experiments/2026-12-18-doorway-occupancy/fine_paired_summary.json)
+· [All 12 retests](../ros_gazebo/experiments/2026-12-18-doorway-occupancy/fine_evaluation_runs.csv)
+· [Audited refined attempts](../ros_gazebo/experiments/2026-12-18-doorway-occupancy/fine_refined_attempts.json)
+· [Raw output checksums](../ros_gazebo/experiments/2026-12-18-doorway-occupancy/fine_raw_sha256.txt).
