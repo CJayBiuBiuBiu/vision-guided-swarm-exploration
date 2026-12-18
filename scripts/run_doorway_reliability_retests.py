@@ -41,10 +41,13 @@ def main():
     revision.add_argument("--fine", action="store_true")
     revision.add_argument("--opportunities", action="store_true")
     revision.add_argument("--guarded-opportunities", action="store_true")
+    parser.add_argument("--focus-only", action="store_true")
     flags = parser.add_mutually_exclusive_group()
     flags.add_argument("--plan-only", action="store_true")
     flags.add_argument("--audit-only", action="store_true")
     args = parser.parse_args()
+    if args.focus_only and not args.guarded_opportunities:
+        parser.error("The focus retest is available for the guarded revision")
     project, archive, output = map(Path.resolve, (args.project, args.archive, args.output))
     package = project / "turtlebot_ddpg"
     tree = subprocess.check_output(["git", "-C", project, "write-tree"], text=True).strip()
@@ -115,14 +118,16 @@ def main():
             return result
 
         results = []
-        for run, opts, _ in cases:
+        selected_cases = cases[:4] if args.focus_only else cases
+        for run, opts, _ in selected_cases:
             actor, rgb = Path(opts["mappo_checkpoint"]), Path(opts["learned_vision_checkpoint"])
             if not args.audit_only:
                 recover_probe_attempt(run, PLAN, package, rgb, output, actor, configure, verify)
             result, _ = trial(run, PLAN, package, rgb, output, actor, configure=configure,
                               audit=verify, audit_only=args.audit_only)
             results.append(result)
-        write_csv(output / "evaluation_runs.csv", results)
+        write_csv(output / ("focused_evaluation_runs.csv" if args.focus_only else "evaluation_runs.csv"),
+                  results)
 
 
 if __name__ == "__main__":

@@ -761,6 +761,9 @@ completion credit. The direction requirement applies to the
 new opportunity selector. The controller still uses the existing
 frontier-associated and camera-supported selection paths.
 The same paired retest command accepts `--guarded-opportunities`
-on the patch 57 checkout.
+on the patch 57 checkout. Add `--focus-only` to run or audit the
+two priority layouts first. This writes a separate four-run CSV.
+The manifest retains all six scheduled pairs so later runs can
+reuse the completed focus trials.
 
 [89822 reverse-entry replay](../ros_gazebo/experiments/2026-12-18-doorway-selection/seed_89822_reverse_entry_replay.json).
