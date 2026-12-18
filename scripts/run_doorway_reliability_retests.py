@@ -1,0 +1,94 @@
+"""Repeat the six paired doorway layouts with the repaired shared controller."""
+
+import argparse
+import fcntl
+from pathlib import Path
+import subprocess
+import sys
+
+from run_clearance_study import digest, preserve_json
+from run_doorway_failure_comparison import archived_schedule, audit_repair
+from run_matched_vision_training import trial, write_csv
+from run_policy_goal_retention import read_json_lines
+from run_visual_causal_study import DDPG_SHA
+from run_wait_aligned_training import PLAN, recover_probe_attempt
+
+
+SOURCE_TREE = "5cc52891d7125c4a0ec71654509f0efb20d53af1"
+SEEDS = (89822, 89823, 89820, 89821, 89824, 89825)
+
+
+def audit_retest(run, directory, geometry):
+    result = audit_repair(run, directory, geometry)
+    events = read_json_lines(directory / "decisions.jsonl")
+    result.update(
+        clearance_holds=sum(e["event"] == "door_clearance_hold" for e in events),
+        clearance_resumes=sum(e["event"] == "door_clearance_resumed" for e in events),
+        lane_changes=sum(e["event"] == "door_lane_recentred" for e in events),
+    )
+    return result
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    for name in ("project", "archive", "output"):
+        parser.add_argument(name, type=Path)
+    flags = parser.add_mutually_exclusive_group()
+    flags.add_argument("--plan-only", action="store_true")
+    flags.add_argument("--audit-only", action="store_true")
+    args = parser.parse_args()
+    project, archive, output = map(Path.resolve, (args.project, args.archive, args.output))
+    package = project / "turtlebot_ddpg"
+    tree = subprocess.check_output(["git", "-C", project, "write-tree"], text=True).strip()
+    found = subprocess.check_output(["rospack", "find", "turtlebot_ddpg"], text=True).strip()
+    subprocess.run(["git", "-C", project, "diff", "--quiet", "--", "turtlebot_ddpg",
+                    "turtlebot3_description", "laser_filters"], check=True)
+    ddpg = package / "scripts/fd_replay/play_human_data/actormodel-450-500.h5"
+    if tree != SOURCE_TREE or Path(found).resolve() != package or digest(ddpg) != DDPG_SHA:
+        raise ValueError("Use the sourced patch 54 checkout and archived DDPG checkpoint")
+    sys.path.insert(0, str(package / "scripts/voronoi_exploration"))
+
+    archived, evidence = archived_schedule(archive, SEEDS)
+    cases = [case for seed in SEEDS for case in sorted(
+        (archived[seed, arm] for arm in ("lidar", "registered")), key=lambda case: case[0]["order"])]
+    for run, opts, geometry in cases:
+        evidence[run["scene"]] = dict(geometry=geometry, world_hash=digest(Path(opts["world_name"])),
+                                      mask_hash=digest(Path(opts["reference_obstacles_path"])))
+    frozen = ("run_doorway_failure_comparison.py", "run_scan_backed_doorway_study.py",
+              "run_two_stage_doorway_validation.py", "run_matched_vision_training.py",
+              "report_reserved_doorway_study.py", Path(__file__).name)
+    output.mkdir(parents=True, exist_ok=True)
+    with (Path.home() / ".vision_gazebo_experiment.lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        preserve_json(output / "experiment_manifest.json", dict(
+            stage="reserved", purpose="matched_repair_retest", source_tree=tree,
+            runs=[run for run, _, _ in cases], historical_and_world_inputs=evidence,
+            scripts={name: digest(Path(__file__).with_name(name)) for name in frozen}))
+        if args.plan_only:
+            return
+
+        def configure(run, plan, package, rgb, directory, actor):
+            _, opts, _ = archived[run["environment_seed"], run["case_label"]]
+            launch = dict(opts, metrics_path=directory / "metrics.csv",
+                          frontier_trace_path=directory / "decisions.jsonl",
+                          network_action_trace_path=directory / "actions.jsonl",
+                          local_tracking_trace_dir=directory / "local_tracking")
+            return [f"{key}:={value}" for key, value in launch.items()]
+
+        def verify(run, directory):
+            _, _, geometry = archived[run["environment_seed"], run["case_label"]]
+            return audit_retest(run, directory, geometry)
+
+        results = []
+        for run, opts, _ in cases:
+            actor, rgb = Path(opts["mappo_checkpoint"]), Path(opts["learned_vision_checkpoint"])
+            if not args.audit_only:
+                recover_probe_attempt(run, PLAN, package, rgb, output, actor, configure, verify)
+            result, _ = trial(run, PLAN, package, rgb, output, actor, configure=configure,
+                              audit=verify, audit_only=args.audit_only)
+            results.append(result)
+        write_csv(output / "evaluation_runs.csv", results)
+
+
+if __name__ == "__main__":
+    main()

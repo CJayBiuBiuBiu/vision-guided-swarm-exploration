@@ -491,3 +491,59 @@ comparisons remain pending.
 
 [Fresh paired summary](../ros_gazebo/experiments/2026-12-16-doorway-failure-repair/paired_summary.json)
 · [All 12 audited trials](../ros_gazebo/experiments/2026-12-16-doorway-failure-repair/paired_evaluation_runs.csv).
+
+### Doorway reliability on the same six layouts
+
+We traced each of the five registered visual redirects and checked
+robot poses against the simulated divider. Four redirects did not
+produce a full crossing. On 89820 the controller lost the confirmed
+exit segment after approach. The archive contains an earlier safe
+segment, so it cannot locate the precise cell that caused the
+later rejection. On 89821 the original lane failed exit confirmation.
+Replaying the last recorded map and terminal pose found a supported
+entry 0.20 m to the side within the same opening. The same run
+recorded the only successful visual redirect, on a separate attempt.
+On 89824 the generic stall monitor cancelled an attempt while the
+controller was turning toward an approach waypoint.
+
+On 89822 the camera selected no alternative scan-supported opening.
+The shared controller cancelled its only doorway attempt after the
+coordinator lost a fresh clearance sample. The most recent local
+tracking sample still recorded 1.05 m of clearance. The robot later
+moved 0.14 m beyond the divider before turning back. The physical
+crossing criterion requires a 0.55 m advance. On 89823 a similar
+telemetry gap ended the only visual redirect during approach. The
+last local sample recorded 0.80 m. Replaying the last logged map
+could not establish a padded exit from that position. The clearance
+gap explains the immediate cancellation. The evidence does not
+establish that either run would have completed a crossing by
+continuing the same attempt.
+
+Patch 54 stops translation when the coordinator lacks a current
+clearance sample. It waits at most the existing three-second rescan
+window for fresh telemetry and enforces the existing timeout and
+progress limits. A measured low clearance still cancels the
+attempt immediately. The controller uses its stationary turn
+command for large approach or crossing angle changes. If the
+exit cannot be confirmed, it may reapproach through a neighbouring
+cell in the same opening before crossing. The cell, route and
+short exit segment must pass the existing occupancy and padding
+checks. The audit replays any accepted lane change and each
+issued exit segment.
+
+The matched retest uses the identical world files, model weights,
+seeds, safety settings and within-pair execution orders. Seeds
+89822 and 89823 run first. The other four pairs cover the remaining
+observed outcomes. These layouts informed the revision and serve
+as retests. An independent reserve is needed to establish whether
+any improvement generalises. Use the patch 54 checkout and the
+archive containing the original 89820–89825 runs.
+
+```sh
+python3 scripts/run_doorway_reliability_retests.py "$ROS_PROJECT" "$PAIRED_RUNS" "$MATCHED_RUNS"
+python3 scripts/run_doorway_reliability_retests.py "$ROS_PROJECT" "$PAIRED_RUNS" "$MATCHED_RUNS" --audit-only
+python3 scripts/report_reserved_doorway_study.py "$MATCHED_RUNS" "$MATCHED_REPORT"
+```
+
+[Archived failure evidence](../ros_gazebo/experiments/2026-12-18-doorway-reliability/prior_failure_diagnosis.json)
+· [Matched retest manifest](../ros_gazebo/experiments/2026-12-18-doorway-reliability/matched_manifest.json).

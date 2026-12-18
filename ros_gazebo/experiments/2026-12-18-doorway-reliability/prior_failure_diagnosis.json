@@ -1,0 +1,384 @@
+{
+  "focus": {
+    "89822": {
+      "lidar_first_crossing_s": 90.751,
+      "lidar_metrics_sha256": "ee97d949defba93dedca1bfe8062ba1c5333e9e29950d2b232fb8e6ebc5a7bf7",
+      "southernmost_visual_pose": {
+        "robot1": [
+          59.753,
+          [
+            -1.0170511197425822,
+            -0.3674244024069359
+          ]
+        ],
+        "robot2": [
+          105.002,
+          [
+            -1.5893790990811512,
+            0.17479461606820518
+          ]
+        ],
+        "robot3": [
+          27.002,
+          [
+            1.901667169745346,
+            0.6360272454762558
+          ]
+        ]
+      },
+      "visual_attempts": {
+        "robot1": [
+          {
+            "decisions_sha256": "c5d77c36ee61e91759c88263f2c3a5bcf4b6e8c55a215b4ea0038ea453b42fee",
+            "gate_xy": [
+              -1.2999999999999998,
+              -0.2999999999999998
+            ],
+            "goal_id": 1,
+            "last_logged_attempt_map_s": 34.501999999999995,
+            "last_tracking_sample": {
+              "bearing_rad": -0.8647231459617615,
+              "min_laser_m": 1.051228642463684,
+              "requested_mps": 0.0,
+              "scan_s": 34.166,
+              "sim_s": 34.267,
+              "xy": [
+                -0.3232815153597447,
+                0.8652467889779952
+              ]
+            },
+            "robot": "robot1",
+            "seed": 89822,
+            "start_s": 31.254,
+            "terminal": {
+              "clearance_m": null,
+              "elapsed_sim_s": 34.751999999999995,
+              "outcome": "clearance",
+              "phase": "approach",
+              "xy": [
+                -0.31179725549388143,
+                0.8874697786145531
+              ]
+            },
+            "tracking_sha256": "5b99991c26ebc2d1630424b804e431cf15223a6cc07b8496571f6ff3e197a299",
+            "visual_redirect": false
+          }
+        ]
+      },
+      "visual_first_crossing_s": null,
+      "visual_metrics_sha256": "6c9ae8c609eb68e58d8beb95e1a2599d682df48b02c5bb0e92736cac9e6244c7",
+      "visual_redirect_count": 0
+    },
+    "89823": {
+      "lidar_first_crossing_s": 59.251,
+      "lidar_metrics_sha256": "940766123d56c5971a01d9b80e8e08e792eab8164aa2b163c200cb5d3794754d",
+      "southernmost_visual_pose": {
+        "robot1": [
+          107.501,
+          [
+            -1.7422703448867114,
+            1.001373366687414
+          ]
+        ],
+        "robot2": [
+          29.252,
+          [
+            1.9810040551141241,
+            0.9551672366972294
+          ]
+        ],
+        "robot3": [
+          24.252,
+          [
+            2.849633562692957,
+            1.272490102456178
+          ]
+        ]
+      },
+      "visual_attempts": {
+        "robot1": [
+          {
+            "decisions_sha256": "1f0c3b87217e6e90af960b618b519f960b4d7640ebf80cfcb64c724bc12048ff",
+            "gate_xy": [
+              -2.0999999999999996,
+              0.7000000000000002
+            ],
+            "goal_id": 15,
+            "last_logged_attempt_map_s": 23.252,
+            "last_tracking_sample": {
+              "bearing_rad": -0.6981304287910461,
+              "min_laser_m": 0.43714621663093567,
+              "requested_mps": 0.02222254613606489,
+              "scan_s": 23.361,
+              "sim_s": 23.461,
+              "xy": [
+                -1.721011676253458,
+                1.2421640719517997
+              ]
+            },
+            "robot": "robot1",
+            "seed": 89823,
+            "start_s": 20.502,
+            "terminal": {
+              "clearance_m": 0.43714621663093567,
+              "elapsed_sim_s": 23.502,
+              "outcome": "invalidated",
+              "phase": "approach",
+              "xy": [
+                -1.7278657983154193,
+                1.2388851136452548
+              ]
+            },
+            "tracking_sha256": "afbd98316b08ccd58028caebca8d2287b65ffd2bbbd7f9512c5dcbd6a47edd48",
+            "visual_redirect": false
+          },
+          {
+            "decisions_sha256": "1f0c3b87217e6e90af960b618b519f960b4d7640ebf80cfcb64c724bc12048ff",
+            "gate_xy": [
+              -2.0999999999999996,
+              1.1000000000000005
+            ],
+            "goal_id": 18,
+            "last_logged_attempt_map_s": 102.75099999999999,
+            "last_tracking_sample": {
+              "bearing_rad": 0.6215789914131165,
+              "min_laser_m": 0.7970215678215027,
+              "requested_mps": 0.03041836306953062,
+              "scan_s": 102.563,
+              "sim_s": 102.661,
+              "xy": [
+                -2.1271574395675032,
+                1.2362403432011166
+              ]
+            },
+            "robot": "robot1",
+            "seed": 89823,
+            "start_s": 99.753,
+            "terminal": {
+              "clearance_m": null,
+              "elapsed_sim_s": 103.00399999999999,
+              "outcome": "clearance",
+              "phase": "approach",
+              "xy": [
+                -2.1345835028367826,
+                1.2258457864334673
+              ]
+            },
+            "tracking_sha256": "afbd98316b08ccd58028caebca8d2287b65ffd2bbbd7f9512c5dcbd6a47edd48",
+            "visual_redirect": true
+          },
+          {
+            "decisions_sha256": "1f0c3b87217e6e90af960b618b519f960b4d7640ebf80cfcb64c724bc12048ff",
+            "gate_xy": [
+              1.7000000000000002,
+              1.1000000000000005
+            ],
+            "goal_id": 3,
+            "robot": "robot1",
+            "seed": 89823,
+            "start_s": 113.75399999999999,
+            "terminal": null,
+            "visual_redirect": false
+          }
+        ],
+        "robot2": [
+          {
+            "decisions_sha256": "1f0c3b87217e6e90af960b618b519f960b4d7640ebf80cfcb64c724bc12048ff",
+            "gate_xy": [
+              1.5000000000000009,
+              0.9000000000000004
+            ],
+            "goal_id": 3,
+            "last_logged_attempt_map_s": 19.252,
+            "last_tracking_sample": {
+              "bearing_rad": -0.005826273467391729,
+              "min_laser_m": 0.8012967109680176,
+              "requested_mps": 0.19851635164457515,
+              "scan_s": 18.969,
+              "sim_s": 19.169,
+              "xy": [
+                1.2205630462326453,
+                1.631862330949884
+              ]
+            },
+            "robot": "robot2",
+            "seed": 89823,
+            "start_s": 17.002,
+            "terminal": {
+              "clearance_m": 0.7862582802772522,
+              "elapsed_sim_s": 19.252,
+              "outcome": "blocked",
+              "phase": "approach",
+              "xy": [
+                1.254120038497253,
+                1.5923847519081755
+              ]
+            },
+            "tracking_sha256": "21c2117cd1bf59dcb1bdabad613d5843213b363b0fff4a0ef5eb3036aff32cc5",
+            "visual_redirect": false
+          }
+        ]
+      },
+      "visual_first_crossing_s": null,
+      "visual_metrics_sha256": "0e3e282ac09725e1fe52ad9757b8c03f3183649c0f61a8442a779c8868ca86d1",
+      "visual_redirect_count": 1
+    }
+  },
+  "source_manifest_sha256": "db08188cc92fd6daff5d6ea421bc46a87f478ec2eb2826e0568da91d73d152ce",
+  "source_tree": "f1a404fe6970f97556fa297554ede259fcc6277a",
+  "visual_redirects": [
+    {
+      "decisions_sha256": "7e1f9390015909dc67964d9232c5ae4b6799bf621d0dd5be707fab0ff3dc06f8",
+      "gate_xy": [
+        -1.4999999999999996,
+        -0.7000000000000002
+      ],
+      "goal_id": 25,
+      "last_logged_attempt_map_s": 72.251,
+      "robot": "robot1",
+      "seed": 89820,
+      "start_s": 68.75200000000001,
+      "terminal": {
+        "clearance_m": 0.6737181544303894,
+        "elapsed_sim_s": 75.503,
+        "outcome": "unconfirmed_exit",
+        "phase": "cross",
+        "xy": [
+          -1.5417386364815668,
+          -0.44136401383955365
+        ]
+      },
+      "tracking_sha256": "6767b0522bdff398499dc741d56366e85af2d842f6ae1f66aeb4821f369e2e28",
+      "visual_redirect": true
+    },
+    {
+      "decisions_sha256": "43ed9e8cfeb11b10f8863b0d09cd8f684943bef2691af3aa857f38e71744e476",
+      "gate_xy": [
+        -2.3,
+        0.3000000000000007
+      ],
+      "goal_id": 16,
+      "last_logged_attempt_map_s": 43.75,
+      "robot": "robot2",
+      "seed": 89821,
+      "start_s": 39.254000000000005,
+      "terminal": {
+        "clearance_m": 0.6016194820404053,
+        "elapsed_sim_s": 47.252,
+        "outcome": "unconfirmed_exit",
+        "phase": "confirm",
+        "xy": [
+          -2.3651033504733325,
+          0.8226354212288862
+        ]
+      },
+      "tracking_sha256": "bdffd9f02c6389184037cfa697cc6b47abc4108ea0c70043d7b3052d3f4ad7ca",
+      "visual_redirect": true
+    },
+    {
+      "decisions_sha256": "43ed9e8cfeb11b10f8863b0d09cd8f684943bef2691af3aa857f38e71744e476",
+      "gate_xy": [
+        -2.0999999999999996,
+        0.3000000000000007
+      ],
+      "goal_id": 26,
+      "last_logged_attempt_map_s": 103.751,
+      "last_tracking_sample": {
+        "bearing_rad": -0.0006469964282587171,
+        "min_laser_m": 2.6868481636047363,
+        "requested_mps": 0.1335420203361543,
+        "scan_s": 103.969,
+        "sim_s": 103.971,
+        "xy": [
+          -2.1016794207783613,
+          -0.6570019479769766
+        ]
+      },
+      "robot": "robot1",
+      "seed": 89821,
+      "start_s": 90.25200000000001,
+      "terminal": {
+        "clearance_m": 2.7011091709136963,
+        "elapsed_sim_s": 104.004,
+        "outcome": "reached",
+        "phase": "cross",
+        "xy": [
+          -2.101482428687292,
+          -0.6825655915598321
+        ]
+      },
+      "tracking_sha256": "c8f2019a30bb86629a4069ae7e423927d20fb8bade4292ed6aa365dac83b0b5d",
+      "visual_redirect": true
+    },
+    {
+      "decisions_sha256": "1f0c3b87217e6e90af960b618b519f960b4d7640ebf80cfcb64c724bc12048ff",
+      "gate_xy": [
+        -2.0999999999999996,
+        1.1000000000000005
+      ],
+      "goal_id": 18,
+      "last_logged_attempt_map_s": 102.75099999999999,
+      "last_tracking_sample": {
+        "bearing_rad": 0.6215789914131165,
+        "min_laser_m": 0.7970215678215027,
+        "requested_mps": 0.03041836306953062,
+        "scan_s": 102.563,
+        "sim_s": 102.661,
+        "xy": [
+          -2.1271574395675032,
+          1.2362403432011166
+        ]
+      },
+      "robot": "robot1",
+      "seed": 89823,
+      "start_s": 99.753,
+      "terminal": {
+        "clearance_m": null,
+        "elapsed_sim_s": 103.00399999999999,
+        "outcome": "clearance",
+        "phase": "approach",
+        "xy": [
+          -2.1345835028367826,
+          1.2258457864334673
+        ]
+      },
+      "tracking_sha256": "afbd98316b08ccd58028caebca8d2287b65ffd2bbbd7f9512c5dcbd6a47edd48",
+      "visual_redirect": true
+    },
+    {
+      "decisions_sha256": "5172bf516cdcf50371d2b8fb306d25d91444be864047dd66a6ee90086c7c759a",
+      "gate_xy": [
+        -1.6999999999999997,
+        -0.7000000000000002
+      ],
+      "goal_id": 25,
+      "last_logged_attempt_map_s": 68.502,
+      "last_tracking_sample": {
+        "bearing_rad": -0.6651666760444641,
+        "min_laser_m": 1.1077744960784912,
+        "requested_mps": 0.030616696844029012,
+        "scan_s": 68.568,
+        "sim_s": 68.668,
+        "xy": [
+          -1.9628010346823868,
+          0.10944690431920137
+        ]
+      },
+      "robot": "robot2",
+      "seed": 89824,
+      "start_s": 65.005,
+      "terminal": {
+        "clearance_m": 0.8171791434288025,
+        "elapsed_sim_s": 68.75,
+        "outcome": "invalidated",
+        "phase": "approach",
+        "xy": [
+          -1.955797144677515,
+          0.10623549241615861
+        ]
+      },
+      "tracking_sha256": "7fb5f471302f014988fe5cdabc9358d900f7e54da94a2f50076f59d2e97873ef",
+      "visual_redirect": true
+    }
+  ]
+}

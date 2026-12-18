@@ -23,14 +23,14 @@ SOURCE_TREE = "f1a404fe6970f97556fa297554ede259fcc6277a"
 FAILURE_SEEDS = (89761, 89762, 89764)
 
 
-def archived_schedule(archive):
+def archived_schedule(archive, seeds=FAILURE_SEEDS):
     manifest_path = archive / "experiment_manifest.json"
     manifest = json.loads(manifest_path.read_text())
     if manifest["stage"] != "reserved":
         raise ValueError("Use the audited parent comparison")
     models = manifest["historical_and_world_inputs"]["smoke_door"]["models"]
     cases, launches = {}, {}
-    for seed in FAILURE_SEEDS:
+    for seed in seeds:
         for arm in ("registered", "lidar"):
             run, = [r for r in manifest["runs"] if r["environment_seed"] == seed and r["case_label"] == arm]
             result = json.loads((archive / f"eval_{run['seed']}_{arm}_{seed}.complete.json").read_text())

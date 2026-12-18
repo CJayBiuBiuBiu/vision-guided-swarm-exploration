@@ -72,9 +72,29 @@ def audit_exit_commands(events, geometry):
     for event in events:
         kind, robot = event["event"], event.get("robot")
         if kind == "door_attempt_start":
-            current[robot] = event
+            current[robot] = dict(event)
         elif kind == "door_attempt_end":
             current.pop(robot)
+        elif kind == "door_lane_recentred":
+            from doorway_traversal import recenter_approach
+            from exploration_coordinator import astar_grid
+
+            record = current[robot]
+            grid, _, _ = restore_map(event["map"])
+            origin = np.asarray(event["xy"])
+            xs = geometry["arena"][0] + (np.arange(grid.shape[1]) + 0.5) * GRID_RES
+            ys = geometry["arena"][1] + (np.arange(grid.shape[0]) + 0.5) * GRID_RES
+            padded = passage_clearance_grid(grid, planner._cell_index(*origin))
+            expected = recenter_approach(
+                grid, padded, xs, ys, origin, np.asarray(record["gate_xy"]), np.asarray(record["normal"]),
+                planner._cell_index, astar_grid, GRID_RES,
+                lambda target: np.allclose(target, event["exit_xy"], rtol=0, atol=1e-9))
+            if (record.get("recentered") or event["goal_id"] != record["goal_id"]
+                    or event["old_gate_xy"] != record["gate_xy"] or expected is None
+                    or any(not np.allclose(value, event[key], rtol=0, atol=1e-9)
+                           for value, key in zip(expected, ("gate_xy", "approach_xy", "exit_xy")))):
+                raise ValueError("The changed doorway lane differs from the observed map")
+            record.update(gate_xy=event["gate_xy"], exit_xy=event["exit_xy"], recentered=True)
         elif kind == "door_cross_waypoint":
             record = current[robot]
             if event["goal_id"] != record["goal_id"] or event["clearance_m"] <= 0.25:

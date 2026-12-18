@@ -32,6 +32,13 @@ def audit_stages(events):
             record["stages"] = {}
             records.append(record)
             active[robot] = record
+        elif kind == "door_lane_recentred":
+            record = active[robot]
+            stages = record["stages"]
+            if (event["goal_id"] != record["goal_id"] or "door_cross_begin" in stages
+                    or "door_approach_complete" not in stages):
+                raise ValueError("A changed entry lane must precede crossing")
+            stages.pop("door_approach_complete")
         elif kind in ("door_approach_complete", "door_cross_begin", "door_attempt_end"):
             record = active[robot]
             stages = record["stages"]

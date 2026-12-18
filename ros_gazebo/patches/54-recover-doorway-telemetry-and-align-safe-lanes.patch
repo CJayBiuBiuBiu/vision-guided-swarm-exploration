@@ -1,0 +1,291 @@
+diff --git a/turtlebot_ddpg/scripts/voronoi_exploration/doorway_traversal.py b/turtlebot_ddpg/scripts/voronoi_exploration/doorway_traversal.py
+index 85a1f7a..3a1dd2a 100644
+--- a/turtlebot_ddpg/scripts/voronoi_exploration/doorway_traversal.py
++++ b/turtlebot_ddpg/scripts/voronoi_exploration/doorway_traversal.py
+@@ -17,6 +17,7 @@ FINISH_M = 0.75
+ GATE_LATERAL_M = 0.30
+ RECHECK_S = 0.50
+ RESCAN_S = 3.0
++PASSAGE_WAIT_Z = -5.0
+ MIN_WALL_FLANK_M = 0.60
+ GATE_ASSOCIATION_M = 0.85
+ 
+@@ -33,10 +34,10 @@ def aligned_approach(pos, approach, normal, resolution, tolerance):
+     return math.hypot(*delta) < tolerance and abs(lateral) < resolution / 2
+ 
+ 
+-def entry_turn(pos, waypoint, yaw):
++def entry_turn(pos, waypoint, yaw, alignment=SCAN_ALIGNMENT):
+     """Return a stationary alignment target before starting translation."""
+     target_yaw = heading(pos, waypoint)
+-    return target_yaw if abs(angle_delta(target_yaw, yaw)) > SCAN_ALIGNMENT else None
++    return target_yaw if abs(angle_delta(target_yaw, yaw)) > alignment else None
+ 
+ 
+ def approach_plan(padded, xs, ys, start, gate, normal, locate, planner, resolution):
+@@ -73,6 +74,28 @@ def confirmed_exit_waypoint(grid, locate, pos, gate, normal, exit_point, resolut
+     return None
+ 
+ 
++def recenter_approach(raw, padded, xs, ys, pos, gate, normal, locate, planner, resolution, available):
++    """Find a parallel lane one cell away within the same observed opening."""
++    if np.dot(pos - gate, normal) >= 0:
++        return None
++    shift = np.array([-normal[1], normal[0]]) * resolution
++    start, old_gate = locate(*pos), locate(*gate)
++    candidates = []
++    for sign in (-1, 1):
++        new_gate = gate + sign * shift
++        new_exit = new_gate + EXIT_M * normal
++        if not known_ray(raw, old_gate, locate(*new_gate)) or not available(new_exit):
++            continue
++        plan = approach_plan(padded, xs, ys, start, new_gate, normal, locate, planner, resolution)
++        if plan is None:
++            continue
++        approach, length = plan
++        waypoint = confirmed_exit_waypoint(padded, locate, approach, new_gate, normal, new_exit, resolution)
++        if waypoint is not None and np.dot(waypoint - new_gate, normal) > resolution / 2:
++            candidates.append((length, sign, new_gate, approach, new_exit))
++    return min(candidates, key=lambda row: row[:2])[2:] if candidates else None
++
++
+ def find_door(grid, xs, ys, position, target, start, locate, planner, available, resolution,
+               camera_evidence=None, *, stalled=False):
+     """Choose among scan-supported doors and retain the LiDAR decision for comparison."""
+diff --git a/turtlebot_ddpg/scripts/voronoi_exploration/exploration_coordinator.py b/turtlebot_ddpg/scripts/voronoi_exploration/exploration_coordinator.py
+index bbb2263..3b8935f 100755
+--- a/turtlebot_ddpg/scripts/voronoi_exploration/exploration_coordinator.py
++++ b/turtlebot_ddpg/scripts/voronoi_exploration/exploration_coordinator.py
+@@ -90,7 +90,9 @@ from opening_probe import (
+     ProbeGate, openings, probe_route)
+ from doorway_traversal import (
+     FINISH_M as DOOR_FINISH_M, RECHECK_S as DOOR_RECHECK_S, RESCAN_S as DOOR_RESCAN_S,
+-    aligned_approach, approach_plan, confirmed_exit_waypoint, crossed_gate, entry_turn, find_door)
++    PASSAGE_WAIT_Z, aligned_approach, approach_plan, confirmed_exit_waypoint, crossed_gate,
++    entry_turn, find_door, recenter_approach)
++from near_goal_tracking import FORWARD_ALIGNMENT_RAD
+ from region_followup import (
+     MAX_CANDIDATES as REGION_MAX_CANDIDATES, MAX_GOALS as REGION_MAX_GOALS,
+     OVERLAP_RADIUS_M, WINDOW_S as REGION_WINDOW_S, RegionFollowup, travel_seconds)
+@@ -2297,12 +2299,24 @@ class Coordinator(object):
+         reason = None
+         if self.current_goal_id.get(name) != state['goal_id']:
+             reason = 'invalidated'
+-        elif clearance is None or clearance <= self.near_collision_clear_range:
++        elif clearance is not None and clearance <= self.near_collision_clear_range:
+             reason = 'clearance'
+         elif now - state['start'] >= RETRY_TIMEOUT_S:
+             reason = 'timeout'
+         elif now - state['progress_at'] >= NO_PROGRESS_S:
+             reason = 'no_progress'
++        if reason is None and clearance is None:
++            if 'clearance_wait_at' not in state:
++                state['clearance_wait_at'] = now
++                self._door_event(name, 'door_clearance_hold', phase=state['phase'], xy=pos.tolist())
++            if now - state['clearance_wait_at'] < DOOR_RESCAN_S:
++                self.targets_pub[name].publish(Point(z=PASSAGE_WAIT_Z))
++                self.policy_waypoints.add(name)
++                return True
++            reason = 'clearance_unavailable'
++        elif reason is None and 'clearance_wait_at' in state:
++            self._door_event(name, 'door_clearance_resumed', phase=state['phase'], xy=pos.tolist(),
++                             clearance_m=clearance, held_s=now - state.pop('clearance_wait_at'))
+         if (reason is None and state['phase'] == 'approach'
+                 and aligned_approach(pos, approach, normal, GRID_RES, PASSAGE_APPROACH_ARRIVAL_M)):
+             state.update(phase='confirm', phase_at=now, progress_at=now)
+@@ -2351,18 +2365,45 @@ class Coordinator(object):
+                             return True
+                         state.update(phase='cross', previous=pos.copy(), progress_at=now)
+                         self._door_event(name, 'door_cross_begin', xy=pos.tolist(), clearance_m=clearance)
+-                    self._door_event(name, 'door_cross_waypoint', origin_xy=pos.tolist(),
+-                                     waypoint_xy=waypoint.tolist(), clearance_m=clearance,
+-                                     map=map_evidence(raw_grid, self.xs, self.ys))
+-                elif now - state.setdefault('unconfirmed_at', now) >= DOOR_RESCAN_S:
+-                    reason = 'unconfirmed_exit'
+                 else:
+-                    yaw = math.atan2(normal[1], normal[0])
+-                    self._turn_at_door(name, yaw)
+-                    return True
++                    if 'unconfirmed_at' not in state:
++                        state['unconfirmed_at'] = now
++                        self._door_event(name, 'door_exit_unconfirmed', phase=state['phase'], xy=pos.tolist(),
++                                         clearance_m=clearance, map=map_evidence(raw_grid, self.xs, self.ys))
++                    if state['phase'] == 'confirm' and not state.get('recentered'):
++                        lane = recenter_approach(
++                            raw_grid, padded, self.xs, self.ys, pos, gate, normal,
++                            self._cell_index, astar_grid, GRID_RES,
++                            lambda target: (self._route_target_available(name, target)
++                                            and self._retry_target_available(name, target)
++                                            and self._unreachable_target_available(name, target)))
++                        if lane is not None:
++                            new_gate, new_approach, new_exit = lane
++                            state.update(gate=new_gate, approach=new_approach, exit=new_exit, phase='approach',
++                                         recentered=True, previous=pos.copy())
++                            state.pop('unconfirmed_at')
++                            self._door_event(name, 'door_lane_recentred', old_gate_xy=gate.tolist(),
++                                             gate_xy=new_gate.tolist(), approach_xy=new_approach.tolist(),
++                                             exit_xy=new_exit.tolist(), xy=pos.tolist(),
++                                             map=map_evidence(raw_grid, self.xs, self.ys))
++                            self._turn_at_door(name, heading(pos, new_approach))
++                            return True
++                    if now - state['unconfirmed_at'] >= DOOR_RESCAN_S:
++                        reason = 'unconfirmed_exit'
++                    else:
++                        self._turn_at_door(name, math.atan2(normal[1], normal[0]))
++                        return True
+             if self.current_goal_id.get(name) != state['goal_id']:
+                 waypoint, reason = None, 'invalidated'
+             if waypoint is not None:
++                turn = entry_turn(pos, waypoint, self.yaws[name], FORWARD_ALIGNMENT_RAD)
++                if turn is not None:
++                    self._turn_at_door(name, turn)
++                    return True
++                if state['phase'] == 'cross':
++                    self._door_event(name, 'door_cross_waypoint', origin_xy=pos.tolist(),
++                                     waypoint_xy=waypoint.tolist(), clearance_m=clearance,
++                                     map=map_evidence(raw_grid, self.xs, self.ys))
+                 self.targets_pub[name].publish(Point(x=waypoint[0], y=waypoint[1], z=PASSAGE_TRACK_Z))
+                 self.policy_waypoints.add(name)
+                 if math.dist(pos, state['progress_xy']) >= MIN_PROGRESS_M:
+diff --git a/turtlebot_ddpg/scripts/voronoi_exploration/multi_robot_explorer.py b/turtlebot_ddpg/scripts/voronoi_exploration/multi_robot_explorer.py
+index 44c2ce5..3c17781 100755
+--- a/turtlebot_ddpg/scripts/voronoi_exploration/multi_robot_explorer.py
++++ b/turtlebot_ddpg/scripts/voronoi_exploration/multi_robot_explorer.py
+@@ -33,6 +33,8 @@ import tensorflow.compat.v1.keras.backend as K
+ 
+ from policy_goal import POLICY_IDLE_Z
+ from active_passage import INSPECTION_Z, PASSAGE_TRACK_Z, angle_delta, scan_turn
++from doorway_traversal import PASSAGE_WAIT_Z
++from near_goal_tracking import MAX_SCAN_AGE_S
+ from depth_corridor import LOCAL_CAMERA_POSE, depth_image_points, image_intrinsics
+ from depth_velocity import DEPTH_VELOCITY_MODES, DepthVelocityLimiter
+ from route_recovery import (
+@@ -190,8 +192,9 @@ class RobotAgent(object):
+             self.depth_velocity.observe(msg.header.stamp.to_sec(), points)
+ 
+     def _target_cb(self, msg):
+-        if msg.z == INSPECTION_Z:
+-            self.inspection_command = (float(msg.x), rospy.get_time())
++        if msg.z in (INSPECTION_Z, PASSAGE_WAIT_Z):
++            heading = float(msg.x) if msg.z == INSPECTION_Z else None
++            self.inspection_command = (heading, rospy.get_time())
+             self.have_target = True
+             self.policy_idle = self.navigation_hold = False
+             return
+@@ -244,7 +247,8 @@ class RobotAgent(object):
+         min_range = float(np.min(ranges))
+         self.last_min_range = min_range
+         self.last_scan_stamp = laser_msg.header.stamp.to_sec()
+-        self.min_clearance_pub.publish(Float32(data=min_range))
++        if motion_context != "doorway_hold" or 0 <= rospy.get_time() - self.last_scan_stamp <= MAX_SCAN_AGE_S:
++            self.min_clearance_pub.publish(Float32(data=min_range))
+         if (not self.near_collision_active and
+                 min_range <= self.near_collision_range):
+             self.near_collision_pub.publish(Bool(data=True))
+@@ -278,15 +282,19 @@ class RobotAgent(object):
+ 
+     def inspect(self):
+         command = self.inspection_command
+-        self.build_state(motion_context="inspection")
+-        _, _, yaw = self.get_pose()
+         cmd = Twist()
+-        now = rospy.get_time()
+-        if command is not None and 0 <= now - self.last_scan_stamp <= 0.4:
+-            target, issued = command
+-            cmd.angular.z = scan_turn(target, yaw, self.last_min_range,
+-                                      self.near_collision_clear_range, now - issued)
+-        self.pub.publish(cmd)
++        target, issued = command if command is not None else (None, 0.0)
++        if target is None:
++            self.pub.publish(cmd)
++            self.build_state(motion_context="doorway_hold")
++        else:
++            self.build_state(motion_context="inspection")
++            _, _, yaw = self.get_pose()
++            now = rospy.get_time()
++            if 0 <= now - self.last_scan_stamp <= MAX_SCAN_AGE_S:
++                cmd.angular.z = scan_turn(target, yaw, self.last_min_range,
++                                          self.near_collision_clear_range, now - issued)
++            self.pub.publish(cmd)
+         self.prev_linear = 0.0
+         self.prev_angular = cmd.angular.z
+ 
+diff --git a/turtlebot_ddpg/tests/test_doorway_traversal.py b/turtlebot_ddpg/tests/test_doorway_traversal.py
+index ed2f9eb..3cc6626 100644
+--- a/turtlebot_ddpg/tests/test_doorway_traversal.py
++++ b/turtlebot_ddpg/tests/test_doorway_traversal.py
+@@ -2,6 +2,7 @@
+ 
+ from pathlib import Path
+ import sys
++from types import SimpleNamespace
+ import unittest
+ 
+ import numpy as np
+@@ -10,7 +11,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts/voronoi_ex
+ from doorway_traversal import (
+     aligned_approach, approach_plan, confirmed_exit_waypoint, crossed_gate, entry_turn, find_door, known_ray,
+ )
+-from exploration_coordinator import astar_grid
++from doorway_traversal import PASSAGE_WAIT_Z, recenter_approach
++from exploration_coordinator import Coordinator, astar_grid
+ 
+ 
+ class DoorwayTraversalTests(unittest.TestCase):
+@@ -54,6 +56,56 @@ class DoorwayTraversalTests(unittest.TestCase):
+         self.assertIsNotNone(result)
+         self.assertIsNone(result[1])
+ 
++    def test_missing_clearance_holds_then_expires_without_sending_motion(self):
++        name = "robot1"
++        state = dict(goal_id=1, phase="approach", gate=np.array([1, 1]), normal=np.array([0, -1]),
++                     approach=np.array([1, 1.4]), exit=np.array([1, -.2]), start=0, progress_at=0)
++        controller = Coordinator.__new__(Coordinator)
++        controller.door_attempts = {name: state}
++        controller.current_goal_id = {name: 1}
++        controller.current_goal = {name: (1, 1)}
++        controller.current_path = {name: None}
++        controller.door_recent_gates = []
++        controller.last_consumed_policy_action = {}
++        controller.clearance_telemetry = SimpleNamespace(recent_clearance=lambda *_: None)
++        controller.near_collision_clear_range = .25
++        controller.policy_waypoints = set()
++        controller._finish_frontier_attempt = lambda *_: None
++        controller._retire_policy_waypoint = lambda *_: None
++        commands, events = [], []
++        controller.targets_pub = {name: SimpleNamespace(publish=commands.append)}
++        controller._door_event = lambda _, event, **details: events.append((event, details))
++        controller._control_now = lambda: 0.5
++        self.assertTrue(controller._advance_door_attempt(name, np.array([1., 2.]), 0.))
++        self.assertEqual(commands[0].z, PASSAGE_WAIT_Z)
++        self.assertEqual(commands[0].x, 0.)
++        self.assertEqual(events[0][0], "door_clearance_hold")
++        self.assertIn(name, controller.door_attempts)
++        controller._control_now = lambda: 3.5
++        self.assertTrue(controller._advance_door_attempt(name, np.array([1., 2.]), 0.))
++        self.assertEqual(len(commands), 1)
++        self.assertEqual(events[-1][1]["outcome"], "clearance_unavailable")
++        self.assertNotIn(name, controller.door_attempts)
++
++    def test_recentering_keeps_the_plane_and_requires_a_known_padded_next_cell(self):
++        gate = np.array([self.axis[20], self.axis[20]])
++        normal = np.array([0, -1])
++        pos = gate - .4 * normal
++        padded = self.grid.copy()
++        padded[20, 20] = padded[20, 19] = 2
++
++        def locate(x, y):
++            return int(x / .2), int(y / .2)
++
++        def choose():
++            return recenter_approach(self.grid, padded, self.axis, self.axis, pos, gate,
++                                     normal, locate, astar_grid, .2, lambda _: True)
++
++        new_gate, _, _ = choose()
++        np.testing.assert_allclose(new_gate, gate + np.array([.2, 0.]))
++        padded[19, 21] = 0
++        self.assertIsNone(choose())
++
+     def test_approach_and_wall_crossing_are_distinct(self):
+         gate = np.array([1.0, 1.0])
+         normal = np.array([0, -1])
