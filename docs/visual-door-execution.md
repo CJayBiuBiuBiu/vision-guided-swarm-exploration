@@ -885,3 +885,37 @@ python3 scripts/report_reserved_doorway_study.py "$PREVIEW_MATCHED" "$PREVIEW_RE
 
 [Camera eligibility replay](../ros_gazebo/experiments/2026-12-21-doorway-rgb-preview/diagnostic_eligibility.json)
 · [Paired schedule](../ros_gazebo/experiments/2026-12-21-doorway-rgb-preview/matched_manifest.json).
+
+### Camera observations before a LiDAR doorway candidate
+
+Projecting the retained width profiles towards the physical centres
+revealed an earlier opportunity in the diagnostic repeat. The 89820
+left-door direction had a 5.75 m paired range estimate and 35
+unknown cells at 16.004 s. The 89822 right-door direction had the
+same range estimate and 36 unknown cells at 11.254 s. Neither
+opening appeared in the scan-backed doorway list at those times.
+This was a candidate-generation gap. The physical gate positions
+serve only as references for replay and are unavailable to the
+controller.
+
+Patch 59 lets the RGB condition take one short observation step
+when it measures greater unknown-space gain beyond the LiDAR
+mapping radius than the current frontier direction offers.
+The entire step must already be known free in the padded scan
+map. It uses the existing 0.80 m lookahead and motion shield.
+The controller rechecks the path during the step and can hand
+off to ordinary doorway selection if the camera has brought
+the robot to a better observation position. The step does not
+authorise crossing or count as a visual doorway redirect.
+
+On the retained maps at 24.007 s on 89820 and 22.504 s on
+89822, the new selector found short observed routes. Replaying
+the same inputs rejected stale frames and unobserved routes.
+The formal comparison uses the unchanged scan and motion
+thresholds in both conditions and logs the camera steps separately.
+Run the same schedule with `--camera-step` on the patch 59
+checkout. The `--focus-only` option selects 89820 and 89822
+and retains the complete schedule for later resumption.
+
+[Early RGB evidence](../ros_gazebo/experiments/2026-12-21-doorway-rgb-preview/diagnostic_pre_scan_eligibility.json)
+· [Safe observation-step replay](../ros_gazebo/experiments/2026-12-21-doorway-rgb-preview/observation_step_replay.json).

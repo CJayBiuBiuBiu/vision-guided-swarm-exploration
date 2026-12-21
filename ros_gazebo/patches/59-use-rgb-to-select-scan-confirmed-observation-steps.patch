@@ -1,0 +1,235 @@
+diff --git a/turtlebot_ddpg/launch/gazebo_research_experiment.launch b/turtlebot_ddpg/launch/gazebo_research_experiment.launch
+index 650500d..2b4b3a7 100644
+--- a/turtlebot_ddpg/launch/gazebo_research_experiment.launch
++++ b/turtlebot_ddpg/launch/gazebo_research_experiment.launch
+@@ -21,6 +21,7 @@
+   <arg name="doorway_fine_clearance" default="false"/>
+   <arg name="doorway_opportunities" default="false"/>
+   <arg name="doorway_rgb_preview" default="false"/>
++  <arg name="doorway_camera_step" default="false"/>
+   <arg name="depth_velocity_unregistered" default="false"/>
+   <arg name="rgb_passage_strategy" default="passive"/>
+   <arg name="world_name"
+@@ -240,6 +241,7 @@
+     <param name="doorway_fine_clearance" value="$(arg doorway_fine_clearance)"/>
+     <param name="doorway_opportunities" value="$(arg doorway_opportunities)"/>
+     <param name="doorway_rgb_preview" value="$(arg doorway_rgb_preview)"/>
++    <param name="doorway_camera_step" value="$(arg doorway_camera_step)"/>
+     <param name="rgb_passage_strategy" value="$(arg rgb_passage_strategy)"/>
+     <param name="reference_obstacles_path" value="$(arg reference_obstacles_path)" type="str"/>
+     <param name="depth_corridor_mode" value="$(arg depth_corridor_mode)"/>
+diff --git a/turtlebot_ddpg/scripts/voronoi_exploration/doorway_camera_leadin.py b/turtlebot_ddpg/scripts/voronoi_exploration/doorway_camera_leadin.py
+new file mode 100644
+index 0000000..32a22c9
+--- /dev/null
++++ b/turtlebot_ddpg/scripts/voronoi_exploration/doorway_camera_leadin.py
+@@ -0,0 +1,48 @@
++"""Use distant RGB evidence to choose a short, scan-confirmed observation step."""
++
++import math
++
++import numpy as np
++
++from active_passage import (
++    PASSAGE_APPROACH_LOOKAHEAD_M, SCAN_MAX_TURN, SCAN_MIN_TURN, angle_delta, fresh_score, heading,
++)
++from doorway_traversal import known_ray
++from passage_information import GAIN_RANGE_M, unknown_corridor_cells, useful_gain
++from rgb_passage import BEARINGS_DEG
++from waypoint_visibility import passage_clearance_grid
++
++
++def distant_gain(grid, xs, ys, pos, target, lidar_range, score=None):
++    """Count unseen cells beyond the scanner's mapping radius along a camera ray."""
++    corridor = (dict(starts_m=lidar_range, clear_to_m=GAIN_RANGE_M) if score is None
++                else dict(score, starts_m=max(lidar_range, score["starts_m"])))
++    return unknown_corridor_cells(grid, xs, ys, pos, target, corridor)
++
++
++def choose_observation_step(grid, xs, ys, pos, yaw, goal, frames, now, locate, lidar_range):
++    """Return one observed free step towards a better supported distant corridor."""
++    start = locate(*pos)
++    padded = passage_clearance_grid(grid, start)
++    baseline, _ = fresh_score(frames, now, pos, goal)
++    baseline_gain = distant_gain(grid, xs, ys, pos, goal, lidar_range, baseline)
++    goal_heading = heading(pos, goal)
++    choices = []
++    for degrees in BEARINGS_DEG[::2]:
++        direction = yaw + math.radians(degrees)
++        turn = abs(angle_delta(direction, goal_heading))
++        if not SCAN_MIN_TURN <= turn <= SCAN_MAX_TURN:
++            continue
++        waypoint = pos + PASSAGE_APPROACH_LOOKAHEAD_M * np.array([math.cos(direction), math.sin(direction)])
++        end = locate(*waypoint)
++        if end == start or not known_ray(padded, start, end):
++            continue
++        score, stamps = fresh_score(frames, now, pos, waypoint)
++        if score is None:
++            continue
++        gain = distant_gain(grid, xs, ys, pos, waypoint, lidar_range, score)
++        if useful_gain(gain, baseline_gain):
++            evidence = dict(score=score, image_stamps=stamps, gain_cells=gain,
++                            baseline_score=baseline, baseline_gain_cells=baseline_gain)
++            choices.append((-gain, turn, waypoint, evidence))
++    return min(choices, key=lambda row: row[:2])[2:] if choices else None
+diff --git a/turtlebot_ddpg/scripts/voronoi_exploration/exploration_coordinator.py b/turtlebot_ddpg/scripts/voronoi_exploration/exploration_coordinator.py
+index e4a9148..cf81a0c 100755
+--- a/turtlebot_ddpg/scripts/voronoi_exploration/exploration_coordinator.py
++++ b/turtlebot_ddpg/scripts/voronoi_exploration/exploration_coordinator.py
+@@ -92,13 +92,14 @@ from opening_probe import (
+ from doorway_traversal import (
+     FINISH_M as DOOR_FINISH_M, RECHECK_S as DOOR_RECHECK_S, RESCAN_S as DOOR_RESCAN_S,
+     PASSAGE_WAIT_Z, aligned_approach, approach_plan, confirmed_exit_waypoint, crossed_gate,
+-    entry_turn, find_door, find_door_opportunity, recenter_approach)
++    entry_turn, find_door, find_door_opportunity, known_ray, recenter_approach)
+ from near_goal_tracking import FORWARD_ALIGNMENT_RAD
+ from region_followup import (
+     MAX_CANDIDATES as REGION_MAX_CANDIDATES, MAX_GOALS as REGION_MAX_GOALS,
+     OVERLAP_RADIUS_M, WINDOW_S as REGION_WINDOW_S, RegionFollowup, travel_seconds)
+ from motion_safety import recovery_succeeded
+ from doorway_refinement import fine_exit_waypoint
++from doorway_camera_leadin import choose_observation_step
+ from policy_goal import (
+     POLICY_IDLE_Z, POST_PROBE_RETRY_MODES, RECHECK_LIMIT_S, RECHECK_PROGRESS_EXTRA_S, WAIT_MODES,
+     WAIT_RETRY_ENFORCED_MODES, post_probe_retry_reason,
+@@ -526,6 +527,12 @@ class Coordinator(object):
+         self.doorway_fine_clearance = rospy.get_param('~doorway_fine_clearance', False)
+         self.doorway_opportunities = rospy.get_param('~doorway_opportunities', False)
+         self.doorway_rgb_preview = rospy.get_param('~doorway_rgb_preview', False)
++        self.doorway_camera_step = rospy.get_param('~doorway_camera_step', False)
++        if self.doorway_camera_step and not self.doorway_rgb_preview:
++            raise ValueError('A camera observation step requires the doorway preview')
++        self.camera_step = None
++        self.camera_step_checked_at = -math.inf
++        self.camera_step_at = {}
+         if self.doorway_rgb_preview and not self.doorway_opportunities:
+             raise ValueError('A doorway camera preview requires the shared entry selector')
+         self.doorway_preview = None
+@@ -1142,6 +1149,7 @@ class Coordinator(object):
+                 doorway_opportunities=self.doorway_opportunities,
+                 doorway_forward_opportunities=self.doorway_opportunities,
+                 doorway_rgb_preview=self.doorway_rgb_preview,
++                doorway_camera_step=self.doorway_camera_step,
+                 reference_mask_override=self.reference_mask_override, **cue_metadata)
+             if self.wait_retries is not None:
+                 self.frontier_trace.record('wait_retry_mode', mode=self.wait_retry_mode)
+@@ -2412,6 +2420,85 @@ class Coordinator(object):
+         self._turn_at_door(name, heading(pos, gate))
+         return name
+ 
++    def _camera_observation_tick(self, excluded, observed_area):
++        if not self.doorway_camera_step or self.rgb_passage_mode != 'rerank':
++            return None
++        now = self._control_now()
++        state = self.camera_step
++        if state is not None:
++            name = state['robot']
++            pos = np.asarray(self.positions[name])
++            clearance = self.clearance_telemetry.recent_clearance(name, now)
++            waypoint = state['waypoint']
++            reason = None
++            if self.door_attempts or self.opening_probe is not None:
++                reason = 'other_door_started'
++            elif self.current_goal_id.get(name) != state['goal_id']:
++                reason = 'goal_changed'
++            elif clearance is None or clearance <= self.near_collision_clear_range:
++                reason = 'clearance'
++            elif self._advance_door_attempt(name, pos, observed_area):
++                reason = 'door_selected'
++            elif math.dist(pos, waypoint) < PASSAGE_APPROACH_ARRIVAL_M:
++                reason = 'view_reached'
++            elif now - state['start'] >= SCAN_TIMEOUT_S:
++                reason = 'timeout'
++            else:
++                start = self._cell_index(*pos)
++                grid = passage_clearance_grid(self.grid.copy(), start)
++                if not known_ray(grid, start, self._cell_index(*waypoint)):
++                    reason = 'route_closed'
++            if reason is None:
++                self.targets_pub[name].publish(Point(x=waypoint[0], y=waypoint[1], z=PASSAGE_TRACK_Z))
++                return name
++            self.camera_step = None
++            elapsed, _ = self._frontier_trace_snapshot()
++            self.frontier_trace.record('door_camera_step_end', robot=name, elapsed_sim_s=elapsed,
++                                       result=reason, xy=pos.tolist())
++            if reason != 'door_selected':
++                self._retire_policy_waypoint(name)
++            return name
++
++        if (self.door_attempts or self.doorway_preview is not None or self.opening_probe is not None
++                or now - self.camera_step_checked_at < DOOR_RECHECK_S):
++            return None
++        self.camera_step_checked_at = now
++        grid = self.grid.copy()
++        choices = []
++        for name in self.robot_names:
++            goal = self.current_goal.get(name)
++            clearance = self.clearance_telemetry.recent_clearance(name, now)
++            if (name in excluded or goal is None or self.current_goal_id.get(name) is None
++                    or name in self.passage_inspections or name in self.depth_interrupted
++                    or clearance is None or clearance <= self.near_collision_clear_range
++                    or now - self.goal_set_time[name] < MIN_GOAL_HOLD_TIME
++                    or now - self.camera_step_at.get(name, -math.inf) < SCAN_COOLDOWN_S):
++                continue
++            pos = np.asarray(self.positions[name])
++            if math.dist(pos, goal) < ARRIVE_THRESH:
++                continue
++            candidate = choose_observation_step(
++                grid, self.xs, self.ys, pos, self.yaws[name], goal,
++                self.passage_width_frames.get(name, ()), now, self._cell_index, self.scan_mapping_range)
++            if candidate is not None:
++                waypoint, evidence = candidate
++                choices.append((evidence['baseline_gain_cells'] - evidence['gain_cells'], name,
++                                pos, clearance, waypoint, evidence))
++        if not choices:
++            return None
++        _, name, pos, clearance, waypoint, evidence = min(choices, key=lambda row: row[:2])
++        self.camera_step = dict(robot=name, start=now, waypoint=waypoint, goal_id=self.current_goal_id[name])
++        self.camera_step_at[name] = now
++        elapsed, _ = self._frontier_trace_snapshot()
++        self.frontier_trace.record(
++            'door_camera_step_start', robot=name, elapsed_sim_s=elapsed, control_stamp=now,
++            goal_id=int(self.current_goal_id[name]), origin_xy=pos.tolist(), waypoint_xy=waypoint.tolist(),
++            anchor_xy=list(self.current_goal[name]), clearance_m=clearance, lidar_range_m=self.scan_mapping_range,
++            evidence=evidence, map=map_evidence(grid, self.xs, self.ys))
++        self.targets_pub[name].publish(Point(x=waypoint[0], y=waypoint[1], z=PASSAGE_TRACK_Z))
++        self.policy_waypoints.add(name)
++        return name
++
+     def _start_door_attempt(self, name, pos, goal, now, stalled):
+         goal_id = self.current_goal_id.get(name)
+         if (goal is None or goal_id is None or name in self.passage_inspections or name in self.depth_interrupted
+@@ -4046,22 +4133,23 @@ td, th {{ border: 1px solid #ccc; padding: 6px 14px; text-align: left; }}
+             doorway_active = set()
+             if self.doorway_two_stage:
+                 preview_robot = None if self.doorway_preview is None else self.doorway_preview['robot']
+-                doorway_active = {name for name in self.robot_names if name != preview_robot
++                observer = None if self.camera_step is None else self.camera_step['robot']
++                doorway_active = {name for name in self.robot_names if name not in (preview_robot, observer)
+                                   and self._advance_door_attempt(name, np.asarray(self.positions[name]),
+                                                                  observed_free_area)}
+                 if preview_robot is not None:
+-                    inspected = self._camera_preview_tick(doorway_active, observed_free_area)
+-                    if inspected is not None:
+-                        doorway_active.add(inspected)
++                    selected = self._camera_preview_tick(doorway_active, observed_free_area)
++                elif observer is not None:
++                    selected = self._camera_observation_tick(doorway_active, observed_free_area)
+                 else:
+                     selected = (self._short_doorway_opportunity(doorway_active, observed_free_area)
+                                 if self.doorway_opportunities else None)
+-                    if selected is not None:
+-                        doorway_active.add(selected)
+-                    else:
+-                        inspected = self._camera_preview_tick(doorway_active, observed_free_area)
+-                        if inspected is not None:
+-                            doorway_active.add(inspected)
++                    if selected is None:
++                        selected = self._camera_preview_tick(doorway_active, observed_free_area)
++                    if selected is None:
++                        selected = self._camera_observation_tick(doorway_active, observed_free_area)
++                if selected is not None:
++                    doorway_active.add(selected)
+             if len(frontiers) == 0 and not self.policy_on_empty_frontiers:
+                 for name in tuple(self.passage_inspections):
+                     self.passage_inspections.pop(name, None)

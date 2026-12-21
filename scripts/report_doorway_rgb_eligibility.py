@@ -50,6 +50,7 @@ def run_report(directory, geometry, first_crossing, horizon):
     observation = Counter()
     eligibility = Counter()
     first = {}
+    pre_scan = {}
     for event in events:
         if event["event"] != "door_rgb_sample" or event["elapsed_sim_s"] > time_limit:
             continue
@@ -64,11 +65,18 @@ def run_report(directory, geometry, first_crossing, horizon):
             truth = np.array([np.mean(opening), geometry["wall_y"]])
             if math.dist(origin, truth) > 3.0:
                 continue
-            label, _ = inspect_camera(frames, event["stamp"], origin, truth)
+            label, centre_score = inspect_camera(frames, event["stamp"], origin, truth)
             observation[label] += 1
             matched = [(point, normal, exit_point) for _, point, normal, exit_point in doors
                        if opening[0] <= point[0] <= opening[1] and normal.tolist() == [0, normal_y]
                        and abs(point[1] - truth[1]) <= 2 * GRID_RES]
+            if not matched and centre_score is not None and normal_y < 0:
+                gain = unknown_corridor_cells(grid, xs, ys, origin, truth, centre_score)
+                if gain >= MIN_GAIN_CELLS:
+                    pre_scan.setdefault(gate_index, dict(
+                        time_s=event["elapsed_sim_s"], robot=event["robot"], tested_centre_xy=truth.tolist(),
+                        origin_xy=origin.tolist(), score=centre_score, gain_cells=gain,
+                        discovered_scan_candidates=0))
             for gate, normal, exit_point in matched:
                 label, score = inspect_camera(frames, event["stamp"], origin, gate)
                 layout = approach_plan(padded, xs, ys, start, gate, normal, locate, astar_grid, GRID_RES)
@@ -109,7 +117,8 @@ def run_report(directory, geometry, first_crossing, horizon):
                                                required_range_m=math.dist(origin, exit_point)))
     return dict(decisions_sha256=digest(directory / "decisions.jsonl"), window_end_s=time_limit,
                 ground_truth_gate_observations=dict(observation), scan_candidate_checks=dict(eligibility),
-                earliest_paired_cases=list(first.values()))
+                earliest_paired_cases=list(first.values()),
+                paired_support_before_scan_candidate=list(pre_scan.values()))
 
 
 def main():

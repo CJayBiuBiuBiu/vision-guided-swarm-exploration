@@ -1,0 +1,66 @@
+[
+  {
+    "camera_evidence": {
+      "baseline_gain_cells": 0,
+      "baseline_score": null,
+      "gain_cells": 24,
+      "image_stamps": [
+        23.934,
+        24.067
+      ],
+      "score": {
+        "bottleneck_m": 5.25,
+        "bottleneck_width_m": 0.0,
+        "clear_to_m": 5.0,
+        "starts_m": 1.0
+      }
+    },
+    "decisions_sha256": "9320065d34924c22f73490f951695ad0fe58faeb70fd3a1d257d8c0591eac9e4",
+    "elapsed_sim_s": 24.006999999999998,
+    "observed_step": [
+      -1.588306296257124,
+      0.20343154012701192
+    ],
+    "origin_xy": [
+      -2.3520579873064156,
+      0.4415142031231812
+    ],
+    "rejected_stale_frames": true,
+    "rejected_unknown_route": true,
+    "robot": "robot1",
+    "scan_mapping_radius_m": 1.3,
+    "seed": 89820
+  },
+  {
+    "camera_evidence": {
+      "baseline_gain_cells": 24,
+      "baseline_score": null,
+      "gain_cells": 54,
+      "image_stamps": [
+        22.334,
+        22.467
+      ],
+      "score": {
+        "bottleneck_m": null,
+        "bottleneck_width_m": null,
+        "clear_to_m": 5.75,
+        "starts_m": 1.0
+      }
+    },
+    "decisions_sha256": "97bdbcdc83bbb4e7b0a60b4a616e448651e15f40015ec555de0080918b39eccb",
+    "elapsed_sim_s": 22.503999999999998,
+    "observed_step": [
+      2.005715141882843,
+      0.21759834678721102
+    ],
+    "origin_xy": [
+      2.067722992585987,
+      1.0151916181048524
+    ],
+    "rejected_stale_frames": true,
+    "rejected_unknown_route": true,
+    "robot": "robot3",
+    "scan_mapping_radius_m": 1.3,
+    "seed": 89822
+  }
+]

@@ -233,6 +233,52 @@ def audit_camera_previews(events, geometry, visual):
             pending = None
 
 
+def audit_camera_steps(events, geometry, visual):
+    from active_passage import MAX_IMAGE_AGE_S, PASSAGE_APPROACH_LOOKAHEAD_M
+    from doorway_camera_leadin import distant_gain
+    from doorway_traversal import known_ray
+    from exploration_coordinator import GRID_RES, Coordinator, configure_world
+    from passage_information import restore_map, useful_gain
+    from waypoint_visibility import passage_clearance_grid
+
+    configure_world("passage_audit")
+    locate = Coordinator.__new__(Coordinator)._cell_index
+    pending, last_door = None, None
+    for event in events:
+        if event["event"] == "door_camera_step_start":
+            if not visual or pending is not None:
+                raise ValueError("Unexpected or overlapping camera observation step")
+            grid, _, _ = restore_map(event["map"])
+            xs = geometry["arena"][0] + (np.arange(grid.shape[1]) + .5) * GRID_RES
+            ys = geometry["arena"][1] + (np.arange(grid.shape[0]) + .5) * GRID_RES
+            pos, target, anchor = (np.asarray(event[key]) for key in ("origin_xy", "waypoint_xy", "anchor_xy"))
+            start, end = locate(*pos), locate(*target)
+            evidence = event["evidence"]
+            stamps = evidence["image_stamps"]
+            radius = event["lidar_range_m"]
+            gain = distant_gain(grid, xs, ys, pos, target, radius, evidence["score"])
+            baseline = distant_gain(grid, xs, ys, pos, anchor, radius, evidence["baseline_score"])
+            if (event["clearance_m"] <= .25 or start == end
+                    or not math.isclose(math.dist(pos, target), PASSAGE_APPROACH_LOOKAHEAD_M, abs_tol=1e-9)
+                    or not known_ray(passage_clearance_grid(grid, start), start, end)
+                    or len(stamps) != 2 or stamps != sorted(set(stamps))
+                    or any(not 0 <= event["control_stamp"] - stamp <= MAX_IMAGE_AGE_S for stamp in stamps)
+                    or gain != evidence["gain_cells"] or baseline != evidence["baseline_gain_cells"]
+                    or not useful_gain(gain, baseline)):
+                raise ValueError("Camera observation step lacks fresh evidence or a clear approach")
+            pending, last_door = event, None
+        elif event["event"] == "door_attempt_start" and pending is not None:
+            last_door = event
+        elif event["event"] == "door_camera_step_end":
+            if pending is None or event["robot"] != pending["robot"]:
+                raise ValueError("Inconsistent camera observation step termination")
+            if event["result"] == "door_selected":
+                if (last_door is None or last_door["robot"] != pending["robot"]
+                        or last_door["goal_id"] != pending["goal_id"]):
+                    raise ValueError("A camera-to-door handoff lacks its entry assignment")
+            pending = None
+
+
 def audit_run(run, directory, geometry):
     from active_passage import MAX_IMAGE_AGE_S
     from passage_information import MIN_GAIN_CELLS, restore_map, unknown_corridor_cells
@@ -255,6 +301,8 @@ def audit_run(run, directory, geometry):
     common.update(audit_rechecks(run, directory, common["recheck_requests"]))
     if header.get("doorway_rgb_preview"):
         audit_camera_previews(events, geometry, visual)
+    if header.get("doorway_camera_step"):
+        audit_camera_steps(events, geometry, visual)
     stages = audit_stages(events)
     crossings = passage_crossings(rows, geometry)
     counts, outcomes = Counter(), Counter()

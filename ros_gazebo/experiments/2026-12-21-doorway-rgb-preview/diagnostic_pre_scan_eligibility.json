@@ -1,0 +1,258 @@
+{
+  "manifest_sha256": "7674f97f6af3afc9be4ef76a875ebd6703ef72e53ed7b76136f603544c7fa02d",
+  "runs": [
+    {
+      "arm": "registered",
+      "decisions_sha256": "9320065d34924c22f73490f951695ad0fe58faeb70fd3a1d257d8c0591eac9e4",
+      "earliest_paired_cases": [
+        {
+          "entry_axis_unknown_cells": 46,
+          "gain_cells": 52,
+          "gate_xy": [
+            -1.4999999999999973,
+            -0.8999999999999968
+          ],
+          "normal": [
+            0,
+            -1
+          ],
+          "origin_xy": [
+            -2.0000654347239872,
+            -0.2364582071275113
+          ],
+          "reasons": [
+            "door_in_progress"
+          ],
+          "required_range_m": 1.929469733576583,
+          "robot": "robot1",
+          "score": {
+            "bottleneck_m": null,
+            "bottleneck_width_m": null,
+            "clear_to_m": 5.75,
+            "starts_m": 1.0
+          },
+          "time_s": 30.002
+        },
+        {
+          "entry_axis_unknown_cells": 0,
+          "gain_cells": 0,
+          "gate_xy": [
+            -1.4999999999999973,
+            -0.6999999999999966
+          ],
+          "normal": [
+            0,
+            -1
+          ],
+          "origin_xy": [
+            -1.5551694042817994,
+            -0.31324293595966757
+          ],
+          "reasons": [
+            "door_in_progress",
+            "low_projected_gain"
+          ],
+          "required_range_m": 1.5877158572775838,
+          "robot": "robot1",
+          "score": {
+            "bottleneck_m": 5.0,
+            "bottleneck_width_m": 0.0,
+            "clear_to_m": 4.75,
+            "starts_m": 1.0
+          },
+          "time_s": 36.252
+        }
+      ],
+      "first_crossing_s": 42.501,
+      "ground_truth_gate_observations": {
+        "fewer_than_two_recent_measurements": 5,
+        "no_valid_width_profile": 6,
+        "outside_sampled_bearing": 70,
+        "paired_measurement": 19
+      },
+      "paired_support_before_scan_candidate": [
+        {
+          "discovered_scan_candidates": 0,
+          "gain_cells": 35,
+          "origin_xy": [
+            -0.7224468502385349,
+            1.9203701859952682
+          ],
+          "robot": "robot2",
+          "score": {
+            "bottleneck_m": null,
+            "bottleneck_width_m": null,
+            "clear_to_m": 5.75,
+            "starts_m": 1.0
+          },
+          "tested_centre_xy": [
+            -1.56,
+            -0.88
+          ],
+          "time_s": 16.004
+        },
+        {
+          "discovered_scan_candidates": 0,
+          "gain_cells": 12,
+          "origin_xy": [
+            1.7474895865104694,
+            1.5278388775604828
+          ],
+          "robot": "robot3",
+          "score": {
+            "bottleneck_m": 3.5,
+            "bottleneck_width_m": 0.0,
+            "clear_to_m": 3.25,
+            "starts_m": 1.0
+          },
+          "tested_centre_xy": [
+            1.8899999999999997,
+            -0.88
+          ],
+          "time_s": 18.006
+        }
+      ],
+      "scan_candidate_checks": {
+        "clearance": 10,
+        "door_in_progress": 64,
+        "fewer_than_two_recent_measurements": 5,
+        "low_projected_gain": 5,
+        "no_frontier": 8,
+        "no_padded_approach": 32,
+        "no_valid_width_profile": 2,
+        "outside_sampled_bearing": 50
+      },
+      "seed": 89820,
+      "window_end_s": 42.501
+    },
+    {
+      "arm": "registered",
+      "decisions_sha256": "97bdbcdc83bbb4e7b0a60b4a616e448651e15f40015ec555de0080918b39eccb",
+      "earliest_paired_cases": [
+        {
+          "entry_axis_unknown_cells": 0,
+          "gain_cells": 0,
+          "gate_xy": [
+            -1.4999999999999973,
+            0.10000000000000409
+          ],
+          "normal": [
+            0,
+            -1
+          ],
+          "origin_xy": [
+            -1.5719387709676316,
+            0.3033604316650646
+          ],
+          "reasons": [
+            "door_in_progress",
+            "image_range_short",
+            "low_projected_gain"
+          ],
+          "required_range_m": 1.4052030771142934,
+          "robot": "robot1",
+          "score": {
+            "bottleneck_m": 1.5,
+            "bottleneck_width_m": 0.0,
+            "clear_to_m": 1.25,
+            "starts_m": 1.0
+          },
+          "time_s": 34.752
+        },
+        {
+          "entry_axis_unknown_cells": 0,
+          "gain_cells": 0,
+          "gate_xy": [
+            -1.4999999999999973,
+            0.10000000000000409
+          ],
+          "normal": [
+            0,
+            -1
+          ],
+          "origin_xy": [
+            -1.5697681083780004,
+            0.26646962882749303
+          ],
+          "reasons": [
+            "cooldown",
+            "image_range_short",
+            "low_projected_gain"
+          ],
+          "required_range_m": 1.3682495516003577,
+          "robot": "robot1",
+          "score": {
+            "bottleneck_m": 1.5,
+            "bottleneck_width_m": 0.0,
+            "clear_to_m": 1.25,
+            "starts_m": 1.25
+          },
+          "time_s": 37.252
+        }
+      ],
+      "first_crossing_s": null,
+      "ground_truth_gate_observations": {
+        "fewer_than_two_recent_measurements": 112,
+        "no_valid_width_profile": 3,
+        "outside_sampled_bearing": 182,
+        "paired_measurement": 35
+      },
+      "paired_support_before_scan_candidate": [
+        {
+          "discovered_scan_candidates": 0,
+          "gain_cells": 10,
+          "origin_xy": [
+            -1.7604678653143169,
+            2.596973513865932
+          ],
+          "robot": "robot1",
+          "score": {
+            "bottleneck_m": 4.0,
+            "bottleneck_width_m": 0.0,
+            "clear_to_m": 3.75,
+            "starts_m": 1.25
+          },
+          "tested_centre_xy": [
+            -1.38,
+            -0.23
+          ],
+          "time_s": 9.253
+        },
+        {
+          "discovered_scan_candidates": 0,
+          "gain_cells": 36,
+          "origin_xy": [
+            1.387981270313702,
+            2.598461711690191
+          ],
+          "robot": "robot3",
+          "score": {
+            "bottleneck_m": null,
+            "bottleneck_width_m": null,
+            "clear_to_m": 5.75,
+            "starts_m": 1.25
+          },
+          "tested_centre_xy": [
+            1.98,
+            -0.23
+          ],
+          "time_s": 11.254
+        }
+      ],
+      "scan_candidate_checks": {
+        "clearance": 177,
+        "cooldown": 51,
+        "door_in_progress": 53,
+        "fewer_than_two_recent_measurements": 41,
+        "image_range_short": 12,
+        "low_projected_gain": 12,
+        "no_frontier": 93,
+        "no_padded_approach": 225,
+        "no_valid_width_profile": 4,
+        "outside_sampled_bearing": 194
+      },
+      "seed": 89822,
+      "window_end_s": 120
+    }
+  ]
+}

@@ -20,6 +20,7 @@ FINE_TREE = "4a20ac892bffa525102acf211326c96ace099d8c"
 OPPORTUNITY_TREE = "704c434ecb0533d9d01463e450722876bcb0dedf"
 GUARDED_OPPORTUNITY_TREE = "4d67693c8930b88448ebe70a4a69e9a3d78bb630"
 RGB_PREVIEW_TREE = "d8ee767737d65fa2a0c47c5dccdd0d85e7fe7846"
+RGB_STEP_TREE = "d46704d956f74a9f39fba96a5b9a986c9a094432"
 SEEDS = (89822, 89823, 89820, 89821, 89824, 89825)
 
 
@@ -43,12 +44,13 @@ def main():
     revision.add_argument("--opportunities", action="store_true")
     revision.add_argument("--guarded-opportunities", action="store_true")
     revision.add_argument("--rgb-preview", action="store_true")
+    revision.add_argument("--camera-step", action="store_true")
     parser.add_argument("--focus-only", action="store_true")
     flags = parser.add_mutually_exclusive_group()
     flags.add_argument("--plan-only", action="store_true")
     flags.add_argument("--audit-only", action="store_true")
     args = parser.parse_args()
-    if args.focus_only and not (args.guarded_opportunities or args.rgb_preview):
+    if args.focus_only and not (args.guarded_opportunities or args.rgb_preview or args.camera_step):
         parser.error("The focus retest requires the guarded or RGB preview revision")
     project, archive, output = map(Path.resolve, (args.project, args.archive, args.output))
     package = project / "turtlebot_ddpg"
@@ -57,10 +59,13 @@ def main():
     subprocess.run(["git", "-C", project, "diff", "--quiet", "--", "turtlebot_ddpg",
                     "turtlebot3_description", "laser_filters"], check=True)
     ddpg = package / "scripts/fd_replay/play_human_data/actormodel-450-500.h5"
-    guarded = args.guarded_opportunities or args.rgb_preview
+    previews = args.rgb_preview or args.camera_step
+    guarded = args.guarded_opportunities or previews
     opportunities = args.opportunities or guarded
     fine_clearance = args.fine or opportunities
-    if args.rgb_preview:
+    if args.camera_step:
+        expected_tree, purpose = RGB_STEP_TREE, "rgb_observation_step_retest"
+    elif args.rgb_preview:
         expected_tree, purpose = RGB_PREVIEW_TREE, "rgb_preview_doorway_retest"
     elif args.guarded_opportunities:
         expected_tree, purpose = GUARDED_OPPORTUNITY_TREE, "forward_doorway_retest"
@@ -74,7 +79,7 @@ def main():
         raise ValueError("Use the sourced doorway checkout and archived DDPG checkpoint")
     sys.path.insert(0, str(package / "scripts/voronoi_exploration"))
 
-    if args.rgb_preview:
+    if previews:
         seeds = (89820, 89822, 89823, 89821, 89824, 89825)
     else:
         seeds = (89823, 89822, 89820, 89821, 89824, 89825) if args.fine else SEEDS
@@ -107,8 +112,10 @@ def main():
                 launch["doorway_fine_clearance"] = "true"
             if opportunities:
                 launch["doorway_opportunities"] = "true"
-            if args.rgb_preview:
+            if previews:
                 launch["doorway_rgb_preview"] = "true"
+            if args.camera_step:
+                launch["doorway_camera_step"] = "true"
             return [f"{key}:={value}" for key, value in launch.items()]
 
         def verify(run, directory):
@@ -125,12 +132,18 @@ def main():
                             or bool(events[0].get("doorway_forward_opportunities")) != guarded):
                         raise ValueError(f"Unexpected doorway opportunity settings in {directory}")
                     result["audited_opportunities"] = audit_opportunity_starts(events, geometry)
-            if args.rgb_preview:
+            if previews:
                 if not events[0].get("doorway_rgb_preview"):
                     raise ValueError(f"Missing RGB doorway preview setting in {directory}")
                 result["doorway_previews"] = sum(e["event"] == "door_preview_start" for e in events)
                 result["doorway_preview_redirects"] = sum(
                     e["event"] == "door_preview_end" and e["result"] == "redirected" for e in events)
+            if args.camera_step:
+                if not events[0].get("doorway_camera_step"):
+                    raise ValueError(f"Missing camera observation step setting in {directory}")
+                result["camera_observation_steps"] = sum(e["event"] == "door_camera_step_start" for e in events)
+                result["camera_steps_with_door"] = sum(
+                    e["event"] == "door_camera_step_end" and e["result"] == "door_selected" for e in events)
             return result
 
         results = []
