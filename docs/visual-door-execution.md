@@ -827,3 +827,61 @@ and strong-baseline comparisons remain pending.
 · [All 12 guarded runs](../ros_gazebo/experiments/2026-12-18-doorway-selection/guarded_evaluation_runs.csv)
 · [Idle eligibility replay](../ros_gazebo/experiments/2026-12-18-doorway-selection/seed_89822_idle_gate_replay.json)
 · [Raw output checksums](../ros_gazebo/experiments/2026-12-18-doorway-selection/guarded_raw_sha256.txt).
+
+### Camera visibility before doorway assignment
+
+The guarded run on 89820 attempted one doorway at 99.252 s.
+Its mapped centre at x = 3.70 m was outside both physical
+openings. The controller ended the approach for lack of
+progress. The only visual redirect in the six guarded maps
+occurred on 89822 at 111.004 s, after the team had already
+crossed at 34.504 s. The late evidence met the image-range
+check and contained seven unknown cells. The controller still
+could not confirm the exit and cancelled the attempt.
+
+The guarded runs retained accepted visual evidence. To diagnose
+the earlier rejected measurements, we repeated the visual
+condition on both maps with projected widths and live map
+snapshots logged every 0.75 s. These are separate trajectories.
+On the 89820 diagnostic reproduction, robot 1 accepted a
+scan-backed left-door task at 28.006 s and crossed at 42.501 s.
+For physical gate centres within 3 m before passage, 70 of 100
+robot and gate samples lay outside the measured camera bearings.
+Nineteen supported paired width measurements. At 30.002 s the
+left door had two usable images, a 5.75 m clear-range estimate
+and 52 unknown cells. The same robot was already tracking the
+same door. There was no eligible visual alternative in the
+sampled pre-crossing window. On the 89822 diagnostic run,
+paired scores at candidate gates also failed the range and
+unknown-cell checks. The observations describe the diagnostic
+repetitions. The original logs cannot reconstruct every earlier
+camera rejection.
+
+Patch 58 can inspect an off-axis opening before choosing it.
+The preview runs only when the ordinary and cheap scan-backed
+selectors have not assigned a door. It requires a known padded
+approach, a forward candidate and useful unknown space. The robot
+turns in place using the existing 25 to 100 degree inspection
+window and four-second limit. A subsequent assignment requires
+two fresh aligned frames, the original range and gain checks,
+and a renewed scan-backed approach. If the scans already justify
+the entry, the controller leaves the assignment to the shared
+selector. The revision also filters LiDAR-equivalent gates
+before ranking visual alternatives.
+
+The comparison gives both arms the same configuration. Only
+the RGB arm may initiate the stationary inspection. Exit
+confirmation, motion margins, the range and image freshness
+requirements, and the first physical crossing criterion retain
+their existing values. A visual-attribution audit additionally
+checks that the robot crossed the selected physical opening in
+the intended direction.
+
+```sh
+python3 scripts/run_doorway_reliability_retests.py "$ROS_PROJECT" "$GUARDED_MATCHED" "$PREVIEW_MATCHED" --rgb-preview
+python3 scripts/run_doorway_reliability_retests.py "$ROS_PROJECT" "$GUARDED_MATCHED" "$PREVIEW_MATCHED" --rgb-preview --audit-only
+python3 scripts/report_reserved_doorway_study.py "$PREVIEW_MATCHED" "$PREVIEW_REPORT"
+```
+
+[Camera eligibility replay](../ros_gazebo/experiments/2026-12-21-doorway-rgb-preview/diagnostic_eligibility.json)
+· [Paired schedule](../ros_gazebo/experiments/2026-12-21-doorway-rgb-preview/matched_manifest.json).

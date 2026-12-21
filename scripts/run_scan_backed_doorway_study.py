@@ -180,6 +180,59 @@ def audit_opportunity_starts(events, geometry):
     return count
 
 
+def audit_camera_previews(events, geometry, visual):
+    from active_passage import SCAN_MAX_EXTRA_ROUTE_M, SCAN_MIN_TURN, SCAN_MAX_TURN, SCAN_TIMEOUT_S
+    from doorway_traversal import find_door_opportunity
+    from exploration_coordinator import GRID_RES, Coordinator, astar_grid, configure_world, route_length
+    from opening_probe import MAX_ROUTE_M
+    from passage_information import restore_map
+    from waypoint_visibility import passage_clearance_grid
+
+    configure_world("passage_audit")
+    locate = Coordinator.__new__(Coordinator)._cell_index
+    pending, transferred = None, False
+    for event in events:
+        if event["event"] == "door_preview_start":
+            if not visual or pending is not None or event["clearance_m"] <= .25:
+                raise ValueError("Unexpected or unsafe doorway preview")
+            grid, _, _ = restore_map(event["map"])
+            pos = np.asarray(event["origin_xy"])
+            gate = np.asarray(event["gate_xy"])
+            x, y = locate(*gate)
+            start = locate(*pos)
+            padded = passage_clearance_grid(grid, start)
+            turn = math.atan2(*(gate - pos)[::-1]) - event["yaw"]
+            turn = abs(math.atan2(math.sin(turn), math.cos(turn)))
+            path = astar_grid(grid, start, locate(*event["anchor_xy"]),
+                              allow_unknown=False, avoid_occupied_corners=True)
+            budget = route_length(path, GRID_RES) + SCAN_MAX_EXTRA_ROUTE_M if path else MAX_ROUTE_M
+            xs = geometry["arena"][0] + (np.arange(grid.shape[1]) + .5) * GRID_RES
+            ys = geometry["arena"][1] + (np.arange(grid.shape[0]) + .5) * GRID_RES
+            chosen = find_door_opportunity(
+                grid, xs, ys, pos, start, locate, astar_grid,
+                lambda candidate, _: math.dist(candidate, gate) < 1e-9, GRID_RES, budget,
+                frontier=event["anchor_xy"], require_padded_gate=False)
+            if (padded[y, x] == 1 or not SCAN_MIN_TURN <= turn <= SCAN_MAX_TURN
+                    or chosen is None or not math.isclose(chosen[1], event["entry_cost_m"], abs_tol=1e-9)
+                    or chosen[2] != event["potential_cells"]):
+                raise ValueError("A camera preview lacks an affordable mapped approach")
+            pending, transferred = event, False
+        elif event["event"] == "door_attempt_start" and "preview_started" in event:
+            if (pending is None or transferred or event["robot"] != pending["robot"]
+                    or event["gate_xy"] != pending["gate_xy"] or not event["visual_redirect"]
+                    or event["preview_started"] != pending["control_stamp"]
+                    or not 0 <= event["control_stamp"] - event["preview_started"] < SCAN_TIMEOUT_S
+                    or min(event["visual_evidence"]["image_stamps"]) < event["preview_started"]):
+                raise ValueError("A preview redirect lacks a fresh, matching observation")
+            transferred = True
+        elif event["event"] == "door_preview_end":
+            if (pending is None or event["robot"] != pending["robot"]
+                    or event["gate_xy"] != pending["gate_xy"]
+                    or transferred != (event["result"] == "redirected")):
+                raise ValueError("Inconsistent doorway preview termination")
+            pending = None
+
+
 def audit_run(run, directory, geometry):
     from active_passage import MAX_IMAGE_AGE_S
     from passage_information import MIN_GAIN_CELLS, restore_map, unknown_corridor_cells
@@ -200,6 +253,8 @@ def audit_run(run, directory, geometry):
     common = verify_actions(run, directory)
     common.update(audit_decisions(run, directory, logs))
     common.update(audit_rechecks(run, directory, common["recheck_requests"]))
+    if header.get("doorway_rgb_preview"):
+        audit_camera_previews(events, geometry, visual)
     stages = audit_stages(events)
     crossings = passage_crossings(rows, geometry)
     counts, outcomes = Counter(), Counter()
@@ -229,11 +284,20 @@ def audit_run(run, directory, geometry):
                     or unknown_corridor_cells(grid, xs, ys, origin, gate, evidence["score"]) != evidence["gain_cells"]):
                 raise ValueError(f"Visual doorway reroute lacks matching evidence in {directory}")
             counts["visual_door_redirects"] += 1
-        counted = (terminal is not None and terminal["outcome"] == "reached"
-                   and any(item["elapsed_sim_s"] <= event["wall_time_s"] <= event["far_side_time_s"] <= end
-                           for event in crossings if event["robot"] == item["robot"]))
+        linked = [event for event in crossings if event["robot"] == item["robot"]
+                  and item["elapsed_sim_s"] <= event["wall_time_s"] <= event["far_side_time_s"] <= end]
+        counted = terminal is not None and terminal["outcome"] == "reached" and bool(linked)
         counts["verified_door_crossings"] += counted
-        counts["verified_visual_crossings"] += counted and item["visual_redirect"]
+        if counted and item["visual_redirect"]:
+            if header.get("doorway_rgb_preview"):
+                x, y = item.get("gate_xy")
+                normal = item["normal"]
+                counted = any(
+                    normal == ([0, -1] if event["direction"] == "north_to_south" else [0, 1])
+                    and abs(y - geometry["wall_y"]) <= .40
+                    and geometry["openings"][event["gate"]][0] <= x <= geometry["openings"][event["gate"]][1]
+                    for event in linked)
+            counts["verified_visual_crossings"] += counted
     common.update(crossing_audit(rows, geometry))
     return dict(**common, at_horizon_coverage_pct=float(rows[-1]["coverage_pct"]),
                 at_horizon_time_to_90_s=threshold_time(rows, 90),

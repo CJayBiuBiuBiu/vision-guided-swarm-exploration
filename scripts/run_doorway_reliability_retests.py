@@ -19,6 +19,7 @@ SOURCE_TREE = "5cc52891d7125c4a0ec71654509f0efb20d53af1"
 FINE_TREE = "4a20ac892bffa525102acf211326c96ace099d8c"
 OPPORTUNITY_TREE = "704c434ecb0533d9d01463e450722876bcb0dedf"
 GUARDED_OPPORTUNITY_TREE = "4d67693c8930b88448ebe70a4a69e9a3d78bb630"
+RGB_PREVIEW_TREE = "d8ee767737d65fa2a0c47c5dccdd0d85e7fe7846"
 SEEDS = (89822, 89823, 89820, 89821, 89824, 89825)
 
 
@@ -41,13 +42,14 @@ def main():
     revision.add_argument("--fine", action="store_true")
     revision.add_argument("--opportunities", action="store_true")
     revision.add_argument("--guarded-opportunities", action="store_true")
+    revision.add_argument("--rgb-preview", action="store_true")
     parser.add_argument("--focus-only", action="store_true")
     flags = parser.add_mutually_exclusive_group()
     flags.add_argument("--plan-only", action="store_true")
     flags.add_argument("--audit-only", action="store_true")
     args = parser.parse_args()
-    if args.focus_only and not args.guarded_opportunities:
-        parser.error("The focus retest is available for the guarded revision")
+    if args.focus_only and not (args.guarded_opportunities or args.rgb_preview):
+        parser.error("The focus retest requires the guarded or RGB preview revision")
     project, archive, output = map(Path.resolve, (args.project, args.archive, args.output))
     package = project / "turtlebot_ddpg"
     tree = subprocess.check_output(["git", "-C", project, "write-tree"], text=True).strip()
@@ -55,9 +57,12 @@ def main():
     subprocess.run(["git", "-C", project, "diff", "--quiet", "--", "turtlebot_ddpg",
                     "turtlebot3_description", "laser_filters"], check=True)
     ddpg = package / "scripts/fd_replay/play_human_data/actormodel-450-500.h5"
-    opportunities = args.opportunities or args.guarded_opportunities
+    guarded = args.guarded_opportunities or args.rgb_preview
+    opportunities = args.opportunities or guarded
     fine_clearance = args.fine or opportunities
-    if args.guarded_opportunities:
+    if args.rgb_preview:
+        expected_tree, purpose = RGB_PREVIEW_TREE, "rgb_preview_doorway_retest"
+    elif args.guarded_opportunities:
         expected_tree, purpose = GUARDED_OPPORTUNITY_TREE, "forward_doorway_retest"
     elif args.opportunities:
         expected_tree, purpose = OPPORTUNITY_TREE, "doorway_opportunity_retest"
@@ -69,7 +74,10 @@ def main():
         raise ValueError("Use the sourced doorway checkout and archived DDPG checkpoint")
     sys.path.insert(0, str(package / "scripts/voronoi_exploration"))
 
-    seeds = (89823, 89822, 89820, 89821, 89824, 89825) if args.fine else SEEDS
+    if args.rgb_preview:
+        seeds = (89820, 89822, 89823, 89821, 89824, 89825)
+    else:
+        seeds = (89823, 89822, 89820, 89821, 89824, 89825) if args.fine else SEEDS
     archived, evidence = archived_schedule(archive, seeds)
     cases = [case for seed in seeds for case in sorted(
         (archived[seed, arm] for arm in ("lidar", "registered")), key=lambda case: case[0]["order"])]
@@ -99,6 +107,8 @@ def main():
                 launch["doorway_fine_clearance"] = "true"
             if opportunities:
                 launch["doorway_opportunities"] = "true"
+            if args.rgb_preview:
+                launch["doorway_rgb_preview"] = "true"
             return [f"{key}:={value}" for key, value in launch.items()]
 
         def verify(run, directory):
@@ -112,9 +122,15 @@ def main():
                     e["event"] == "door_cross_waypoint" and "refined_scans" in e for e in events)
                 if opportunities:
                     if (not events[0].get("doorway_opportunities")
-                            or bool(events[0].get("doorway_forward_opportunities")) != args.guarded_opportunities):
+                            or bool(events[0].get("doorway_forward_opportunities")) != guarded):
                         raise ValueError(f"Unexpected doorway opportunity settings in {directory}")
                     result["audited_opportunities"] = audit_opportunity_starts(events, geometry)
+            if args.rgb_preview:
+                if not events[0].get("doorway_rgb_preview"):
+                    raise ValueError(f"Missing RGB doorway preview setting in {directory}")
+                result["doorway_previews"] = sum(e["event"] == "door_preview_start" for e in events)
+                result["doorway_preview_redirects"] = sum(
+                    e["event"] == "door_preview_end" and e["result"] == "redirected" for e in events)
             return result
 
         results = []

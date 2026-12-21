@@ -1,0 +1,165 @@
+{
+  "historical_and_world_inputs": {
+    "fresh_door_00": {
+      "geometry": {
+        "arena": [
+          -4.8,
+          -5.0,
+          4.8,
+          5.0
+        ],
+        "blocked_exit": 1,
+        "obstacles": [
+          [
+            -4.8,
+            -0.98,
+            -2.1100000000000003,
+            -0.78
+          ],
+          [
+            -1.01,
+            -0.98,
+            1.4349999999999998,
+            -0.78
+          ],
+          [
+            2.3449999999999998,
+            -0.98,
+            4.8,
+            -0.78
+          ],
+          [
+            1.3949999999999998,
+            -1.9,
+            2.385,
+            -1.73
+          ]
+        ],
+        "openings": [
+          [
+            -2.1100000000000003,
+            -1.01
+          ],
+          [
+            1.4349999999999998,
+            2.3449999999999998
+          ]
+        ],
+        "spawn_y": 4.2,
+        "spawn_yaw": -1.6247963267948966,
+        "wall_y": -0.88
+      },
+      "mask_hash": "fd5870f22e6b5bb5c847568bfe5d483e7ba5812964b582898c7edbcdd2a1e0a9",
+      "world_hash": "47a3670021dd99d5b567e668f724a051de9c9995d2f5e27aa48e8db5578a8eb1"
+    },
+    "fresh_door_02": {
+      "geometry": {
+        "arena": [
+          -4.8,
+          -5.0,
+          4.8,
+          5.0
+        ],
+        "blocked_exit": 0,
+        "obstacles": [
+          [
+            -4.8,
+            -0.33,
+            -1.8699999999999999,
+            -0.13
+          ],
+          [
+            -0.8899999999999999,
+            -0.33,
+            1.3900000000000001,
+            -0.13
+          ],
+          [
+            2.57,
+            -0.33,
+            4.8,
+            -0.13
+          ],
+          [
+            -1.91,
+            -1.25,
+            -0.8499999999999999,
+            -1.08
+          ]
+        ],
+        "openings": [
+          [
+            -1.8699999999999999,
+            -0.8899999999999999
+          ],
+          [
+            1.3900000000000001,
+            2.57
+          ]
+        ],
+        "spawn_y": 4.2,
+        "spawn_yaw": -1.5707963267948966,
+        "wall_y": -0.23
+      },
+      "mask_hash": "d1c39f6abe6aa301f90c7e749e23e3fd7a3f3f68ddcf5c7a19b0f40758cb8163",
+      "world_hash": "f43aa6c1e723f42be30b041c8d705137fc8e39b74d2cc27fa898e41d6eba29fc"
+    },
+    "launches": {
+      "89820_lidar": "4aa9bb5b7e1e042a7c06fcd008e3eeb39cf621f607b96ac1b44f7e6a473bed15",
+      "89820_registered": "49a78891b5fbe0fb19a8c6f7f8ebf5c2ff707b145082bac1aa4ed32700934657",
+      "89822_lidar": "7e4fde01c0b64e4b5557cc36a35067d0975cb9afcf403bd5f75125fb881c387a",
+      "89822_registered": "0ed07ca33b5d3f0dfa0c6a0b70865b2d2be5735ddae3d1fb68203de188364c0b"
+    },
+    "parent_manifest_sha256": "e4973f746d06a0d8245db063481c31285fcde03d30a56f43611e9794eef1afc4",
+    "smoke_door": {
+      "models": {
+        "actor": "24c3c2edf94593484cf36a596054cc0d0273f922e3039e2fbe5fdd4d45cff212",
+        "ddpg": "2eae93434e7cc755f15992a73edec561ae2569e0573c4b9faf6b4d85a443bc21",
+        "rgb": "b3115535d34539e380d69335be76f7822ab2eeb9afab5a10674c951030217d21"
+      }
+    }
+  },
+  "purpose": "rgb_doorway_diagnostic",
+  "runs": [
+    {
+      "case_label": "registered",
+      "cue": "lidar",
+      "environment_seed": 89820,
+      "family": "door",
+      "horizon": 120,
+      "layout": "passage_audit",
+      "order": 2,
+      "rule_cue": "lidar",
+      "scene": "fresh_door_00",
+      "seed": 62600,
+      "stage": "eval",
+      "strategy": "margin",
+      "wait_mode": "cancel"
+    },
+    {
+      "case_label": "registered",
+      "cue": "lidar",
+      "environment_seed": 89822,
+      "family": "door",
+      "horizon": 120,
+      "layout": "passage_audit",
+      "order": 2,
+      "rule_cue": "lidar",
+      "scene": "fresh_door_02",
+      "seed": 62600,
+      "stage": "eval",
+      "strategy": "margin",
+      "wait_mode": "cancel"
+    }
+  ],
+  "scripts": {
+    "report_reserved_doorway_study.py": "31aa0db1658f8a22cccfe80c38fc12a08d1500dbb3675e5d37b7b57096ff6fa4",
+    "run_doorway_failure_comparison.py": "c2af7a028ebe8275af4fc60b46a5f87bbdd8350b29fac03070e4d80eee485135",
+    "run_doorway_rgb_diagnostic.py": "ca64bd1966a32564f6b4b06110d96dbabb4ee5fd358bde6f9b14f4890740072a",
+    "run_matched_vision_training.py": "9cf602265988337a8c465fe9d360eba52270bc3bd91c4f9eb3e94b651f2f714b",
+    "run_scan_backed_doorway_study.py": "17aee8fbe42e631e77bb08c13f4cc4de9c6c53f4d976277e7e8dd2fbf59afcad",
+    "run_two_stage_doorway_validation.py": "ab5b860d8b868eb03ece34681a01dbc5e9f451f9115ec661e1a812e8ae357386"
+  },
+  "source_tree": "83ba6d2bb23f1f35fe9cca123a1541239cb94ad0",
+  "stage": "reserved"
+}

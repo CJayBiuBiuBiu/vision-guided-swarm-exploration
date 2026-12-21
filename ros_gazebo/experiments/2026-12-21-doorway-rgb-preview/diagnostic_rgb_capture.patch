@@ -1,0 +1,57 @@
+diff --git a/turtlebot_ddpg/scripts/voronoi_exploration/exploration_coordinator.py b/turtlebot_ddpg/scripts/voronoi_exploration/exploration_coordinator.py
+index 7235c4b..af10c78 100755
+--- a/turtlebot_ddpg/scripts/voronoi_exploration/exploration_coordinator.py
++++ b/turtlebot_ddpg/scripts/voronoi_exploration/exploration_coordinator.py
+@@ -26,6 +26,8 @@ import os
+ import csv
+ import hashlib
+ import json
++import base64
++import zlib
+ import threading
+ from collections import Counter, deque
+ from contextlib import nullcontext
+@@ -528,6 +530,9 @@ class Coordinator(object):
+             raise ValueError('Doorway opportunities require traced two-stage navigation')
+         self.last_doorway_opportunity = -math.inf
+         self.doorway_wait_at = {}
++        self.trace_doorway_rgb = os.environ.get('TRACE_DOORWAY_RGB') == '1'
++        self.last_rgb_door_sample = {}
++
+         if self.doorway_fine_clearance and (not self.doorway_two_stage or self.pose_source != 'gazebo_truth'
+                 or rospy.get_param('~depth_camera_model', 'waffle_pi') != 'waffle_pi'):
+             raise ValueError('Fine doorway clearance requires traced two-stage navigation and Waffle Pi Gazebo poses')
+@@ -2378,8 +2383,33 @@ class Coordinator(object):
+         self._advance_door_attempt(name, pos, observed_area)
+         return name
+ 
++    def _record_doorway_rgb_sample(self, name, pos, now):
++        if now - self.last_rgb_door_sample.get(name, -math.inf) < .75:
++            return
++        self.last_rgb_door_sample[name] = now
++        elapsed, area = self._frontier_trace_snapshot()
++        frames = []
++        for stamp, frame in self.passage_width_frames.get(name, ()):
++            if frame is None:
++                frames.append(dict(stamp=stamp))
++                continue
++            xyz, yaw, widths = frame
++            values = np.ascontiguousarray(widths, dtype='<f8')
++            packed = base64.b64encode(zlib.compress(values.tobytes())).decode('ascii')
++            frames.append(dict(stamp=stamp, xy=list(xyz[:2]), yaw=yaw, shape=values.shape, widths=packed))
++        self.frontier_trace.record(
++            'door_rgb_sample', robot=name, elapsed_sim_s=elapsed, stamp=now, area=area,
++            xy=pos.tolist(), yaw=self.yaws[name], goal=self.current_goal.get(name),
++            goal_id=self.current_goal_id.get(name), active_door=next(iter(self.door_attempts), None),
++            in_depth_or_passage=name in self.depth_interrupted or name in self.passage_inspections,
++            clearance_m=self.clearance_telemetry.recent_clearance(name, now), frames=frames,
++            recent_gates=[dict(gate=gate.tolist(), expires=expires) for gate, expires in self.door_recent_gates],
++            map=map_evidence(self.grid.copy(),self.xs,self.ys))
++
+     def _advance_door_attempt(self, name, pos, observed_area):
+         now = self._control_now()
++        if self.trace_doorway_rgb:
++            self._record_doorway_rgb_sample(name, pos, now)
+         state = self.door_attempts.get(name)
+         if state is None:
+             stalled = self.door_progress_gate.ready(now, observed_area)
