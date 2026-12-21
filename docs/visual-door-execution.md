@@ -886,6 +886,23 @@ python3 scripts/report_reserved_doorway_study.py "$PREVIEW_MATCHED" "$PREVIEW_RE
 [Camera eligibility replay](../ros_gazebo/experiments/2026-12-21-doorway-rgb-preview/diagnostic_eligibility.json)
 · [Paired schedule](../ros_gazebo/experiments/2026-12-21-doorway-rgb-preview/matched_manifest.json).
 
+The stationary preview never started in the six paired layouts.
+The visual arm crossed north to south in five layouts and the
+LiDAR arm in six. The mean paired difference in time to the
+first crossing was −0.96 s, with a 95% interval from −53.20
+to 51.29 s. This comparison caps failures at 120 s. Mean
+coverage was 86.87% with RGB and 87.21% with LiDAR. On
+89820 the RGB arm took a scan-backed task towards the blocked
+right exit at 65.50 s and cancelled it when it could not confirm
+the exit. On 89823 it made a verified visual redirect through a
+physical doorway in the return direction, after the team's first
+north-to-south crossing. Neither result establishes a benefit
+from the stationary preview.
+
+[Paired results](../ros_gazebo/experiments/2026-12-21-doorway-rgb-preview/matched_summary.json)
+· [Run-level audit](../ros_gazebo/experiments/2026-12-21-doorway-rgb-preview/matched_evaluation_runs.csv)
+· [Raw output checksums](../ros_gazebo/experiments/2026-12-21-doorway-rgb-preview/matched_raw_sha256.txt).
+
 ### Camera observations before a LiDAR doorway candidate
 
 Projecting the retained width profiles towards the physical centres
