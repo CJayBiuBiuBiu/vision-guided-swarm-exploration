@@ -936,3 +936,27 @@ and retains the complete schedule for later resumption.
 
 [Early RGB evidence](../ros_gazebo/experiments/2026-12-21-doorway-rgb-preview/diagnostic_pre_scan_eligibility.json)
 · [Safe observation-step replay](../ros_gazebo/experiments/2026-12-21-doorway-rgb-preview/observation_step_replay.json).
+
+The first two matched evaluation pairs produced eight observation
+steps per RGB run and none in either LiDAR run. On 89820, robot 1
+started its first step at 13.253 s. Another step took it closer to
+the left gate in the lateral direction. The shared selector
+assigned a scan-backed left-door task at 34.752 s. Robot 1
+confirmed the far side at 48.502 s and the team reached 98.69%
+coverage. The matched LiDAR team crossed at 90.257 s and
+reached 87.77%. The new step changed the route before the
+crossing. The later door task did not carry a camera redirect.
+
+On 89822, robot 3 finished an observation step near the right
+gate at 23.252 s and received an RGB redirect at 25.252 s.
+The trajectory confirmed north-to-south passage at 40.502 s.
+LiDAR crossed 3.752 s sooner. Final coverage was 90.92% with
+RGB and 84.46% with LiDAR. The RGB run recorded four entries
+inside the near-clearance margin and LiDAR recorded one. These
+two layouts show that RGB can change decisions before passage.
+They give mixed results for time to the first crossing.
+
+[Focus schedule and inputs](../ros_gazebo/experiments/2026-12-21-doorway-rgb-preview/step_manifest.json)
+· [Focus results and event traces](../ros_gazebo/experiments/2026-12-21-doorway-rgb-preview/step_focused_summary.json)
+· [Focus run audit](../ros_gazebo/experiments/2026-12-21-doorway-rgb-preview/step_focused_runs.csv)
+· [Focus raw output checksums](../ros_gazebo/experiments/2026-12-21-doorway-rgb-preview/step_focused_raw_sha256.txt).
