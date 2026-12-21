@@ -960,3 +960,33 @@ They give mixed results for time to the first crossing.
 · [Focus results and event traces](../ros_gazebo/experiments/2026-12-21-doorway-rgb-preview/step_focused_summary.json)
 · [Focus run audit](../ros_gazebo/experiments/2026-12-21-doorway-rgb-preview/step_focused_runs.csv)
 · [Focus raw output checksums](../ros_gazebo/experiments/2026-12-21-doorway-rgb-preview/step_focused_raw_sha256.txt).
+
+The full comparison reused the four focus runs and added eight
+runs on the other four layouts. The RGB arm made 49 observation
+steps. One step handed off directly to a door task, on 89825.
+That left-door task ended when the controller could not confirm
+the exit. A later scan-backed task crossed through the right
+opening. The audit confirmed physical crossings during RGB
+redirects on 89821 and 89822. On 89821 the team had already
+crossed before that redirect.
+
+The RGB team crossed within 120 s in five of six layouts. The
+LiDAR team crossed in all six. Capping failures at 120 s, the
+mean crossing time was 62.92 s with RGB and 49.59 s with LiDAR.
+The mean paired difference was 13.33 s, with a 95% interval
+from −31.60 to 58.27 s. Mean coverage was 82.64% with RGB and
+85.62% with LiDAR. The difference was −2.99 percentage points,
+with a 95% interval from −22.09 to 16.12. Four layouts had higher
+coverage with RGB, but on 89824 the RGB team reached 58.08%
+and did not cross. Projecting the seven observation-step
+bearings to that layout's physical divider for diagnosis found
+that none aligned with either opening. This exposes a limit of
+scoring unmapped area as a proxy for useful doorway observation.
+
+The full comparison did not meet the paired crossing-time
+criterion. Independent training and the stronger baseline
+comparison have not started.
+
+[Full paired results](../ros_gazebo/experiments/2026-12-21-doorway-rgb-preview/step_full_summary.json)
+· [Full run audit](../ros_gazebo/experiments/2026-12-21-doorway-rgb-preview/step_full_runs.csv)
+· [Raw output checksums](../ros_gazebo/experiments/2026-12-21-doorway-rgb-preview/step_full_raw_sha256.txt).
